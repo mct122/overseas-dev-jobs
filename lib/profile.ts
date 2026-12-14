@@ -2,8 +2,7 @@ import { findSkill } from './skills'
 import type { Profile } from './types'
 
 /**
- * Default profile, taken only from the skills and experience written in
- * Matt's Canada resume. Visitors can edit it in the Profile page; edits
+ * Default profile: skills and years from the Canada resume. Visitors can edit it in the Profile page; edits
  * stay in their own browser (localStorage).
  */
 export const DEFAULT_PROFILE: Profile = {
@@ -20,7 +19,10 @@ export const DEFAULT_PROFILE: Profile = {
   ],
   languages: ['Japanese'],
   openToRemote: true,
-  minSalary: null,
+  // Not from the resume: the Canada-wide lower quartile for software developers
+  // (NOC 21232) in the bundled Job Bank data, used as a market floor.
+  minSalary: 80_000,
+  citizenOrPR: false,
 }
 
 export const PROFILE_KEY = 'odj.profile'
@@ -46,7 +48,8 @@ export function parseProfile(raw: string | null): Profile {
       skills,
       languages: Array.isArray(p.languages) ? p.languages.filter((l): l is string => typeof l === 'string').slice(0, 10) : DEFAULT_PROFILE.languages,
       openToRemote: typeof p.openToRemote === 'boolean' ? p.openToRemote : DEFAULT_PROFILE.openToRemote,
-      minSalary: parseSalary(p.minSalary),
+      minSalary: 'minSalary' in p ? parseSalary(p.minSalary) : DEFAULT_PROFILE.minSalary,
+      citizenOrPR: typeof p.citizenOrPR === 'boolean' ? p.citizenOrPR : DEFAULT_PROFILE.citizenOrPR,
     }
   } catch {
     return DEFAULT_PROFILE

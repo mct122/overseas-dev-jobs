@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { jobLevel, levelPoints, locationFit, payPoints, profileLevel, requiredYears, scoreBand, scoreJob } from '@/lib/match'
+import { APPLY_THRESHOLD, BLOCKER_PENALTY, jobLevel, levelPoints, locationFit, payBelowFloor, payPoints, profileLevel, requiredYears, scoreBand, scoreJob, WEIGHTS } from '@/lib/match'
 import { DEFAULT_PROFILE } from '@/lib/profile'
 import { DEMO_JOBS } from '@/lib/sources/demo'
 import type { Job, Profile } from '@/lib/types'
@@ -133,9 +133,22 @@ describe('level and pay', () => {
     expect(payPoints(j(100_000, 120_000), 90_000)).toBe(15)
     expect(payPoints(j(80_000, 100_000), 90_000)).toBe(8)
     expect(payPoints(j(60_000, 70_000), 90_000)).toBe(0)
-    expect(payPoints(j(120_000, 140_000), null)).toBe(15)
-    expect(payPoints(j(45_000, 52_000), null)).toBe(2)
-    expect(payPoints({ title: 'Software Developer', salaryMin: null, salaryMax: 130_000 }, null)).toBe(15)
+    // DevOps (NOC 21222) has 30+ BC ads, so the market range is used.
+    const d = (min: number | null, max: number | null) => ({ title: 'DevOps Engineer', salaryMin: min, salaryMax: max })
+    expect(payPoints(d(120_000, 140_000), null)).toBe(15)
+    expect(payPoints(d(70_000, 80_000), null)).toBe(9)
+    expect(payPoints(d(45_000, 52_000), null)).toBe(2)
+    expect(payPoints({ title: 'DevOps Engineer', salaryMin: null, salaryMax: 130_000 }, null)).toBe(15)
+    // Software developers in BC (NOC 21232) have fewer than 30 ads: reference only, so neutral.
+    expect(payPoints(j(45_000, 52_000), null)).toBe(8)
+  })
+
+  it('finds pay under the floor from the minimum, or from a reliable market range', () => {
+    expect(payBelowFloor({ title: 'Developer', salaryMin: 60_000, salaryMax: 70_000 }, 80_000)).toBe(true)
+    expect(payBelowFloor({ title: 'Developer', salaryMin: 60_000, salaryMax: 90_000 }, 80_000)).toBe(false)
+    expect(payBelowFloor({ title: 'Developer', salaryMin: null, salaryMax: null }, 80_000)).toBe(false)
+    expect(payBelowFloor({ title: 'DevOps Engineer', salaryMin: 40_000, salaryMax: 50_000 }, null)).toBe(true)
+    expect(payBelowFloor({ title: 'Software Developer', salaryMin: 40_000, salaryMax: 50_000 }, null)).toBe(false)
   })
 
   it('separates a co-op role from a role at the profile level by more than 15 points', () => {
@@ -150,8 +163,57 @@ describe('level and pay', () => {
     for (const j of DEMO_JOBS) {
       const m = scoreJob(j, DEFAULT_PROFILE)
       const b = m.breakdown
-      expect(Math.min(100, b.skills + b.location + b.level + b.pay + b.japanese)).toBe(m.score)
+      expect(Math.max(0, Math.min(100, b.skills + b.location + b.level + b.pay + b.japanese) + b.penalty)).toBe(m.score)
+      expect(b.penalty).toBe(-BLOCKER_PENALTY * m.blockers.length)
     }
+  })
+})
+
+describe('blockers', () => {
+  const base = job({ title: 'Full-Stack Developer', description: 'TypeScript, React and AWS. 2+ years of experience.', salaryMin: 100_000, salaryMax: 120_000 })
+  const perfect = scoreJob(base, profile)
+
+  it('a perfect match has no blockers and clears the apply line', () => {
+    expect(perfect.blockers).toEqual([])
+    expect(perfect.score).toBeGreaterThanOrEqual(APPLY_THRESHOLD)
+  })
+
+  it.each([
+    ['aboveLevel', { title: 'Senior Full-Stack Developer' }],
+    ['aboveLevel', { title: 'Staff Engineer' }],
+    ['yearsGap', { description: 'TypeScript, React and AWS. 5+ years of experience.' }],
+    ['studentRole', { title: 'Software Developer Co-op' }],
+    ['location', { location: 'Toronto, ON' }],
+    ['location', { location: 'Remote (United States)', remote: true }],
+    ['pay', { salaryMin: 60_000, salaryMax: 70_000 }],
+    ['citizenship', { description: 'TypeScript, React and AWS. Must be a Canadian citizen. 2+ years of experience.' }],
+    ['citizenship', { description: 'TypeScript, React and AWS. Secret security clearance required.' }],
+  ] as const)('%s drops an otherwise strong match below the apply line', (blocker, over) => {
+    const m = scoreJob({ ...base, ...over }, { ...profile, minSalary: 80_000 })
+    expect(m.blockers).toContain(blocker)
+    expect(m.score).toBeLessThan(APPLY_THRESHOLD)
+  })
+
+  it('one year short is a stretch, not a blocker', () => {
+    const m = scoreJob({ ...base, description: 'TypeScript, React and AWS. 4+ years of experience.' }, profile)
+    expect(m.blockers).toEqual([])
+    expect(m.seniority.fit).toBe('stretch')
+  })
+
+  it('a citizen or PR is not blocked by citizenship lines', () => {
+    const j = { ...base, description: 'TypeScript, React and AWS. Must be a Canadian citizen.' }
+    expect(scoreJob(j, { ...profile, citizenOrPR: true }).blockers).not.toContain('citizenship')
+  })
+
+  it('remote roles are blocked only when the profile is not open to remote', () => {
+    const j = { ...base, location: 'Remote in Canada', remote: true }
+    expect(scoreJob(j, profile).blockers).toEqual([])
+    expect(scoreJob(j, { ...profile, openToRemote: false }).blockers).toContain('location')
+  })
+
+  it('a single blocker is enough to fall below the apply line from a perfect 100', () => {
+    expect(100 - BLOCKER_PENALTY).toBeLessThan(APPLY_THRESHOLD)
+    expect(WEIGHTS.skills + WEIGHTS.location + WEIGHTS.level + WEIGHTS.pay).toBe(100)
   })
 })
 

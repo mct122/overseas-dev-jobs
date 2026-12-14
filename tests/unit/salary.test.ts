@@ -18,15 +18,29 @@ describe('nocForTitle', () => {
 })
 
 describe('benchmarkFor', () => {
-  it('prefers the BC figure when based on enough ads', () => {
+  it('uses the BC row for the same NOC, even from few ads', () => {
     const b = benchmarkFor('Software Developer')!
     expect(b.scope).toBe('British Columbia')
+    expect(b.noc).toBe('21232')
     expect(b.p25).toBeLessThanOrEqual(b.median)
     expect(b.median).toBeLessThanOrEqual(b.p75)
+    const eng = benchmarkFor('Senior Software Engineer')!
+    expect([eng.scope, eng.noc]).toEqual(['British Columbia', '21231'])
   })
 
-  it('falls back to Canada when BC has too few ads', () => {
-    expect(benchmarkFor('Senior Software Engineer')!.scope).toBe('Canada')
+  it('falls back to Canada only when BC has no row for the NOC', () => {
+    const b = benchmarkFor('Data Scientist')!
+    expect([b.scope, b.noc]).toEqual(['Canada', '21211'])
+  })
+
+  it('labels the benchmark by sample size and scope', async () => {
+    const { benchmarkQuality, RELIABLE_COUNT } = await import('@/lib/salary')
+    expect(RELIABLE_COUNT).toBe(30)
+    expect(benchmarkQuality(benchmarkFor('DevOps Engineer')!)).toBe('reliable')
+    expect(benchmarkQuality(benchmarkFor('Software Developer')!)).toBe('reference')
+    expect(benchmarkQuality(benchmarkFor('Data Scientist')!)).toBe('national')
+    expect(benchmarkQuality({ scope: 'British Columbia', count: 29 })).toBe('reference')
+    expect(benchmarkQuality({ scope: 'British Columbia', count: 30 })).toBe('reliable')
   })
 
   it('names its source and licence', () => {

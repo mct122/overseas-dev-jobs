@@ -68,6 +68,25 @@ test('selecting a job shows its detail and keeps it in the URL', async () => {
   await page.context().close()
 })
 
+test('blockers and the salary reference label are shown with the score', async () => {
+  const page = await newPage()
+  await page.goto(BASE)
+  await page.click('[data-job-id=demo-04]')
+  await page.waitForFunction(() => document.querySelector('[data-testid=job-detail] h2')?.textContent?.includes('Co-op'))
+  const blockers = await page.$$eval('[data-testid=blockers] [data-blocker]', (els) => els.map((e) => e.getAttribute('data-blocker')))
+  assert.deepEqual(blockers, ['studentRole', 'pay'])
+  assert.match(await page.textContent('[data-testid=blockers]'), /−\s*40 Internship or co-op role/)
+  // Software developers in BC: fewer than 30 ads, so the range is reference only.
+  assert.equal(await page.getAttribute('[data-testid=benchmark-count]', 'data-quality'), 'reference')
+  assert.match(await page.textContent('[data-testid=benchmark-count]'), /Reference only: \d+ BC ads \(under 30\)/)
+  // DevOps in BC has 30+ ads.
+  await page.click('[data-job-id=demo-09]')
+  await page.waitForFunction(() => document.querySelector('[data-testid=job-detail] h2')?.textContent?.includes('DevOps'))
+  assert.equal(await page.getAttribute('[data-testid=benchmark-count]', 'data-quality'), 'reliable')
+  assert.equal(await page.$('[data-testid=blockers]'), null)
+  await page.context().close()
+})
+
 test('language toggle switches to Japanese and is remembered', async () => {
   const page = await newPage()
   await page.goto(BASE)

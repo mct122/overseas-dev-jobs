@@ -1,28 +1,42 @@
-import { benchmarkFor } from './salary'
+import { benchmarkFor, benchmarkReliable } from './salary'
 import { expandSkills, extractSkills } from './skills'
-import type { Job, JobLevel, MatchFlag, MatchResult, Profile } from './types'
+import type { Job, JobLevel, MatchBlocker, MatchFlag, MatchResult, Profile } from './types'
 
 // ============================================================
 // Rule-based match score (0-100). Runs in the browser and on the server,
 // needs no API key, and is the same in demo and live mode.
+//
+// 1. Fit points (WEIGHTS), capped at 100:
 //   55 pts  skills: share of the skills the posting names that the profile
 //           has (with implied skills, e.g. Next.js -> React)
 //   15 pts  location: Metro Vancouver, or remote in Canada
-//   15 pts  level: job level (junior / mid / senior, from the title) vs. the
-//           profile's years, minus points when the posting asks for more years
+//   15 pts  level: job level (from the title) vs. the profile's years, minus
+//           3 points per year the posting asks beyond the profile
 //   15 pts  pay: the posted salary vs. the profile's minimum, or else vs. the
-//           Job Bank median for the occupation
-//   +5      bonus when the posting values Japanese and the profile speaks it
+//           Job Bank range for the occupation (only when that range is reliable)
+//   +5      when the posting values Japanese and the profile speaks it
+// 2. Blockers: each one takes BLOCKER_PENALTY points off. A single blocker
+//    is enough to drop a perfect 100 below APPLY_THRESHOLD.
 // ============================================================
+
+export const WEIGHTS = { skills: 55, location: 15, level: 15, pay: 15, japanese: 5 } as const
+export const BLOCKER_PENALTY = 40
+/** Score at or above which a posting is worth applying to. */
+export const APPLY_THRESHOLD = 65
 
 // Metro Vancouver only: Victoria or Kelowna are in BC but not commutable.
 const LOCAL = /vancouver|burnaby|richmond|surrey|coquitlam|new westminster|delta|langley|port moody/i
 const REMOTE = /\bremote\b|work from home|wfh|distributed team/i
+// Remote roles limited to another country are not reachable from Canada.
+const ABROAD = /\b(usa?|u\.s\.a?\.?|united states|uk|united kingdom|europe|emea|apac)\b/i
 const HYBRID = /\bhybrid\b/i
 const WORK_AUTH = /(eligible|authori[sz]ed|legally entitled) to work in canada|no (visa )?sponsorship|canadian citizen|permanent resident/i
+const CITIZEN_ONLY =
+  /\b(must|required to|need to) (be|hold) (a )?canadian citizen|citizens? or permanent residents? only|only (open to )?(canadian )?citizens|(secret|top secret|enhanced reliability) (security )?clearance|security clearance (is )?required/i
 const SENIOR_TITLE = /\b(senior|sr\.?|staff|principal|lead|head of|director)\b/i
 const JAPANESE = /\bjapanese\b|日本語/i
 const JUNIOR_TITLE = /\b(junior|jr\.?|intern(ship)?|co-?op|student|new grad(uate)?|entry[- ]level|graduate)\b/i
+const STUDENT_TITLE = /\b(intern(ship)?|co-?op|student)\b/i
 
 /** Years of experience a posting asks for ("3+ years", "5-7 years"), or null. */
 export function requiredYears(text: string): number | null {
@@ -37,6 +51,7 @@ export function requiredYears(text: string): number | null {
 
 export function locationFit(job: Pick<Job, 'location' | 'remote' | 'description'>): MatchResult['location'] {
   if (LOCAL.test(job.location)) return 'local'
+  if (ABROAD.test(job.location) && !/canada/i.test(job.location)) return 'other'
   if (job.remote || REMOTE.test(job.location)) return 'remote'
   return 'other'
 }
@@ -63,16 +78,31 @@ export function levelPoints(job: JobLevel, me: JobLevel, required: number | null
   return pts
 }
 
-/** Points for pay (0-15). Unknown pay is neutral. */
+/** Posted range as [low, high], or null without a salary. */
+function payRange(job: Pick<Job, 'salaryMin' | 'salaryMax'>): [number, number] | null {
+  if (job.salaryMin === null && job.salaryMax === null) return null
+  return [job.salaryMin ?? job.salaryMax!, job.salaryMax ?? job.salaryMin!]
+}
+
+/** Points for pay (0-15). Unknown pay, or a market range from too few ads, is neutral. */
 export function payPoints(job: Pick<Job, 'title' | 'salaryMin' | 'salaryMax'>, minSalary: number | null): number {
-  if (job.salaryMin === null && job.salaryMax === null) return 8
-  const low = job.salaryMin ?? job.salaryMax!
-  const high = job.salaryMax ?? job.salaryMin!
+  const range = payRange(job)
+  if (!range) return 8
+  const [low, high] = range
   if (minSalary) return high < minSalary ? 0 : low >= minSalary ? 15 : 8
   const bench = benchmarkFor(job.title)
-  if (!bench) return 8
+  if (!bench || !benchmarkReliable(bench)) return 8
   const mid = (low + high) / 2
   return mid >= bench.median ? 15 : mid >= bench.p25 ? 9 : 2
+}
+
+/** True when even the top of the posted range is under the profile's minimum (or the reliable market p25). */
+export function payBelowFloor(job: Pick<Job, 'title' | 'salaryMin' | 'salaryMax'>, minSalary: number | null): boolean {
+  const range = payRange(job)
+  if (!range) return false
+  if (minSalary) return range[1] < minSalary
+  const bench = benchmarkFor(job.title)
+  return !!bench && benchmarkReliable(bench) && range[1] < bench.p25
 }
 
 export function scoreJob(job: Job, profile: Profile): MatchResult {
@@ -87,9 +117,10 @@ export function scoreJob(job: Job, profile: Profile): MatchResult {
   // With only a few recognised skills one hit swings the score a lot, so
   // pull small samples toward a neutral 0.6 (a Bayesian-style prior of 2 skills).
   const coverage = (matched.length + 0.6 * 2) / (jobSkills.length + 2)
-  const skillPts = Math.round(coverage * 55)
+  const skillPts = Math.round(coverage * WEIGHTS.skills)
   const loc = locationFit(job)
-  const locPts = loc === 'local' ? 15 : loc === 'remote' ? (profile.openToRemote ? 13 : 6) : HYBRID.test(text) ? 5 : 2
+  const hybrid = HYBRID.test(text)
+  const locPts = loc === 'local' ? 15 : loc === 'remote' ? (profile.openToRemote ? 13 : 6) : hybrid ? 5 : 2
 
   const required = requiredYears(text)
   const level = jobLevel(job.title)
@@ -113,8 +144,18 @@ export function scoreJob(job: Job, profile: Profile): MatchResult {
   if (JAPANESE.test(text) && profile.languages.some((l) => /japanese/i.test(l))) flags.push('japanese')
   if (jobSkills.length === 0) flags.push('noSkills')
 
-  const japanesePts = flags.includes('japanese') ? 5 : 0
-  const score = Math.max(0, Math.min(100, skillPts + locPts + lvlPts + payPts + japanesePts))
+  const blockers: MatchBlocker[] = []
+  if (RANK[level] > RANK[myLevel]) blockers.push('aboveLevel')
+  if (required !== null && required >= profile.yearsExperience + 2) blockers.push('yearsGap')
+  if (STUDENT_TITLE.test(job.title) && profile.yearsExperience >= 2) blockers.push('studentRole')
+  if (loc === 'other' || (loc === 'remote' && !profile.openToRemote)) blockers.push('location')
+  if (payBelowFloor(job, profile.minSalary)) blockers.push('pay')
+  if (CITIZEN_ONLY.test(text) && !profile.citizenOrPR) blockers.push('citizenship')
+
+  const japanesePts = flags.includes('japanese') ? WEIGHTS.japanese : 0
+  const fit = Math.min(100, skillPts + locPts + lvlPts + payPts + japanesePts)
+  const penalty = blockers.length * BLOCKER_PENALTY
+  const score = Math.max(0, fit - penalty)
 
   return {
     score,
@@ -124,7 +165,8 @@ export function scoreJob(job: Job, profile: Profile): MatchResult {
     seniority: { required, fit: seniorityFit, level },
     location: loc,
     flags,
-    breakdown: { skills: skillPts, location: locPts, level: lvlPts, pay: payPts, japanese: japanesePts },
+    blockers,
+    breakdown: { skills: skillPts, location: locPts, level: lvlPts, pay: payPts, japanese: japanesePts, penalty: -penalty },
   }
 }
 

@@ -6,7 +6,8 @@ import { useLang } from '@/lib/i18n'
 import { formatCad, formatDate, type DictKey } from '@/lib/i18n-core'
 import type { Analysis, AnalysisResult } from '@/lib/analyze'
 import { togglePref, type Pref } from '@/lib/preferences'
-import { benchmarkFor, benchmarkReliable, compareSalary } from '@/lib/salary'
+import { BLOCKER_PENALTY, WEIGHTS } from '@/lib/match'
+import { benchmarkFor, benchmarkQuality, compareSalary, RELIABLE_COUNT } from '@/lib/salary'
 import { usePrefs } from '@/lib/store'
 import { STATUSES, setStatus, type Tracker } from '@/lib/tracker'
 import type { Job, MatchResult, Profile, TrackerStatus } from '@/lib/types'
@@ -56,6 +57,7 @@ export function JobDetail({ job, match, profile, analysisMode, tracker, onTracke
   const [error, setError] = useState(false)
 
   const bench = benchmarkFor(job.title)
+  const quality = bench ? benchmarkQuality(bench) : null
   const cmp = compareSalary(job, bench)
   const status = tracker[job.id]?.status
   const [prefs, setPrefs] = usePrefs()
@@ -131,10 +133,10 @@ export function JobDetail({ job, match, profile, analysisMode, tracker, onTracke
         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {(
             [
-              ['skills', 55],
-              ['location', 15],
-              ['level', 15],
-              ['pay', 15],
+              ['skills', WEIGHTS.skills],
+              ['location', WEIGHTS.location],
+              ['level', WEIGHTS.level],
+              ['pay', WEIGHTS.pay],
             ] as const
           ).map(([k, max]) => (
             <div key={k}>
@@ -153,6 +155,18 @@ export function JobDetail({ job, match, profile, analysisMode, tracker, onTracke
           <p className="mt-3 font-mono text-xs text-accent">
             + {match.breakdown.japanese} {t('job.part.japanese')}
           </p>
+        )}
+        {match.blockers.length > 0 && (
+          <div className="mt-3" data-testid="blockers">
+            <p className="font-mono text-xs text-warn">{t('job.blockers', { n: BLOCKER_PENALTY })}</p>
+            <ul className="mt-1 space-y-0.5 font-mono text-xs text-warn">
+              {match.blockers.map((b) => (
+                <li key={b} data-blocker={b}>
+                  − {BLOCKER_PENALTY} {t(`blocker.${b}` as DictKey)}
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
       </section>
 
@@ -199,8 +213,12 @@ export function JobDetail({ job, match, profile, analysisMode, tracker, onTracke
             <p className="mt-1 text-sm text-soft">
               {t('job.benchmarkRange', { p25: formatCad(bench.p25, lang), p75: formatCad(bench.p75, lang), median: formatCad(bench.median, lang) })}
             </p>
-            <p className={`mt-1 font-mono text-xs ${benchmarkReliable(bench) ? 'text-dim' : 'text-warn'}`} data-testid="benchmark-count">
-              {benchmarkReliable(bench) ? `Job Bank · n=${bench.count}` : t('job.benchmarkReference', { n: bench.count })}
+            <p className={`mt-1 font-mono text-xs ${quality === 'reliable' ? 'text-dim' : 'text-warn'}`} data-testid="benchmark-count" data-quality={quality}>
+              {quality === 'reliable'
+                ? `Job Bank · n=${bench.count}`
+                : quality === 'reference'
+                  ? t('job.benchmarkReference', { n: bench.count, min: RELIABLE_COUNT })
+                  : t('job.benchmarkNational', { n: bench.count })}
             </p>
           </div>
         )}

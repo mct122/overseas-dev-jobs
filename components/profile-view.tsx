@@ -70,6 +70,10 @@ export function ProfileView() {
         <input type="checkbox" checked={profile.openToRemote} onChange={(e) => setProfile((p) => ({ ...p, openToRemote: e.target.checked }))} className="accent-[#1f4bff]" />
         {t('profile.remote')}
       </label>
+      <label className="mt-2 flex items-center gap-2 text-soft">
+        <input type="checkbox" checked={profile.citizenOrPR} onChange={(e) => setProfile((p) => ({ ...p, citizenOrPR: e.target.checked }))} className="accent-[#1f4bff]" data-testid="citizen" />
+        {t('profile.citizen')}
+      </label>
 
       <section className="mt-10 max-w-3xl rounded-2xl border border-line bg-panel p-5" data-testid="ranking-check">
         <h2 className="text-lg font-semibold">{t('profile.check')}</h2>

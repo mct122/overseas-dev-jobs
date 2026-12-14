@@ -27,12 +27,20 @@ export function nocForTitle(title: string): string {
   return '21232'
 }
 
-/** BC benchmark when it is based on enough ads, otherwise the national one. */
-export function benchmarkFor(title: string, minCount = 20): Benchmark | null {
+/**
+ * Benchmark for a title: the BC row for the same NOC 2021 occupation, even when
+ * it is built from few ads (then it is labelled "reference only", see
+ * benchmarkReliable). Only when BC has no row at all is the Canada-wide row
+ * used, and the UI says so. Job Bank postings carry no seniority field, so the
+ * range cannot be split by level.
+ */
+export function benchmarkFor(title: string): Benchmark | null {
   const noc = nocForTitle(title)
-  const bc = data.benchmarks.find((b) => b.scope === 'British Columbia' && b.noc === noc)
-  if (bc && bc.count >= minCount) return bc
-  return data.benchmarks.find((b) => b.scope === 'Canada' && b.noc === noc) ?? bc ?? null
+  return (
+    data.benchmarks.find((b) => b.scope === 'British Columbia' && b.noc === noc) ??
+    data.benchmarks.find((b) => b.scope === 'Canada' && b.noc === noc) ??
+    null
+  )
 }
 
 /** Where a posted salary sits against the benchmark. */
@@ -47,9 +55,19 @@ export function compareSalary(
   return 'within'
 }
 
-/** Fewer ads than this and the range is shown as a rough reference only. */
+/**
+ * Fewer ads than this and the range is labelled "reference only" and is not
+ * used for the pay part of the match score. With 30 ads the 25th and 75th
+ * percentiles each rest on 7 or more postings.
+ */
 export const RELIABLE_COUNT = 30
 
-export function benchmarkReliable(bench: Benchmark): boolean {
+export function benchmarkReliable(bench: Pick<Benchmark, 'count'>): boolean {
   return bench.count >= RELIABLE_COUNT
+}
+
+/** How the benchmark should be labelled: BC and reliable, BC from few ads, or Canada-wide because BC has none. */
+export function benchmarkQuality(bench: Pick<Benchmark, 'count' | 'scope'>): 'reliable' | 'reference' | 'national' {
+  if (bench.scope !== 'British Columbia') return 'national'
+  return benchmarkReliable(bench) ? 'reliable' : 'reference'
 }
