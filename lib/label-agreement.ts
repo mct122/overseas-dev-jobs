@@ -3,6 +3,7 @@
 // "Owner label agreement". CLI: scripts/label-agreement.ts.
 import { z } from 'zod'
 import { APPLY_THRESHOLD, scoreJob } from './match'
+import { precisionAt, rank } from './ranking-eval'
 import { DEFAULT_PROFILE } from './profile'
 import type { Job, MatchResult, Profile } from './types'
 
@@ -21,6 +22,8 @@ const posting = z.object({
   /** Optional 1 (not interested) to 5 (very interested). */
   interest: z.number().int().min(1).max(5).optional(),
   note: z.string().optional(),
+  /** Optional: the score the person saw when labelling (to report the scorer of that time). */
+  labelingScore: z.number().min(0).max(100).optional(),
 })
 
 export const labelSampleSchema = z.object({
@@ -42,7 +45,8 @@ export const labelSampleSchema = z.object({
 export type LabelSample = z.infer<typeof labelSampleSchema>
 export type LabelledPosting = z.infer<typeof posting>
 
-export type ScoredPosting = LabelledPosting & { match: MatchResult }
+/** `match` is null when the stored labelling-time score is used instead of the current scorer. */
+export type ScoredPosting = LabelledPosting & { score: number; match: MatchResult | null }
 
 export type AgreementReport = {
   n: number
@@ -56,6 +60,9 @@ export type AgreementReport = {
   interestPairs: { total: number; correct: number; agreement: number | null }
   threshold: number
   accuracy: number
+  /** Share of the top k (by score, ties by id) labelled apply. */
+  precision: { k: number; value: number }[]
+  scorer: 'current' | 'labeling'
   misclassified: ScoredPosting[]
   /** Apply/skip pairs where the skip posting scores the same or higher, largest gap first. */
   wrongPairs: { apply: ScoredPosting; skip: ScoredPosting; gap: number }[]
@@ -84,9 +91,24 @@ function toJob(p: LabelledPosting): Job {
   }
 }
 
-export function labelAgreement(sample: LabelSample, base: Profile = DEFAULT_PROFILE): AgreementReport {
+export type AgreementOptions = {
+  base?: Profile
+  /** 'labeling' uses each posting's stored labelingScore (all must have one). */
+  scorer?: 'current' | 'labeling'
+  ks?: number[]
+}
+
+export function labelAgreement(sample: LabelSample, opts: AgreementOptions = {}): AgreementReport {
+  const { base = DEFAULT_PROFILE, scorer = 'current', ks = [5, 10] } = opts
   const profile: Profile = { ...base, ...sample.profile }
-  const scored: ScoredPosting[] = sample.postings.map((p) => ({ ...p, match: scoreJob(toJob(p), profile) }))
+  const scored: ScoredPosting[] = sample.postings.map((p) => {
+    if (scorer === 'current') {
+      const match = scoreJob(toJob(p), profile)
+      return { ...p, score: match.score, match }
+    }
+    if (p.labelingScore === undefined) throw new Error(`${p.id}: no labelingScore`)
+    return { ...p, score: p.labelingScore, match: null }
+  })
   const applies = scored.filter((p) => p.label === 'apply')
   const skips = scored.filter((p) => p.label === 'skip')
 
@@ -95,10 +117,10 @@ export function labelAgreement(sample: LabelSample, base: Profile = DEFAULT_PROF
   const wrongPairs: AgreementReport['wrongPairs'] = []
   for (const a of applies) {
     for (const s of skips) {
-      if (a.match.score > s.match.score) correct++
+      if (a.score > s.score) correct++
       else {
-        if (a.match.score === s.match.score) ties++
-        wrongPairs.push({ apply: a, skip: s, gap: s.match.score - a.match.score })
+        if (a.score === s.score) ties++
+        wrongPairs.push({ apply: a, skip: s, gap: s.score - a.score })
       }
     }
   }
@@ -113,11 +135,11 @@ export function labelAgreement(sample: LabelSample, base: Profile = DEFAULT_PROF
       if (a.interest === undefined || b.interest === undefined || a.interest === b.interest) continue
       iTotal++
       const [hi, lo] = a.interest > b.interest ? [a, b] : [b, a]
-      if (hi.match.score > lo.match.score) iCorrect++
+      if (hi.score > lo.score) iCorrect++
     }
   }
 
-  const misclassified = scored.filter((p) => p.match.score >= APPLY_THRESHOLD !== (p.label === 'apply'))
+  const misclassified = scored.filter((p) => p.score >= APPLY_THRESHOLD !== (p.label === 'apply'))
 
   return {
     n: scored.length,
@@ -128,6 +150,8 @@ export function labelAgreement(sample: LabelSample, base: Profile = DEFAULT_PROF
     interestPairs: { total: iTotal, correct: iCorrect, agreement: iTotal ? iCorrect / iTotal : null },
     threshold: APPLY_THRESHOLD,
     accuracy: (scored.length - misclassified.length) / scored.length,
+    precision: ks.map((k) => ({ k, value: precisionAt(rank(scored.map((p) => ({ id: p.id, score: p.score, relevant: p.label === 'apply' }))), k) })),
+    scorer,
     misclassified,
     wrongPairs,
     scored,
@@ -137,7 +161,8 @@ export function labelAgreement(sample: LabelSample, base: Profile = DEFAULT_PROF
 const f2 = (x: number | null) => (x === null ? 'n/a' : x.toFixed(2))
 const cell = (s: string) => s.replace(/\|/g, '\\|').replace(/\n/g, ' ')
 
-function breakdown(m: MatchResult): string {
+function breakdown(m: MatchResult | null): string {
+  if (!m) return 'labelling-time score (no breakdown)'
   const b = m.breakdown
   const parts = `skills ${b.skills}, location ${b.location}, level ${b.level}, pay ${b.pay}` + (b.japanese ? `, Japanese +${b.japanese}` : '')
   return m.blockers.length ? `${parts}; blockers: ${m.blockers.join(', ')} (${b.penalty})` : parts
@@ -149,12 +174,13 @@ export function agreementMarkdown(r: AgreementReport, opts: { source: string; da
   const lines = [
     '# Owner label agreement',
     '',
-    `Source: \`${opts.source}\` · scored ${opts.date} · ${r.n} postings (${r.apply} apply, ${r.skip} skip)`,
+    `Source: \`${opts.source}\` · ${r.scorer === 'current' ? `scored with the current scorer on ${opts.date}` : 'scores shown at labelling time'} · ${r.n} postings (${r.apply} apply, ${r.skip} skip)`,
     '',
     '| Metric | Value |',
     '|---|---:|',
     `| AUC (score vs. apply label, ties count half) | ${f2(r.auc)} |`,
     `| Pairwise agreement (apply scored strictly above skip) | ${f2(r.pairs.agreement)} (${r.pairs.correct}/${r.pairs.total}, ${r.pairs.ties} tied) |`,
+    ...r.precision.map((p) => `| Precision@${p.k} | ${p.value.toFixed(2)} |`),
     `| Accuracy at ${r.threshold} | ${r.accuracy.toFixed(2)} (${r.n - r.misclassified.length}/${r.n}) |`,
   ]
   if (r.interestPairs.total) {
@@ -163,19 +189,19 @@ export function agreementMarkdown(r: AgreementReport, opts: { source: string; da
   lines.push('', `## Misclassified at ${r.threshold} (${r.misclassified.length})`, '')
   if (r.misclassified.length) {
     lines.push('| Posting | Label | Score | Breakdown |', '|---|---|---:|---|')
-    for (const p of r.misclassified) lines.push(`| ${cell(`${p.id}: ${p.title}`)} | ${p.label} | ${p.match.score} | ${breakdown(p.match)} |`)
+    for (const p of r.misclassified) lines.push(`| ${cell(`${p.id}: ${p.title}`)} | ${p.label} | ${p.score} | ${breakdown(p.match)} |`)
   } else lines.push('None.')
   lines.push('', `## Wrongly ordered pairs (${r.wrongPairs.length})`, '')
   if (r.wrongPairs.length) {
     lines.push('| Apply posting | Score | Skip posting | Score |', '|---|---:|---|---:|')
     for (const w of r.wrongPairs.slice(0, maxPairs)) {
-      lines.push(`| ${cell(`${w.apply.id}: ${w.apply.title}`)} | ${w.apply.match.score} | ${cell(`${w.skip.id}: ${w.skip.title}`)} | ${w.skip.match.score} |`)
+      lines.push(`| ${cell(`${w.apply.id}: ${w.apply.title}`)} | ${w.apply.score} | ${cell(`${w.skip.id}: ${w.skip.title}`)} | ${w.skip.score} |`)
     }
     if (r.wrongPairs.length > maxPairs) lines.push('', `${r.wrongPairs.length - maxPairs} more not listed.`)
   } else lines.push('None.')
   lines.push('', '## All postings', '', '| Posting | Label | Interest | Score | Breakdown |', '|---|---|---:|---:|---|')
-  for (const p of [...r.scored].sort((a, b) => b.match.score - a.match.score || a.id.localeCompare(b.id))) {
-    lines.push(`| ${cell(`${p.id}: ${p.title}`)} | ${p.label} | ${p.interest ?? ''} | ${p.match.score} | ${breakdown(p.match)} |`)
+  for (const p of [...r.scored].sort((a, b) => b.score - a.score || a.id.localeCompare(b.id))) {
+    lines.push(`| ${cell(`${p.id}: ${p.title}`)} | ${p.label} | ${p.interest ?? ''} | ${p.score} | ${breakdown(p.match)} |`)
   }
   return lines.join('\n') + '\n'
 }

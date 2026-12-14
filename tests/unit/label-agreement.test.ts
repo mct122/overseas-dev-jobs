@@ -6,7 +6,7 @@ import { APPLY_THRESHOLD } from '@/lib/match'
 // Fictional example only: the owner's real labels are not in the repo.
 const sample = parseLabelSample(example)
 const r = labelAgreement(sample)
-const score = (id: string) => r.scored.find((p) => p.id === id)!.match.score
+const score = (id: string) => r.scored.find((p) => p.id === id)!.score
 
 describe('label agreement (fictional example)', () => {
   it('parses the documented schema and fills defaults', () => {
@@ -35,7 +35,7 @@ describe('label agreement (fictional example)', () => {
     expect(r.auc!).toBeLessThan(1)
     // Toronto is a location blocker, so the relocation "apply" falls below the line.
     expect(score('ex-5')).toBeLessThan(APPLY_THRESHOLD)
-    expect(r.wrongPairs.every((w) => w.apply.match.score <= w.skip.match.score)).toBe(true)
+    expect(r.wrongPairs.every((w) => w.apply.score <= w.skip.score)).toBe(true)
     expect(r.wrongPairs.map((w) => w.gap)).toEqual([...r.wrongPairs.map((w) => w.gap)].sort((a, b) => b - a))
     expect(r.misclassified.map((p) => p.id)).toContain('ex-5')
     expect(r.accuracy).toBeCloseTo((7 - r.misclassified.length) / 7, 10)
@@ -59,7 +59,18 @@ describe('label agreement (fictional example)', () => {
 
   it('applies a profile override', () => {
     const relocate = labelAgreement({ ...sample, profile: { openToRemote: true, yearsExperience: 8 } })
-    expect(relocate.scored.find((p) => p.id === 'ex-4')!.match.blockers).not.toContain('aboveLevel')
+    expect(relocate.scored.find((p) => p.id === 'ex-4')!.match!.blockers).not.toContain('aboveLevel')
+  })
+
+  it('reports precision@k and can use the scores shown at labelling time', () => {
+    expect(r.precision.map((p) => p.k)).toEqual([5, 10])
+    const shown = { postings: sample.postings.map((p, i) => ({ ...p, labelingScore: [90, 80, 10, 20, 70, 30, 60][i] })) }
+    const old = labelAgreement(shown, { scorer: 'labeling', ks: [3] })
+    expect(old.scorer).toBe('labeling')
+    expect(old.scored.every((p) => p.match === null)).toBe(true)
+    expect(old.precision).toEqual([{ k: 3, value: 1 }]) // ex-1 (90), ex-2 (80), ex-5 (70): all apply
+    expect(agreementMarkdown(old, { source: 'x', date: 'd' })).toContain('labelling-time score (no breakdown)')
+    expect(() => labelAgreement(sample, { scorer: 'labeling' })).toThrow(/no labelingScore/)
   })
 
   it('writes a markdown report with metrics, misclassified postings and breakdowns', () => {
