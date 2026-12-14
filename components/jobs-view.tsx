@@ -2,7 +2,7 @@
 import { m } from 'motion/react'
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { JobDetail } from './job-detail'
-import { Still, useStill } from './motion-provider'
+import { useMotionReady, useStill } from './motion-provider'
 import { ScoreRing } from './score-ring'
 import { useLang } from '@/lib/i18n'
 import { formatCad, type DictKey } from '@/lib/i18n-core'
@@ -25,11 +25,8 @@ export function JobsView() {
   const [minScore, setMinScore] = useState(0)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [analysisMode, setAnalysisMode] = useState<'claude' | 'demo' | null>(null)
-  const reducedMotion = useStill()
-  // The first list and detail render in their final state (nothing to wait for,
-  // nothing competing with the first paint); motion starts once the browser is idle.
-  const [motionReady, setMotionReady] = useState(false)
-  const reduced = reducedMotion || !motionReady
+  const reduced = useStill()
+  const motionReady = useMotionReady()
 
   async function load(w: string, l: string, refresh = false) {
     setLoading(true)
@@ -58,16 +55,6 @@ export function JobsView() {
     const fromHash = window.location.hash.slice(1)
     if (fromHash) setSelectedId(decodeURIComponent(fromHash))
   }, [])
-
-  useEffect(() => {
-    if (!data || motionReady) return
-    if (typeof requestIdleCallback !== 'function') {
-      const t = setTimeout(() => setMotionReady(true), 200)
-      return () => clearTimeout(t)
-    }
-    const id = requestIdleCallback(() => setMotionReady(true), { timeout: 1500 })
-    return () => cancelIdleCallback(id)
-  }, [data, motionReady])
 
   const ranked = useMemo(() => {
     const jobs: Job[] = data?.jobs ?? []
@@ -153,65 +140,63 @@ export function JobsView() {
 
       {failed && <p className="mt-6 rounded-xl border border-warn/50 p-4 text-warn">{t('list.error')}</p>}
 
-      <Still when={!motionReady}>
-        <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(320px,1fr)_minmax(0,1.6fr)]">
-          <ol className="min-w-0 space-y-3" data-testid="job-list" aria-busy={loading}>
-            {!loading && ranked.length === 0 && !failed && <li className="text-dim">{t('list.empty')}</li>}
-            {ranked.map(({ job, match }) => {
-              const active = selected?.job.id === job.id
-              const st = tracker[job.id]?.status
-              return (
-                // Cards slide to their new place when filters or the ranking change
-                // (transform only, so nothing else on the page shifts).
-                <m.li
-                  key={job.id}
-                  layout={motionReady ? 'position' : false}
-                  initial={reduced ? false : { opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ ...tween(MOTION.enterMs, reduced), layout: tween(MOTION.layoutMs, reduced) }}
+      <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(320px,1fr)_minmax(0,1.6fr)]">
+        <ol className="min-w-0 space-y-3" data-testid="job-list" aria-busy={loading}>
+          {!loading && ranked.length === 0 && !failed && <li className="text-dim">{t('list.empty')}</li>}
+          {ranked.map(({ job, match }) => {
+            const active = selected?.job.id === job.id
+            const st = tracker[job.id]?.status
+            return (
+              // Cards slide to their new place when filters or the ranking change
+              // (transform only, so nothing else on the page shifts).
+              <m.li
+                key={job.id}
+                layout={motionReady ? 'position' : false}
+                initial={reduced ? false : { opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ ...tween(MOTION.enterMs, reduced), layout: tween(MOTION.layoutMs, reduced) }}
+              >
+                <button
+                  type="button"
+                  onClick={() => select(job.id)}
+                  aria-current={active ? 'true' : undefined}
+                  data-job-id={job.id}
+                  className={`flex w-full items-center gap-4 rounded-2xl border p-4 text-left transition ${
+                    active ? 'border-accent bg-panel shadow-[0_6px_24px_-12px_rgba(31,75,255,0.45)]' : 'border-line bg-panel/60 hover:border-line-strong'
+                  }`}
                 >
-                  <button
-                    type="button"
-                    onClick={() => select(job.id)}
-                    aria-current={active ? 'true' : undefined}
-                    data-job-id={job.id}
-                    className={`flex w-full items-center gap-4 rounded-2xl border p-4 text-left transition ${
-                      active ? 'border-accent bg-panel shadow-[0_6px_24px_-12px_rgba(31,75,255,0.45)]' : 'border-line bg-panel/60 hover:border-line-strong'
-                    }`}
-                  >
-                    <ScoreRing score={match.score} label={t('job.match')} />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate font-semibold">{job.title}</span>
-                      <span className="block truncate text-sm text-soft">
-                        {job.company} · {job.location}
-                      </span>
-                      <span className="mt-1 block font-mono text-xs text-dim">
-                        {job.salaryMin ? formatCad(job.salaryMin, lang) + (job.salaryMax && job.salaryMax !== job.salaryMin ? `–${formatCad(job.salaryMax, lang)}` : '') : t('job.salaryNone')}
-                        {st ? ` · ${t(`status.${st}` as DictKey)}` : ''}
-                      </span>
+                  <ScoreRing score={match.score} label={t('job.match')} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-semibold">{job.title}</span>
+                    <span className="block truncate text-sm text-soft">
+                      {job.company} · {job.location}
                     </span>
-                  </button>
-                </m.li>
-              )
-            })}
-          </ol>
-          <div id="detail" className="min-w-0 lg:sticky lg:top-6 lg:self-start">
-            {selected && analysisMode ? (
-              <JobDetail
-                key={selected.job.id}
-                job={selected.job}
-                match={selected.match}
-                profile={profile}
-                analysisMode={analysisMode}
-                tracker={tracker}
-                onTracker={setTracker}
-              />
-            ) : (
-              !loading && <p className="text-dim">{t('job.select')}</p>
-            )}
-          </div>
+                    <span className="mt-1 block font-mono text-xs text-dim">
+                      {job.salaryMin ? formatCad(job.salaryMin, lang) + (job.salaryMax && job.salaryMax !== job.salaryMin ? `–${formatCad(job.salaryMax, lang)}` : '') : t('job.salaryNone')}
+                      {st ? ` · ${t(`status.${st}` as DictKey)}` : ''}
+                    </span>
+                  </span>
+                </button>
+              </m.li>
+            )
+          })}
+        </ol>
+        <div id="detail" className="min-w-0 lg:sticky lg:top-6 lg:self-start">
+          {selected && analysisMode ? (
+            <JobDetail
+              key={selected.job.id}
+              job={selected.job}
+              match={selected.match}
+              profile={profile}
+              analysisMode={analysisMode}
+              tracker={tracker}
+              onTracker={setTracker}
+            />
+          ) : (
+            !loading && <p className="text-dim">{t('job.select')}</p>
+          )}
         </div>
-      </Still>
+      </div>
     </div>
   )
 }

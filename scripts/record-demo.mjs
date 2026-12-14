@@ -47,6 +47,8 @@ try {
     await page.reload()
     await page.waitForSelector('[data-testid=summary]')
     await page.evaluate(() => window.scrollTo(0, 150))
+    await page.keyboard.press('Shift') // first input loads the motion code
+    await page.waitForSelector('html[data-motion=ready]', { state: 'attached' })
     await wait(900)
     // Click without scrolling, so the breakdown and blockers stay in view.
     const pick = (id) => page.evaluate((jobId) => document.querySelector(`[data-job-id=${jobId}]`).click(), id)

@@ -384,8 +384,11 @@ test('motion: rings, bars and chips animate to their values within 300 ms; cards
   const page = await newPage()
   await page.goto(BASE)
   await page.waitForSelector('[data-testid=summary]')
-  await page.waitForTimeout(400)
-  assert.ok(atFinal(await motionState(page)), 'settled at the final values')
+  // The first view is still, and the motion code is not loaded before any input.
+  assert.ok(atFinal(await motionState(page)), 'first view shows final values at once')
+  assert.equal(await page.getAttribute('html', 'data-motion'), null)
+  await page.keyboard.press('Shift')
+  await page.waitForSelector('html[data-motion=ready]', { state: 'attached' })
   const mid = await clickAndSample(page, 'demo-06')
   assert.ok(mid !== null && mid < 1, `chips fade in (opacity ${mid} two frames after the click)`)
   await page.waitForTimeout(350)
