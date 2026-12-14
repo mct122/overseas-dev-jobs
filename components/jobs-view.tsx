@@ -37,11 +37,11 @@ function DetailSkeleton() {
   return (
     <div aria-hidden="true" className="space-y-6" data-testid="detail-skeleton">
       <div className="flex items-start gap-5">
-        <span className="h-[76px] w-[76px] shrink-0 rounded-full border-4 border-line" />
-        <span className="mt-2 block h-7 w-2/3 rounded bg-line" />
+        <span className="h-[76px] w-[76px] shrink-0 rounded-full border-[5px] border-line" />
+        <span className="mt-2 block h-7 w-2/3 rounded-full bg-line" />
       </div>
-      <div className="h-24 rounded-2xl border border-line bg-panel" />
-      <div className="h-32 rounded-2xl border border-line bg-panel" />
+      <div className="h-24 rounded-card bg-panel shadow-card" />
+      <div className="h-32 rounded-card bg-panel shadow-card" />
     </div>
   )
 }
@@ -63,7 +63,7 @@ const isWide = () => window.matchMedia(WIDE).matches
 
 type Toast = { id: number; text: string; undo?: () => void }
 
-const VERDICT_TONE = { apply: 'text-accent', stretch: 'text-soft', skip: 'text-dim' } as const
+const VERDICT_TONE = { apply: 'bg-accent/10 text-accent', stretch: 'bg-raised text-soft', skip: 'bg-raised text-dim' } as const
 
 function BookmarkIcon({ filled }: { filled: boolean }) {
   return (
@@ -89,17 +89,17 @@ function HideIcon({ undo }: { undo: boolean }) {
 /** Grey placeholder with the same size as a job card, shown while jobs load (no layout shift when they arrive). */
 function SkeletonCard() {
   return (
-    <li aria-hidden="true" className="flex items-center gap-4 rounded-2xl border border-line bg-panel/60 p-4" data-testid="skeleton">
-      <span className="h-14 w-14 shrink-0 rounded-full border-4 border-line" />
+    <li aria-hidden="true" className="flex items-center gap-4 rounded-card bg-panel/70 p-4 shadow-card" data-testid="skeleton">
+      <span className="h-14 w-14 shrink-0 rounded-full border-[5px] border-line" />
       <span className="min-w-0 flex-1">
         <span className="flex h-6 items-center">
-          <span className="h-3.5 w-3/4 rounded bg-line" />
+          <span className="h-3.5 w-3/4 rounded-full bg-line" />
         </span>
         <span className="flex h-5 items-center">
-          <span className="h-3 w-1/2 rounded bg-line/70" />
+          <span className="h-3 w-1/2 rounded-full bg-line/70" />
         </span>
-        <span className="mt-1 flex h-4 items-center">
-          <span className="h-2.5 w-1/3 rounded bg-line/70" />
+        <span className="mt-1.5 flex h-5 items-center">
+          <span className="h-2.5 w-1/3 rounded-full bg-line/70" />
         </span>
       </span>
     </li>
@@ -352,20 +352,20 @@ export function JobsView({ initialList = null }: { initialList?: InitialList | n
   }
 
   const showGuide = guideOpen || (onboardingLoaded && !onboarding.done)
-  const input = 'w-full rounded-xl border border-line bg-panel px-4 py-2.5 text-fg placeholder:text-dim focus:border-accent focus:outline-none'
-  const selectCls = 'rounded-xl border border-line bg-panel px-3 py-2 text-sm text-fg focus:border-accent focus:outline-none'
+  const input = 'w-full rounded-[14px] border border-line-strong/60 bg-panel px-4 py-2.5 text-fg placeholder:text-dim focus:border-accent focus:outline-none'
+  const selectCls = 'rounded-[14px] border border-line-strong/60 bg-panel px-3 py-2 text-sm text-fg focus:border-accent focus:outline-none'
   const listOnly = mobileDetail ? 'max-lg:hidden' : ''
   const noJobsAtAll = !loading && !failed && listed && items.length === 0
-  const primary = 'mt-4 rounded-full bg-accent px-4 py-2 text-sm font-semibold text-on-accent hover:bg-accent-hover'
+  const primary = 'mt-4 rounded-full bg-accent px-5 py-2 text-sm font-bold text-on-accent hover:bg-accent-hover'
   const link = 'text-accent underline decoration-accent/40 hover:decoration-accent'
 
   return (
     <div className="px-6 pb-24 pt-6 md:px-10">
-      <h1 className="cursor-mark text-4xl font-extrabold tracking-tighter md:text-6xl">{t('nav.jobs')}</h1>
-      <p className="mt-3 font-mono text-sm text-dim">
-        <span aria-live="polite">{listed ? `${t('list.count', { n: ranked.length })} · ${t(`sort.${state.sort}` as DictKey)}` : t('list.loading')}</span>
-      </p>
-      <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-soft" data-testid="ranked-for">
+      <h1 className="text-3xl font-extrabold md:text-4xl">{t('nav.jobs')}</h1>
+      <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-soft" data-testid="ranked-for">
+        <span aria-live="polite" className="font-bold text-fg tabular-nums">
+          {listed ? t('list.count', { n: ranked.length }) : t('list.loading')}
+        </span>
         <span>{t('list.rankedFor', { who: isSampleProfile(profile) ? t('list.sampleProfile') : t('list.yourProfile') })}</span>
         <Link href="/profile" className={link}>
           {t('list.editProfile')}
@@ -385,7 +385,7 @@ export function JobsView({ initialList = null }: { initialList?: InitialList | n
             <span className="sr-only">{t('search.where')}</span>
             <input className={input} value={where} onChange={(e) => setWhere(e.target.value)} placeholder={t('search.where')} name="where" />
           </label>
-          <button type="submit" className="col-span-2 rounded-xl bg-accent px-6 py-2.5 font-semibold text-on-accent hover:bg-accent-hover md:col-span-1">
+          <button type="submit" className="col-span-2 rounded-full bg-accent px-7 py-2.5 font-bold text-on-accent hover:bg-accent-hover md:col-span-1">
             {t('search.submit')}
           </button>
         </form>
@@ -422,7 +422,7 @@ export function JobsView({ initialList = null }: { initialList?: InitialList | n
           )}
         </div>
 
-        <div role="group" aria-label={t('view.label')} className="mt-4 inline-flex max-w-full flex-wrap rounded-2xl border border-line bg-panel p-0.5 text-sm" data-testid="views">
+        <div role="group" aria-label={t('view.label')} className="mt-4 inline-flex max-w-full flex-wrap rounded-full bg-panel p-1 text-sm shadow-card" data-testid="views">
           {VIEWS.map((v) => (
             <button
               key={v}
@@ -430,7 +430,7 @@ export function JobsView({ initialList = null }: { initialList?: InitialList | n
               aria-pressed={state.view === v}
               data-view={v}
               onClick={() => update({ view: v })}
-              className={`whitespace-nowrap rounded-full px-3 py-1 transition-colors ${state.view === v ? 'bg-accent text-on-accent' : 'text-soft hover:text-fg'}`}
+              className={`whitespace-nowrap rounded-full px-3.5 py-1 font-semibold tabular-nums transition-colors ${state.view === v ? 'bg-accent text-on-accent' : 'text-soft hover:text-fg'}`}
             >
               {t(`view.${v}` as DictKey, { n: listed ? counts[v] : '…' })}
             </button>
@@ -438,7 +438,7 @@ export function JobsView({ initialList = null }: { initialList?: InitialList | n
         </div>
 
         {data?.mode === 'live' && (
-          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs text-dim" data-testid="fetch-status">
+          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-dim" data-testid="fetch-status">
             {data.fetchedAt && <span>{t('list.updated', { time: new Date(data.fetchedAt).toLocaleString(lang === 'ja' ? 'ja-JP' : 'en-CA') })}</span>}
             {data.fromCache && <span>· {t('list.cached')}</span>}
             {data.sources && data.sources.adzuna.status !== 'off' && (
@@ -456,7 +456,7 @@ export function JobsView({ initialList = null }: { initialList?: InitialList | n
               type="button"
               onClick={() => void load(state.q, state.where, true)}
               disabled={loading}
-              className="rounded-full border border-line-strong px-3 py-1 text-soft hover:border-accent hover:text-accent disabled:opacity-50"
+              className="rounded-full border border-line-strong px-3 py-1 font-semibold text-soft hover:border-accent hover:text-accent disabled:opacity-50"
             >
               {t('list.refresh')}
             </button>
@@ -465,9 +465,9 @@ export function JobsView({ initialList = null }: { initialList?: InitialList | n
       </div>
 
       {failed && !loading && (
-        <div role="alert" className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warn/50 p-4 text-warn" data-testid="error">
+        <div role="alert" className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-card bg-warn-bg p-5 text-warn shadow-card" data-testid="error">
           <p>{t('list.error')}</p>
-          <button type="button" onClick={() => void load(state.q, state.where)} className="rounded-full bg-warn px-4 py-1.5 text-sm font-semibold text-on-accent">
+          <button type="button" onClick={() => void load(state.q, state.where)} className="rounded-full bg-warn px-4 py-1.5 text-sm font-bold text-on-accent">
             {t('error.retry')}
           </button>
         </div>
@@ -506,21 +506,22 @@ export function JobsView({ initialList = null }: { initialList?: InitialList | n
                       onPointerDown={() => void loadDetail()}
                       aria-current={active ? 'true' : undefined}
                       data-job-id={job.id}
-                      className={`flex w-full items-center gap-4 rounded-2xl border p-4 text-left transition ${
-                        active ? 'border-accent bg-panel shadow-[0_6px_24px_-12px_rgba(31,75,255,0.45)]' : 'border-line bg-panel/60 hover:border-line-strong'
+                      className={`flex w-full items-center gap-4 rounded-card bg-panel p-4 text-left shadow-card transition ${
+                        active ? 'ring-2 ring-accent' : 'hover:ring-2 hover:ring-line'
                       }`}
                     >
                       <ScoreRing score={match.score} label={t('score.aria', { n: match.score })} />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate font-semibold">{job.title}</span>
+                        <span className="block truncate font-bold">{job.title}</span>
                         <span className="block truncate text-sm text-soft">
                           {job.company} · {job.location}
                         </span>
-                        <span className="mt-1 block truncate pr-20 font-mono text-xs text-dim">
-                          <span className={VERDICT_TONE[v]}>{t(`verdict.${v}` as DictKey)}</span>
-                          {' · '}
+                        <span className="mt-1.5 flex items-center gap-2 truncate pr-20 text-xs text-dim">
+                          <span className={`shrink-0 rounded-full px-2 py-0.5 font-bold ${VERDICT_TONE[v]}`}>{t(`verdict.${v}` as DictKey)}</span>
+                          <span className="truncate tabular-nums">
                           {job.salaryMin ? formatCad(job.salaryMin, lang) + (job.salaryMax && job.salaryMax !== job.salaryMin ? `–${formatCad(job.salaryMax, lang)}` : '') : t('job.salaryNone')}
                           {st ? ` · ${t(`status.${st}` as DictKey)}` : ''}
+                          </span>
                         </span>
                       </span>
                     </button>
@@ -560,7 +561,7 @@ export function JobsView({ initialList = null }: { initialList?: InitialList | n
           </ol>
 
           {!loading && !failed && ranked.length === 0 && (
-            <div className="rounded-2xl border border-dashed border-line-strong p-6 text-soft" data-testid="empty">
+            <div className="rounded-card bg-panel p-6 text-soft shadow-card" data-testid="empty">
               {noJobsAtAll ? (
                 <>
                   <p className="font-semibold text-fg">{t('empty.search', { q: state.q, where: state.where })}</p>
@@ -594,7 +595,7 @@ export function JobsView({ initialList = null }: { initialList?: InitialList | n
             <button
               type="button"
               onClick={backToList}
-              className="mb-4 rounded-full border border-line-strong px-4 py-2 text-sm text-soft hover:border-accent hover:text-fg lg:hidden"
+              className="mb-4 rounded-full bg-panel px-4 py-2 text-sm font-bold text-accent shadow-card hover:ring-2 hover:ring-accent lg:hidden"
               data-testid="back-to-list"
             >
               <span aria-hidden="true">← </span>
@@ -629,7 +630,7 @@ export function JobsView({ initialList = null }: { initialList?: InitialList | n
               animate={{ opacity: 1, y: 0 }}
               exit={reduced ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, y: 8 }}
               transition={tween(MOTION.enterMs, reduced)}
-              className="pointer-events-auto flex max-w-md items-center gap-3 rounded-xl bg-fg px-4 py-3 text-sm text-white shadow-lg"
+              className="pointer-events-auto flex max-w-md items-center gap-3 rounded-full bg-fg px-5 py-3 text-sm text-white shadow-lg"
               data-testid="toast"
             >
               <span className="min-w-0 flex-1">{toast.text}</span>

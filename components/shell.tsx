@@ -25,36 +25,44 @@ export function Shell({ children, initialModes = null, salarySource }: { childre
       <a
         data-modal-inert=""
         href="#main"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-accent focus:px-4 focus:py-2 focus:text-on-accent"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-full focus:bg-panel focus:px-4 focus:py-2 focus:font-bold focus:text-accent focus:shadow-card"
       >
         <T k="a11y.skip" />
       </a>
-      <aside data-modal-inert="" className="flex shrink-0 flex-col border-line bg-rail md:sticky md:top-0 md:h-screen md:w-64 md:border-r">
-        <div className="px-6 pt-5 pb-3 md:pt-6 md:pb-4">
-          <Link href="/" className="text-xl font-extrabold tracking-tight">
+      <aside data-modal-inert="" data-rail="" className="flex shrink-0 flex-col bg-rail text-white md:sticky md:top-0 md:h-screen md:w-60">
+        <div className="px-6 pt-5 pb-3 md:pt-7 md:pb-6">
+          <Link href="/" className="text-xl font-extrabold leading-tight">
             <T k="app.name" />
           </Link>
-          <p className="mt-1 hidden text-sm text-dim sm:block"><T k="app.tagline" /></p>
         </div>
         <NavLinks />
-        <div className="mt-auto hidden space-y-3 px-6 pb-6 text-xs text-dim md:block">
-          <p className="font-mono uppercase tracking-wider"><T k="footer.sources" /></p>
+        <div className="mt-auto hidden space-y-2 px-6 pb-6 text-xs text-on-rail-soft md:block">
+          <p className="font-bold text-white"><T k="footer.sources" /></p>
           <div className="flex items-center gap-2">
             <span><T k="footer.adzuna" /></span>
             <AdzunaBadge />
           </div>
-          <p><T k="footer.boards" /></p>
           <p>
-            <a href={salarySource.url} target="_blank" rel="noopener noreferrer" className="underline decoration-line-strong hover:text-fg">
+            <a href={salarySource.url} target="_blank" rel="noopener noreferrer" className="underline decoration-white/50 hover:text-white">
               <T k="footer.jobbank" vars={{ period: salarySource.period }} />
             </a>
           </p>
         </div>
       </aside>
       <main id="main" tabIndex={-1} className="min-w-0 flex-1 focus:outline-none">
-        <div data-modal-inert="" className="flex items-center justify-between gap-4 px-6 pt-5 md:px-10">
-          <p className="font-mono text-xs text-dim" data-testid="mode-banner">
-            {modes ? <T k={modes.jobs === 'demo' ? 'demo.banner' : 'live.banner'} /> : ' '}
+        <div data-modal-inert="" className="flex items-center justify-between gap-4 px-5 pt-5 md:px-10">
+          <p className="text-xs" data-testid="mode-banner">
+            {modes ? (
+              <span className="inline-flex items-center rounded-full bg-panel px-3 py-1 font-bold text-accent shadow-card">
+                <T k={modes.jobs === 'demo' ? 'demo.badge' : 'live.badge'} />
+                <span className="sr-only">
+                  {' – '}
+                  <T k={modes.jobs === 'demo' ? 'demo.banner' : 'live.banner'} />
+                </span>
+              </span>
+            ) : (
+              ' '
+            )}
           </p>
           <LanguageToggle />
         </div>

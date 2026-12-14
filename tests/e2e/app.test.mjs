@@ -69,6 +69,8 @@ test('jobs load in demo mode, ranked by match, with a summary', async () => {
   const s = await scores(page)
   assert.equal(s.length, 12)
   assert.deepEqual(s, [...s].sort((a, b) => b - a))
+  // One short visible badge; the full sentence is for screen readers.
+  assert.equal(await page.evaluate(() => document.querySelector('[data-testid=mode-banner] > span').firstChild.textContent), 'Demo')
   assert.match(await page.textContent('[data-testid=mode-banner]'), /Demo mode/)
   assert.ok((await page.$$('[data-testid=matched-skills] li')).length > 0)
   assert.ok(await page.isVisible('[data-testid=benchmark]'))
@@ -95,6 +97,9 @@ test('blockers and the salary reference label are shown with the score', async (
   const blockers = await page.$$eval('[data-testid=blockers] [data-blocker]', (els) => els.map((e) => e.getAttribute('data-blocker')))
   assert.deepEqual(blockers, ['studentRole', 'pay'])
   assert.match(await page.textContent('[data-testid=blockers]'), /−\s*40 Internship or co-op role/)
+  // Blockers are always on screen (not behind "Why this score?"), next to the score parts, in the warning colour.
+  assert.ok(await page.isVisible('[data-testid=breakdown] [data-testid=blockers]'))
+  assert.equal(await page.$eval('[data-testid=blockers]', (el) => getComputedStyle(el).color), 'rgb(194, 65, 12)')
   // Software developers in BC: fewer than 30 ads, so the range is reference only.
   assert.equal(await page.getAttribute('[data-testid=benchmark-count]', 'data-quality'), 'reference')
   assert.match(await page.textContent('[data-testid=benchmark-count]'), /Reference only: \d+ BC ads \(under 30\)/)
@@ -533,6 +538,41 @@ test('motion adds no layout shift and axe finds no violations on any page', asyn
     assert.deepEqual(violations, [], `${path}: ${violations.join(', ')}`)
   }
   await page.context().close()
+})
+
+test('design: rounded cards and buttons, sentence case, no monospace UI, Japanese font only in Japanese', async () => {
+  const fonts = []
+  const context = await newContext()
+  const page = await context.newPage()
+  page.on('request', (r) => r.url().endsWith('.woff2') && fonts.push(r.url()))
+  for (const path of ['/', '/check', '/tracker', '/profile']) {
+    await page.goto(BASE + path)
+    await page.waitForLoadState('networkidle')
+    const found = await page.evaluate(() => {
+      const bad = []
+      for (const el of document.querySelectorAll('body *')) {
+        const cs = getComputedStyle(el)
+        if (!el.textContent?.trim() || cs.display === 'none') continue
+        if (cs.textTransform === 'uppercase') bad.push(`uppercase: ${el.tagName} ${el.textContent.slice(0, 30)}`)
+        if (/mono/i.test(cs.fontFamily) && el.closest('pre, code') === null) bad.push(`monospace: ${el.tagName} ${el.textContent.slice(0, 30)}`)
+      }
+      for (const b of document.querySelectorAll('main button[type=submit], main [data-testid=views] button')) {
+        if (parseFloat(getComputedStyle(b).borderTopLeftRadius) < 999) bad.push(`square button: ${b.textContent}`)
+      }
+      return { bad, font: getComputedStyle(document.body).fontFamily }
+    })
+    assert.deepEqual(found.bad, [], path)
+    assert.match(found.font, /Nunito Sans/, 'Nunito Sans for Latin text')
+  }
+  await page.goto(BASE)
+  await page.waitForSelector('[data-testid=pref] button')
+  assert.equal(await page.$eval('[data-job-id]', (el) => getComputedStyle(el).borderTopLeftRadius), '24px', 'cards are 24px round')
+  assert.equal(await page.$eval('[data-testid=pref] button', (el) => getComputedStyle(el).borderTopStyle), 'solid', '"Yes, I would" is outlined')
+  assert.equal(new Set(fonts).size, 1, `English loads one font file: ${[...new Set(fonts)].join(', ')}`)
+  await page.click('[data-lang=ja]')
+  await page.waitForFunction(() => [...document.fonts].some((f) => f.family.includes('Noto Sans JP') && f.status === 'loaded'))
+  assert.ok(new Set(fonts).size > 1, 'Noto Sans JP files arrive only once Japanese is chosen')
+  await context.close()
 })
 
 // ---- First-time use (usability round) ----------------------------------------

@@ -28,7 +28,10 @@ try {
   for (const lang of ['en', 'ja']) {
     const OUT = `docs/demo-${lang}.webp`
     const context = await browser.newContext({ viewport: SIZE })
-    await context.addInitScript((l) => localStorage.setItem('lang', l), lang)
+    await context.addInitScript((l) => {
+      localStorage.setItem('lang', l)
+      localStorage.setItem('odj.onboarding', JSON.stringify({ done: true })) // the first-visit guide has its own screenshots
+    }, lang)
     const page = await context.newPage()
     const wait = (ms) => page.waitForTimeout(ms)
     await page.goto(BASE)

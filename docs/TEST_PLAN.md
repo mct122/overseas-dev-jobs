@@ -126,6 +126,7 @@ Show that the app does what it claims, at three levels, before anyone relies on 
 | S-30 | Page weight | On a phone, Tracker and Profile load no animation code and no Japanese strings; choosing 日本語 loads the Japanese strings and switches the page |
 | S-31 | Startup work | The Jobs HTML holds all 12 demo cards and no skeleton; on a phone no `/api/jobs`, `/api/config` or `/api/analyze` request and no detail until a job is opened, then the analysis runs |
 | S-32 | Returning visitor with their own filters | The prerendered list is hidden until re-ranked (never shown in the default order), then visible with the stored filters; CLS under 0.01 |
+| S-33 | Design rules on every page | No text in capitals by CSS and no monospace font in the UI; Nunito Sans on body text; job cards 24 px round; search and view buttons fully round; "Yes, I would" outlined; English loads one font file and Noto Sans JP files arrive only after 日本語 is chosen; blockers visible next to the score parts in the warning colour, not behind *Why this score?*; the mode banner shows one short "Demo" badge |
 | S-15 | Read the score breakdown, label a yes and a no job, open Profile, set a high minimum salary | Parts add up to the score; ranking check shows 100% for 1 yes, 1 no; pay part drops to 0 |
 
 ## 5. Environment

@@ -50,7 +50,7 @@ export default function ScoreExplainerPanel({ id, job, match }: { id: string; jo
         <ul className="space-y-1.5 text-sm text-soft" data-testid="why-reasons">
           {why.map((r) => (
             <li key={r.key} className="flex gap-2">
-              <span aria-hidden="true" className={`w-3 shrink-0 font-mono ${TONE[r.tone]}`}>
+              <span aria-hidden="true" className={`w-3 shrink-0 font-extrabold ${TONE[r.tone]}`}>
                 {MARK[r.tone]}
               </span>
               <span>{t(r.key as DictKey, r.vars)}</span>
@@ -58,7 +58,7 @@ export default function ScoreExplainerPanel({ id, job, match }: { id: string; jo
           ))}
         </ul>
         {match.blockers.length > 0 && (
-          <div className="mt-3 text-sm text-warn">
+          <div className="mt-3 rounded-2xl bg-warn-bg p-3 text-sm font-semibold text-warn">
             <p>{t('why.blockers', { n: BLOCKER_PENALTY })}</p>
             <ul className="mt-1 list-disc pl-5">
               {match.blockers.map((b) => (
@@ -69,7 +69,7 @@ export default function ScoreExplainerPanel({ id, job, match }: { id: string; jo
         )}
       </div>
       <div data-testid="raise">
-        <h3 className="font-mono text-xs uppercase tracking-wider text-dim">{t('raise.title')}</h3>
+        <h3 className="font-bold text-fg">{t('raise.title')}</h3>
         {ups.length === 0 ? (
           <p className="mt-2 text-sm text-dim">{t('raise.none')}</p>
         ) : (
@@ -80,7 +80,7 @@ export default function ScoreExplainerPanel({ id, job, match }: { id: string; jo
                 <button
                   type="button"
                   onClick={() => apply(u)}
-                  className="rounded-full border border-accent px-3 py-0.5 text-xs font-semibold text-accent hover:bg-accent hover:text-on-accent"
+                  className="rounded-full border-2 border-accent px-3 py-0.5 text-xs font-bold text-accent hover:bg-accent hover:text-on-accent"
                 >
                   {u.kind === 'skill' ? (
                     <>

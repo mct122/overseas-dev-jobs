@@ -157,7 +157,7 @@ Tested at three levels, with a written plan and a report:
 |---|---:|---|
 | Unit (scoring and blockers, ranking evaluation, label agreement, motion timings, README sync, skills, salary, job sources, cache, paste, preferences, analysis, i18n, tracker, list state, saved and hidden jobs, first-visit guide, why this score) | 195 | Vitest |
 | Integration (API routes, live search with cache and Adzuna limit, network and Anthropic SDK faked) | 13 | Vitest |
-| System / E2E (production build in Chrome: flows, first-visit guide, why this score, filters kept after reload, save/hide/undo, empty and error states, skeletons, paste-to-check, ranking check, motion and reduced motion, layout shift, axe, phone layout, keyboard, page weight, no external calls) | 32 | Playwright |
+| System / E2E (production build in Chrome: flows, first-visit guide, why this score, filters kept after reload, save/hide/undo, empty and error states, skeletons, paste-to-check, ranking check, motion and reduced motion, layout shift, axe, phone layout, keyboard, page weight, no external calls, design rules) | 33 | Playwright |
 
 Line coverage 99.5%, branch coverage 94.1% on `lib/` and `app/api/` (CI fails below 90% / 80%).
 
@@ -174,7 +174,7 @@ app/            Next.js App Router pages and API routes (/api/jobs, /api/analyze
 components/     Jobs, job detail, check a posting, tracker, profile, shell
 lib/            match.ts, skills.ts, salary.ts, preferences.ts, analyze.ts, cache.ts, paste.ts, sources/ (boards, adzuna), i18n
 data/           companies.json, demo-jobs.json (fictional), salary-benchmarks.json (built from Job Bank)
-scripts/        Job Bank → salary benchmarks, phone Lighthouse and main-thread measurements
+scripts/        Job Bank → salary benchmarks, phone Lighthouse and main-thread measurements, review screenshots
 tests/          unit/, e2e/
 ```
 
@@ -182,14 +182,14 @@ Next.js 16 · React 19 · TypeScript · Tailwind CSS 4 · Anthropic SDK (structu
 
 ## Design
 
-Each of my portfolio apps has its own look on purpose, so they don't read as one template. This one is "Paper": off-white background, one cobalt accent, Inter Tight for text and DM Mono for numbers. I picked it from three mockups because a job board should feel calm and easy to scan for a long time.
+Each of my portfolio apps has its own look on purpose, so they don't read as one template. This one is friendly and soft: a cobalt (#1f4bff) sidebar with white text, a pale blue page, white cards with 24 px corners and a soft blue shadow, fully round buttons, and sentence-case labels instead of small capitals. Text is Nunito Sans; Japanese uses Noto Sans JP, self-hosted and loaded only when 日本語 is chosen (English visitors download one 31 KB font file). Numbers use tabular figures instead of a monospace font. Blockers sit in a warm box right under the score parts, never behind a toggle. The earlier "Paper" look (off-white, Inter Tight, DM Mono, letter-spaced capitals) read as hard to use, so it was redesigned; before/after screenshots in [docs/ux-review/redesign-2026-12-15/](docs/ux-review/redesign-2026-12-15/).
 
 ## How I built this
 
 - **Scope.** I picked the problem (my own move to Vancouver), the target (Vancouver and Canada-remote developer roles) and the four screens: ranked list, posting detail, profile and application tracker, plus a paste-a-posting check for jobs found elsewhere.
 - **Scoring design.** I chose what a "good fit" means and how much each part weighs: skills 55, location 15, level 15, pay 15, plus 5 for Japanese, then 40 off per blocker. Level and pay were added after a junior co-op role scored almost the same as a senior FDE role; blockers were added after a labelled set showed that a senior role with a perfect skill match still ranked near the top.
 - **Data choices.** Public company job boards and Job Bank open data, Adzuna only as an option, no scraping, free tiers only (Adzuna's free account allows 25 calls a month, so the app counts them), and nothing personal in the public repo.
-- **Verification.** Every change must pass lint, type checks, 195 unit, 13 integration and 32 browser tests in CI (lines 99.5%, branches 94.1%; details in [docs/TEST_REPORT.md](docs/TEST_REPORT.md)). Each version is also run as a demo build in English and Japanese, with the screenshots in docs/ regenerated from it, and goes through a separate harsh review; the score spread, the salary reference label and the yes/no ranking check came from that review.
+- **Verification.** Every change must pass lint, type checks, 195 unit, 13 integration and 33 browser tests in CI (lines 99.5%, branches 94.1%; details in [docs/TEST_REPORT.md](docs/TEST_REPORT.md)). Each version is also run as a demo build in English and Japanese, with the screenshots in docs/ regenerated from it, and goes through a separate harsh review; the score spread, the salary reference label and the yes/no ranking check came from that review.
 
 ## Case study
 

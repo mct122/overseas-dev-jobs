@@ -10,8 +10,8 @@ CI repeats every run below on each push (see the CI badge in the README).
 | Static (ESLint, `tsc --noEmit`) | 2 checks | 2 | 0 | No warnings |
 | Unit | 195 | 195 | 0 | 17 files |
 | Integration (API routes, job sources + cache with faked network) | 13 | 13 | 0 | 3 files |
-| System / E2E (production build, Chromium) | 32 | 32 | 0 | axe: 0 violations of any impact |
-| **Total** | **242** | **242** | **0** | |
+| System / E2E (production build, Chromium) | 33 | 33 | 0 | axe: 0 violations of any impact |
+| **Total** | **243** | **243** | **0** | |
 
 Exit criteria from the plan: **met**.
 
@@ -53,7 +53,7 @@ Uncovered lines are defensive fallbacks (for example, re-throwing an unexpected 
 | I-01 – I-05 | Pass (5 tests) | `tests/unit/api.test.ts` |
 | I-06 – I-07 | Pass (4 tests) | `tests/unit/api-analyze-live.test.ts` |
 | I-08 – I-11 | Pass (4 tests) | `tests/unit/jobs.test.ts` (live, fake network, temporary cache folder) |
-| S-01 – S-32 | Pass (32 tests; run three times in a row, no flaky result) | `tests/e2e/app.test.mjs` |
+| S-01 – S-33 | Pass (33 tests; run three times in a row, no flaky result) | `tests/e2e/app.test.mjs` |
 
 Screens checked by eye after the E2E run (demo mode):
 
@@ -71,6 +71,19 @@ Lighthouse 13.8.0, `--preset=desktop`, Jobs page of a local production build in 
 | After | 97.5 (94–99) | 0.87 s | 115 ms | 0 | 100 |
 
 JS loaded by the Jobs page (from the files in the prerendered HTML): 193.6 → 210.9 KB gzip (+17.3 KB; 615.6 → 659.3 KB raw). The animation and layout features are a separate 32.9 KB (gzip) chunk loaded on the first pointer, touch or key input, or after a few idle seconds.
+
+### Lighthouse and fonts (friendly design round)
+
+Same method as the round below (`scripts/lighthouse-mobile.mjs`, Lighthouse 13.8.0 phone defaults, pinned to the performance cores, `main` at 1abcbb5 and this branch served side by side, 7 rounds, median (range)). CPU load before each round 24–30%. The floor page scored 100 (100–100) in every round.
+
+| Page | Performance `main` → branch | TBT `main` → branch | LCP `main` → branch | CLS | Accessibility |
+|---|---|---|---|---:|---:|
+| Jobs | 99 (99–100) → 100 (92–100) | 95 → 83 ms | 0.76 → 0.76 s | 0 | 100 |
+| Check a posting | 99 (95–100) → 100 (95–100) | 118 → 65 ms | 0.76 → 0.76 s | 0 | 100 |
+| Tracker | 99 (96–100) → 100 (92–100) | 121 → 62 ms | 0.76 → 0.76 s | 0 | 100 |
+| Profile | 99 (90–99) → 100 (98–100) | 127 → 71 ms | 0.76 → 0.76 s | 0 | 100 |
+
+axe (WCAG 2.1 A/AA) finds 0 violations on all four pages in both builds (S-19, S-33). Fonts: `main` preloads three files (Inter Tight and two DM Mono weights, 62 KB); the branch preloads one Nunito Sans file (31 KB) and its CSS shrank from 36 to 28 KB. Noto Sans JP is a separate stylesheet (95 KB, not in the HTML) requested only after 日本語 is chosen; the Jobs page in Japanese then fetches about 20 unicode-range slices (186 KB on a 375 px phone) with `display: swap`, so text shows at once in the system font. Layout shift measured in the browser (PerformanceObserver, 1.5 s after load): 0 on every page in English at 375 px and 1440 px; 0.000–0.007 in Japanese when Noto Sans JP swaps in (on `main`, 0.016–0.150 on a 375 px phone in Japanese).
 
 ### Lighthouse (usability round)
 
