@@ -24,7 +24,10 @@ try {
 
   async function desktop(lang) {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 })
-    await context.addInitScript((l) => localStorage.setItem('lang', l), lang)
+    await context.addInitScript((l) => {
+      localStorage.setItem('lang', l)
+      localStorage.setItem('odj.onboarding', JSON.stringify({ done: true }))
+    }, lang)
     return context.newPage()
   }
 
@@ -64,6 +67,7 @@ try {
   await check.context().close()
 
   const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 })
+  await phone.addInitScript(() => localStorage.setItem('odj.onboarding', JSON.stringify({ done: true })))
   await phone.goto(BASE)
   await phone.waitForSelector('[data-job-id]')
   await phone.screenshot({ path: 'docs/evidence/mobile-jobs.png' })

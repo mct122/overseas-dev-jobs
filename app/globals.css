@@ -35,6 +35,16 @@ body {
   outline-offset: 2px;
 }
 
+/* The first-visit guide is in the HTML; the head script marks a first visit (see app/layout.tsx). */
+html:not([data-onb="todo"]) [data-onb-ssr] {
+  display: none;
+}
+
+/* Headings and regions that only receive focus from script (after a step or a page change). */
+[tabindex="-1"]:focus-visible {
+  outline: none;
+}
+
 .cursor-mark::after {
   content: "";
   display: inline-block;

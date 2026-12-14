@@ -1,4 +1,5 @@
 'use client'
+import Link from 'next/link'
 import { useLang } from '@/lib/i18n'
 import { formatDate, type DictKey } from '@/lib/i18n-core'
 import { useTracker } from '@/lib/store'
@@ -27,7 +28,14 @@ export function TrackerView() {
         ))}
       </ol>
 
-      {loaded && entries.length === 0 && <p className="mt-10 text-dim">{t('tracker.empty')}</p>}
+      {loaded && entries.length === 0 && (
+        <div className="mt-10 rounded-2xl border border-dashed border-line-strong p-6 text-soft" data-testid="tracker-empty">
+          <p className="text-sm">{t('tracker.empty')}</p>
+          <Link href="/" className="mt-4 inline-block rounded-full bg-accent px-4 py-2 text-sm font-semibold text-on-accent hover:bg-accent-hover">
+            {t('tracker.goJobs')}
+          </Link>
+        </div>
+      )}
 
       <ul className="mt-8 space-y-4" data-testid="tracker-list">
         {entries.map((e) => (

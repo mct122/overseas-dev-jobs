@@ -1,0 +1,231 @@
+import { describe, expect, it } from 'vitest'
+import { fixedBlockers, improvements, reasons, STRETCH_FLOOR, verdict } from '@/lib/explain'
+import { DICT } from '@/lib/i18n-core'
+import { DEFAULT_LIST, hasFilters, resolveListState, sortRanked, toQuery, visibleJobs, type Ranked } from '@/lib/list-state'
+import { hideJob, isSaved, parseHidden, toggleSaved, unhideJob } from '@/lib/marks'
+import { APPLY_THRESHOLD, scoreJob } from '@/lib/match'
+import { isSampleProfile, nextStep, ONBOARDING_STEPS, parseOnboarding, prevStep } from '@/lib/onboarding'
+import { DEFAULT_PROFILE } from '@/lib/profile'
+import { DEMO_JOBS } from '@/lib/sources/demo'
+import { setStatus } from '@/lib/tracker'
+import type { Job } from '@/lib/types'
+
+const byId = (id: string) => DEMO_JOBS.find((j) => j.id === id)!
+const ranked: Ranked[] = DEMO_JOBS.map((job) => ({ job, match: scoreJob(job, DEFAULT_PROFILE) }))
+
+describe('list state (URL and storage)', () => {
+  it('uses the default with nothing saved', () => {
+    expect(resolveListState('', null)).toEqual(DEFAULT_LIST)
+  })
+
+  it('reads the URL first, then storage', () => {
+    const stored = JSON.stringify({ ...DEFAULT_LIST, remote: true, sort: 'pay' })
+    expect(resolveListState('?min=65&sort=newest', stored)).toEqual({ ...DEFAULT_LIST, min: 65, sort: 'newest' })
+    expect(resolveListState('', stored)).toEqual({ ...DEFAULT_LIST, remote: true, sort: 'pay' })
+    // Unrelated parameters do not count as a list state.
+    expect(resolveListState('?utm=x', stored).remote).toBe(true)
+  })
+
+  it('cleans bad values', () => {
+    expect(resolveListState('?min=55&sort=random&view=trash&remote=yes', null)).toEqual(DEFAULT_LIST)
+    expect(resolveListState('', '{broken')).toEqual(DEFAULT_LIST)
+    expect(resolveListState('', '[1,2]')).toEqual(DEFAULT_LIST)
+    expect(resolveListState('', JSON.stringify({ q: 7, where: 'x'.repeat(300) })).where).toHaveLength(100)
+  })
+
+  it('writes only what differs from the default and round-trips', () => {
+    expect(toQuery(DEFAULT_LIST)).toBe('')
+    const s = { q: 'react', where: 'Remote', remote: true, min: 80, sort: 'pay' as const, view: 'saved' as const }
+    const q = toQuery(s)
+    expect(q).toBe('?q=react&where=Remote&remote=1&min=80&sort=pay&view=saved')
+    expect(resolveListState(q, null)).toEqual(s)
+  })
+
+  it('knows when filters are on', () => {
+    expect(hasFilters(DEFAULT_LIST)).toBe(false)
+    expect(hasFilters({ ...DEFAULT_LIST, remote: true })).toBe(true)
+    expect(hasFilters({ ...DEFAULT_LIST, min: 40 })).toBe(true)
+    expect(hasFilters({ ...DEFAULT_LIST, sort: 'pay' })).toBe(false)
+  })
+})
+
+describe('sorting and views', () => {
+  it('sorts by match, pay and date, with stable ties', () => {
+    const byMatch = sortRanked(ranked, 'match').map((r) => r.match.score)
+    expect(byMatch).toEqual([...byMatch].sort((a, b) => b - a))
+    const pay = sortRanked(ranked, 'pay')
+    expect(pay[0].job.id).toBe('demo-05') // 150-180k
+    expect(pay.at(-1)!.job.id).toBe('demo-04') // 45-52k
+    const newest = sortRanked(ranked, 'newest').map((r) => r.job.postedAt)
+    expect(newest).toEqual([...newest].sort().reverse())
+    // Equal scores: alphabetical, the same every time.
+    const tie = sortRanked(ranked, 'match')
+    expect(sortRanked([...ranked].reverse(), 'match').map((r) => r.job.id)).toEqual(tie.map((r) => r.job.id))
+  })
+
+  it('puts postings without pay last when sorting by pay', () => {
+    const noPay: Job = { ...byId('demo-01'), id: 'x', salaryMin: null, salaryMax: null }
+    const list = sortRanked([...ranked, { job: noPay, match: scoreJob(noPay, DEFAULT_PROFILE) }], 'pay')
+    expect(list.at(-1)!.job.id).toBe('x')
+  })
+
+  it('filters the main list and leaves the saved and hidden lists whole', () => {
+    const saved = new Set(['demo-05'])
+    const hidden = new Set(['demo-01'])
+    const all = visibleJobs(ranked, DEFAULT_LIST, saved, hidden)
+    expect(all.map((r) => r.job.id)).not.toContain('demo-01')
+    expect(all).toHaveLength(11)
+    const strict = visibleJobs(ranked, { ...DEFAULT_LIST, remote: true, min: 65 }, saved, hidden)
+    expect(strict.every((r) => r.job.remote && r.match.score >= 65)).toBe(true)
+    // demo-05 scores under 65 but stays in the saved list whatever the filters.
+    expect(visibleJobs(ranked, { ...DEFAULT_LIST, min: 80, view: 'saved' }, saved, hidden).map((r) => r.job.id)).toEqual(['demo-05'])
+    expect(visibleJobs(ranked, { ...DEFAULT_LIST, remote: true, view: 'hidden' }, saved, hidden).map((r) => r.job.id)).toEqual(['demo-01'])
+  })
+})
+
+describe('saved and hidden jobs', () => {
+  const job = byId('demo-02')
+
+  it('hides, unhides and survives bad storage', () => {
+    const h = hideJob({}, job, '2026-12-15T00:00:00Z')
+    expect(h[job.id]).toEqual({ title: job.title, company: job.company, at: '2026-12-15T00:00:00Z' })
+    expect(parseHidden(JSON.stringify(h))).toEqual(h)
+    expect(unhideJob(h, job.id)).toEqual({})
+    expect(unhideJob(h, 'nope')).toBe(h)
+    expect(parseHidden(null)).toEqual({})
+    expect(parseHidden('{oops')).toEqual({})
+    expect(parseHidden('[1]')).toEqual({})
+    expect(parseHidden(JSON.stringify({ a: { title: 'T' }, b: { title: 3 }, c: null }))).toEqual({ a: { title: 'T', company: '', at: '' } })
+  })
+
+  it('save adds to the tracker; saving again removes it; later stages are never lost', () => {
+    const saved = toggleSaved({}, job, 90, '2026-12-15T00:00:00Z')
+    expect(isSaved(saved, job.id)).toBe(true)
+    expect(saved[job.id].status).toBe('saved')
+    expect(saved[job.id].score).toBe(90)
+    expect(isSaved(toggleSaved(saved, job, 90), job.id)).toBe(false)
+    const applied = setStatus({}, job, 'applied', 90)
+    expect(toggleSaved(applied, job, 90)).toBe(applied)
+  })
+})
+
+describe('onboarding', () => {
+  it('is shown until done, and bad storage shows it again', () => {
+    expect(parseOnboarding(null)).toEqual({ done: false })
+    expect(parseOnboarding('{"done":true}')).toEqual({ done: true })
+    expect(parseOnboarding('{"done":"yes"}')).toEqual({ done: false })
+    expect(parseOnboarding('nope')).toEqual({ done: false })
+  })
+
+  it('has three steps', () => {
+    expect(ONBOARDING_STEPS).toBe(3)
+    expect(nextStep(0)).toBe(1)
+    expect(nextStep(1)).toBe(2)
+    expect(nextStep(2)).toBeNull()
+    expect(prevStep(0)).toBe(0)
+    expect(prevStep(2)).toBe(1)
+  })
+
+  it('tells the sample profile from an edited one', () => {
+    expect(isSampleProfile(DEFAULT_PROFILE)).toBe(true)
+    expect(isSampleProfile({ ...DEFAULT_PROFILE, skills: [...DEFAULT_PROFILE.skills].reverse() })).toBe(true)
+    expect(isSampleProfile({ ...DEFAULT_PROFILE, headline: 'Me' })).toBe(true)
+    expect(isSampleProfile({ ...DEFAULT_PROFILE, skills: ['Go'] })).toBe(false)
+    expect(isSampleProfile({ ...DEFAULT_PROFILE, yearsExperience: 1 })).toBe(false)
+    expect(isSampleProfile({ ...DEFAULT_PROFILE, minSalary: null })).toBe(false)
+    expect(isSampleProfile({ ...DEFAULT_PROFILE, openToRemote: false })).toBe(false)
+  })
+
+  it('states the same apply line and bands as the code, in both languages', () => {
+    expect(DICT.en['onb.band.apply'].startsWith(`${APPLY_THRESHOLD}`)).toBe(true)
+    expect(DICT.ja['onb.band.apply'].startsWith(`${APPLY_THRESHOLD}`)).toBe(true)
+    expect(DICT.en['onb.band.stretch'].startsWith(`${STRETCH_FLOOR}`)).toBe(true)
+    expect(DICT.ja['onb.band.stretch'].startsWith(`${STRETCH_FLOOR}`)).toBe(true)
+  })
+})
+
+describe('why this score', () => {
+  const explain = (job: Job, profile = DEFAULT_PROFILE) => {
+    const match = scoreJob(job, profile)
+    return { match, why: reasons(job, match, profile), ups: improvements(job, match, profile) }
+  }
+  const keys = (r: { key: string }[]) => r.map((x) => x.key)
+
+  it('reads a verdict from the apply line', () => {
+    expect(verdict(APPLY_THRESHOLD)).toBe('apply')
+    expect(verdict(APPLY_THRESHOLD - 1)).toBe('stretch')
+    expect(verdict(STRETCH_FLOOR)).toBe('stretch')
+    expect(verdict(STRETCH_FLOOR - 1)).toBe('skip')
+    expect(verdict(0)).toBe('skip')
+  })
+
+  it('explains a strong local match in plain words', () => {
+    const { match, why } = explain(byId('demo-02'))
+    expect(keys(why)).toEqual(['why.skills', 'why.location.local', 'why.level.good', 'why.pay.good'])
+    expect(why[0].vars).toEqual({ have: match.matched.length, asked: match.matched.length + match.missing.length })
+    expect(why[0].tone).toBe('good')
+  })
+
+  it('names what would raise a score, largest gain first, and each gain is real', () => {
+    const job = byId('demo-02')
+    const { match, ups } = explain(job)
+    expect(ups.length).toBeGreaterThan(0)
+    for (let i = 1; i < ups.length; i++) expect(ups[i - 1].gain).toBeGreaterThanOrEqual(ups[i].gain)
+    for (const u of ups) {
+      expect(u.kind).toBe('skill')
+      if (u.kind !== 'skill') continue
+      expect(match.missing).toContain(u.skill)
+      expect(scoreJob(job, { ...DEFAULT_PROFILE, skills: [...DEFAULT_PROFILE.skills, u.skill] }).score - match.score).toBe(u.gain)
+    }
+  })
+
+  it('suggests settings that lift a blocker the visitor controls', () => {
+    const remote = byId('demo-08')
+    const off = { ...DEFAULT_PROFILE, openToRemote: false }
+    const r = explain(remote, off)
+    expect(keys(r.why)).toContain('why.location.remoteOff')
+    expect(r.ups.find((u) => u.kind === 'setting' && u.setting === 'remote')?.gain).toBeGreaterThan(0)
+
+    const senior = byId('demo-05')
+    const notSenior = { ...DEFAULT_PROFILE, openToSenior: false, skills: [...DEFAULT_PROFILE.skills, 'Go', 'Kubernetes'] }
+    expect(explain(senior, notSenior).ups.some((u) => u.kind === 'setting' && u.setting === 'senior')).toBe(true)
+
+    const coop = byId('demo-04')
+    const c = explain(coop)
+    const pay = c.ups.find((u) => u.kind === 'setting' && u.setting === 'minSalary')
+    expect(pay && pay.kind === 'setting' && pay.value).toBe(52000)
+    expect(fixedBlockers(c.match)).toEqual(['studentRole'])
+    expect(keys(c.why)).toEqual(expect.arrayContaining(['why.level.under', 'why.pay.low']))
+  })
+
+  it('covers postings with no skills, no pay, years asked, Japanese and places elsewhere', () => {
+    const bare: Job = { ...byId('demo-02'), id: 'bare', title: 'Developer', description: 'Join us.', salaryMin: null, salaryMax: null, location: 'Toronto, ON', remote: false }
+    const b = explain(bare)
+    expect(keys(b.why)).toEqual(['why.skills.none', 'why.location.other', 'why.level.good', 'why.pay.unknown'])
+    expect(fixedBlockers(b.match)).toEqual(['location'])
+    expect(b.ups).toEqual([])
+
+    const years: Job = { ...byId('demo-02'), id: 'yrs', description: 'Java and React. 6+ years of experience required.' }
+    expect(keys(explain(years).why)).toContain('why.years')
+    expect(keys(explain(byId('demo-06')).why)).toContain('why.japanese')
+
+    const partial: Job = { ...byId('demo-02'), id: 'part', salaryMin: 70000, salaryMax: 90000 }
+    expect(keys(explain(partial).why)).toContain('why.pay.partial')
+
+    const few: Job = { ...byId('demo-02'), id: 'few', title: 'Developer', description: 'Go, Kubernetes, Terraform, GCP and Java.' }
+    const f = explain(few)
+    expect(f.why[0]).toMatchObject({ key: 'why.skills', tone: 'warn' })
+    const mid: Job = { ...byId('demo-02'), id: 'mid', title: 'Developer', description: 'Java, Go, Kubernetes.' }
+    expect(explain(mid).why[0].tone).toBe('info')
+    expect(keys(explain(byId('demo-05')).why)).toContain('why.level.stretch')
+    expect(keys(explain(byId('demo-08')).why)).toContain('why.location.remote')
+  })
+
+  it('has every reason key in the dictionary', () => {
+    const all = ['why.skills', 'why.skills.none', 'why.location.local', 'why.location.remote', 'why.location.remoteOff', 'why.location.other', 'why.level.good', 'why.level.stretch', 'why.level.under', 'why.years', 'why.pay.good', 'why.pay.unknown', 'why.pay.partial', 'why.pay.low', 'why.japanese']
+    for (const k of all) {
+      expect(DICT.en).toHaveProperty([k])
+      expect(DICT.ja).toHaveProperty([k])
+    }
+  })
+})

@@ -3,6 +3,7 @@ import { m } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { AdzunaBadge } from './adzuna-badge'
 import { useStill } from './motion-provider'
+import { ScoreExplainer } from './score-explainer'
 import { ScoreRing } from './score-ring'
 import { useLang } from '@/lib/i18n'
 import { formatCad, formatDate, type DictKey } from '@/lib/i18n-core'
@@ -123,11 +124,13 @@ export function JobDetail({ job, match, profile, analysisMode, tracker, onTracke
   const a: Analysis | undefined = result?.analysis
 
   return (
-    <article className="space-y-6" data-testid="job-detail">
+    <article className="space-y-6" data-testid="job-detail" aria-labelledby="detail-title">
       <header className="flex items-start gap-5">
-        <ScoreRing score={match.score} size={76} label={t('job.match')} />
+        <ScoreRing score={match.score} size={76} label={t('score.aria', { n: match.score })} />
         <div className="min-w-0">
-          <h2 className="text-2xl font-bold leading-tight md:text-3xl">{job.title}</h2>
+          <h2 id="detail-title" tabIndex={-1} className="text-2xl font-bold leading-tight focus:outline-none md:text-3xl">
+            {job.title}
+          </h2>
           <p className="mt-1 text-soft">
             {job.company} · {job.location}
           </p>
@@ -149,6 +152,8 @@ export function JobDetail({ job, match, profile, analysisMode, tracker, onTracke
           )}
         </div>
       </header>
+
+      <ScoreExplainer job={job} match={match} />
 
       <section className="rounded-2xl border border-line bg-panel p-5" data-testid="breakdown">
         <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">

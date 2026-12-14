@@ -63,6 +63,10 @@ Show that the app does what it claims, at three levels, before anyone relies on 
 | U-26 | README sync | Weights, blocker penalty, threshold, reliable-sample size and blocker rows in README.md and README.ja.md equal the code | Same numbers |
 | U-27 | Label agreement | Fictional labelled sample: schema checked, AUC (ties half), pairwise agreement, interest pairs, precision@k, accuracy at 65, misses and wrong pairs with breakdowns in the Markdown report; labelling-time scores mode | As specified; real labels only in docs/eval, not in tests |
 | U-28 | Motion timings | Every transition ≤ 300 ms including the chip stagger; reduced motion gives zero duration and delay; fill and ring offset clamp | As specified |
+| U-29 | List state | Search, filters, sort and view read from the URL first, then localStorage, then the default; bad values cleaned; only non-default values written to the URL; round trip; sort by match / pay / newest with stable ties; filters narrow the main list only, saved and hidden lists stay whole | As specified |
+| U-30 | Saved and hidden | Hide, unhide, bad storage ignored; Save puts a job in the tracker as Saved, saving again removes it, a job already applied to is never removed by Save | As specified |
+| U-31 | First-visit guide | Shown until done, bad storage shows it again; three steps; sample profile told apart from an edited one; the bands in both languages state the code's apply line (65) and stretch floor (40) | As specified |
+| U-32 | Why this score | Verdict from the apply line; plain-language reasons for skills, location, level, years, pay and Japanese; what would raise the score, largest gain first, each gain re-scored with the same scorer; settings suggested only for blockers the visitor controls; blockers about the posting listed apart | As specified; weights and threshold unchanged |
 | U-23 | Ranking check | Yes/no labels set, switched and cleared; bad storage ignored; share of yes/no pairs in the right order (ties half) | Obvious yes jobs above obvious no jobs for the resume profile |
 | U-14 | Analysis | Demo analysis uses pre-written summary in chosen language; falls back to extractive summary | No API call in demo mode |
 | U-15 | Analysis | Claude request carries job and profile inside data tags; long descriptions clipped; odd output sanitised | Contract holds |
@@ -100,14 +104,24 @@ Show that the app does what it claims, at three levels, before anyone relies on 
 | S-08 | Accessibility basics | Every control has a name; `main`, `nav[aria-label=Main]`, `form[role=search]`; search works with keyboard only |
 | S-09 | Job API fails (mocked 502) | Error message shown, no crash |
 | S-10 | Live analysis mode (config mocked) | Claude analysis is not requested until the user clicks |
-| S-11 | Filters: remote only, minimum match | List narrows correctly |
+| S-11 | Filters: remote only, minimum match (select) | List narrows correctly |
 | S-12 | Data-source terms | Adzuna attribution visible on every page |
 | S-13 | Paste a posting on Check a posting, then save it | Score and skills shown, no request leaves the app, job appears in Tracker |
 | S-14 | Live list (API mocked): cached result, Adzuna allowance used up, one board failed; press Refresh | Status line says so; Refresh asks for fresh data once |
 | S-16 | Open the co-op job, then the DevOps job | Co-op lists two blockers (−40 each) and a "Reference only" salary label; DevOps has a reliable range and no blockers |
 | S-17 | Motion on: open a job, change a filter | Ring, bars and chips reach their values within 350 ms; chips are mid-fade two frames after the click; cards slide (transform) after a filter change |
 | S-18 | Motion with `reducedMotion: 'reduce'` | Final values on the first frames; no card transform after a filter change |
-| S-19 | Layout shift and axe on all 4 pages | CLS under 0.01 on Jobs; axe (WCAG 2.1 A/AA) finds no serious or critical issue |
+| S-19 | Layout shift and axe on all 4 pages | CLS under 0.01 on Jobs; axe (WCAG 2.1 A/AA) finds no violation of any impact |
+| S-20 | First visit: guide, set years and skills, finish; reload; reopen; Esc | Guide explains 0–100 and the three bands; axe finds nothing with it open; list re-ranks for the new profile ("your profile"); not shown after reload; reopens from "How the score works"; Esc closes |
+| S-21 | First visit: skip the guide | Sample profile kept; guide stays closed after reload |
+| S-22 | Open "Why this score?", add a suggested skill, switch to a blocked job | Verdict and plain reasons; "What would raise it" lists a skill with its gain; adding it raises the score; panel stays open; blockers about the posting named; axe finds nothing |
+| S-23 | Remote only + sort by pay, reload, open again without the query, clear filters | State in the URL; same list after reload and on a new visit (localStorage); clear filters restores 12 jobs |
+| S-24 | Save, hide, undo, reload, hidden list, unhide, saved list, Tracker | Toasts with Undo; hidden stays hidden after reload; hidden and saved lists show the right jobs; Tracker counts the saved job |
+| S-25 | Strict filters; a search with no results; job API fails then recovers | Each state names the cause and offers a next step (Clear filters, Reset search, Try again) that works |
+| S-26 | Slow job API (800 ms) | Card-sized skeletons (height within 2 px of a card); CLS under 0.01 |
+| S-27 | 375 px phone: guide, open a job, back, shared link to a job | Guide inside the screen; detail replaces the list with focus on its title and no axe violation; Back returns focus to the card; no sideways scroll; a #job link opens its detail |
+| S-28 | Keyboard and screen reader | Skip link first and moves focus to main; card actions named "Save …" / "Hide …"; score read as "Match score 92 out of 100"; focus moves to the next card after hiding |
+| S-29 | Japanese | Guide, filters and verdicts in Japanese; no English words left outside job content |
 | S-15 | Read the score breakdown, label a yes and a no job, open Profile, set a high minimum salary | Parts add up to the score; ranking check shows 100% for 1 yes, 1 no; pay part drops to 0 |
 
 ## 5. Environment
@@ -138,4 +152,6 @@ npm run build && npm run test:e2e      # system (set DEMO_MODE=true for the buil
 | Scores look precise but are wrong | U-04 – U-08, U-22 – U-27, S-15, S-16 |
 | Salary numbers misread the open data | U-09 – U-11 |
 | Breaking the Adzuna terms (attribution) | S-12 |
-| Phone users cannot read the list | S-07 |
+| Phone users cannot read the list | S-07, S-27 |
+| A first-time visitor cannot tell what the score means or whose profile it uses | U-31, U-32, S-20 – S-22 |
+| Filters, saved and hidden jobs are lost on reload | U-29, U-30, S-23, S-24 |

@@ -37,9 +37,15 @@ after(async () => {
   server?.kill()
 })
 
-async function newPage() {
-  const context = await browser.newContext({ viewport: { width: 1400, height: 1000 } })
-  return context.newPage()
+/** A context for a returning visitor: the first-visit guide is already done (it has its own tests below). */
+async function newContext(options = {}, { guideDone = true } = {}) {
+  const context = await browser.newContext({ viewport: { width: 1400, height: 1000 }, ...options })
+  if (guideDone) await context.addInitScript(() => localStorage.setItem('odj.onboarding', JSON.stringify({ done: true })))
+  return context
+}
+
+async function newPage(options, flags) {
+  return (await newContext(options, flags)).newPage()
 }
 
 const scores = (page) =>
@@ -145,7 +151,7 @@ test('no request goes to Anthropic or Adzuna in demo mode', async () => {
 })
 
 test('mobile layout has no horizontal scroll', async () => {
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 } })
+  const context = await newContext({ viewport: { width: 390, height: 844 } })
   const page = await context.newPage()
   for (const path of ['/', '/check', '/tracker', '/profile']) {
     await page.goto(BASE + path)
@@ -225,7 +231,8 @@ test('filters: remote only and minimum match', async () => {
   await page.check('text=Remote only')
   await page.waitForFunction(() => document.querySelectorAll('[data-testid=job-list] > li').length === 2)
   await page.uncheck('text=Remote only')
-  await page.fill('input[type=range]', '80')
+  await page.selectOption('select[name=min]', '80')
+  await page.waitForFunction(() => document.querySelectorAll('[data-testid=job-list] > li').length < 12)
   const s = await scores(page)
   assert.ok(s.length > 0 && s.every((x) => x >= 80))
   await page.context().close()
@@ -310,7 +317,7 @@ test('score breakdown adds up and "would you apply" labels feed the ranking chec
   // Label the top job "yes" and the lowest job "no".
   await page.click('[data-pref=yes]')
   assert.equal(await page.getAttribute('[data-pref=yes]', 'aria-pressed'), 'true')
-  const cards = await page.$$('[data-testid=job-list] button')
+  const cards = await page.$$('[data-testid=job-list] [data-job-id]')
   await cards[cards.length - 1].click()
   await page.click('[data-pref=no]')
 
@@ -402,7 +409,7 @@ test('motion: rings, bars and chips animate to their values within 300 ms; cards
 })
 
 test('motion: with reduced motion the final state shows at once', async () => {
-  const context = await browser.newContext({ viewport: { width: 1400, height: 1000 }, reducedMotion: 'reduce' })
+  const context = await newContext({ reducedMotion: 'reduce' })
   const page = await context.newPage()
   await page.goto(BASE)
   await page.waitForSelector('[data-testid=summary]')
@@ -414,7 +421,7 @@ test('motion: with reduced motion the final state shows at once', async () => {
   await context.close()
 })
 
-test('motion adds no layout shift and axe finds no serious issues', async () => {
+test('motion adds no layout shift and axe finds no violations on any page', async () => {
   const page = await newPage()
   await page.addInitScript(() => {
     window.__cls = 0
@@ -428,11 +435,298 @@ test('motion adds no layout shift and axe finds no serious issues', async () => 
     await page.waitForTimeout(400)
     if (path === '/') assert.ok((await page.evaluate(() => window.__cls)) < 0.01, 'CLS under 0.01 on the jobs page')
     await page.addScriptTag({ content: AXE })
-    const serious = await page.evaluate(async () => {
+    const violations = await page.evaluate(async () => {
       const r = await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] })
-      return r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => `${v.id} (${v.nodes.length})`)
+      return r.violations.map((v) => `${v.id} [${v.impact}] (${v.nodes.length})`)
     })
-    assert.deepEqual(serious, [], `${path}: ${serious.join(', ')}`)
+    assert.deepEqual(violations, [], `${path}: ${violations.join(', ')}`)
   }
   await page.context().close()
+})
+
+// ---- First-time use (usability round) ----------------------------------------
+
+const axeAll = async (page) => {
+  if (!(await page.evaluate(() => 'axe' in window))) await page.addScriptTag({ content: AXE })
+  return page.evaluate(async () => {
+    const r = await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] })
+    return r.violations.map((v) => `${v.id} [${v.impact}] (${v.nodes.length})`)
+  })
+}
+const cardIds = (page) => page.$$eval('[data-testid=job-list] [data-job-id]', (els) => els.map((e) => e.getAttribute('data-job-id')))
+
+test('first visit: the guide explains the score, sets the profile in 3 steps and re-ranks the list', async () => {
+  const page = await newPage({}, { guideDone: false })
+  await page.goto(BASE)
+  await page.waitForSelector('[data-testid=onboarding][open]')
+  assert.match(await page.textContent('[data-testid=onboarding]'), /0 to 100/)
+  assert.equal((await page.$$('[data-testid=onboarding-bands] li')).length, 3)
+  assert.match(await page.textContent('[data-testid=ranked-for]'), /sample profile/)
+  const before = await cardIds(page)
+  assert.deepEqual(await axeAll(page), [], 'no axe violation with the guide open')
+
+  await page.click('[data-testid=onboarding-next]')
+  await page.fill('[data-testid=onb-years]', '1')
+  await page.click('[data-testid=onboarding-next]')
+  await page.click('text=Clear all')
+  for (const name of ['Go', 'Kubernetes', 'Terraform', 'Docker', 'Linux']) await page.click(`[data-testid=onb-skills] button:text-is("${name}")`)
+  assert.match(await page.textContent('[data-testid=onboarding]'), /5 selected/)
+  await page.click('[data-testid=onboarding-finish]')
+  await page.waitForSelector('[data-testid=onboarding]', { state: 'detached' })
+
+  assert.match(await page.textContent('[data-testid=ranked-for]'), /your profile/)
+  const after = await cardIds(page)
+  assert.notDeepEqual(after, before, 'the ranking follows the new profile')
+  assert.equal(after[0], 'demo-09', 'the DevOps job is now first')
+  const s = await scores(page)
+  assert.deepEqual(s, [...s].sort((a, b) => b - a))
+
+  // Never shown again once done; reopened on request; Esc closes it.
+  await page.reload()
+  await page.waitForSelector('[data-job-id]')
+  await page.waitForTimeout(300)
+  assert.equal(await page.$('[data-testid=onboarding]'), null)
+  await page.click('[data-testid=open-guide]')
+  await page.waitForSelector('[data-testid=onboarding][open]')
+  await page.keyboard.press('Escape')
+  await page.waitForSelector('[data-testid=onboarding]', { state: 'detached' })
+  await page.context().close()
+})
+
+test('first visit: skipping keeps the sample profile and the guide stays closed', async () => {
+  const page = await newPage({}, { guideDone: false })
+  await page.goto(BASE)
+  await page.waitForSelector('[data-testid=onboarding][open]')
+  await page.click('[data-testid=onboarding-skip]')
+  await page.waitForSelector('[data-testid=onboarding]', { state: 'detached' })
+  assert.match(await page.textContent('[data-testid=ranked-for]'), /sample profile/)
+  await page.reload()
+  await page.waitForSelector('[data-job-id]')
+  await page.waitForTimeout(300)
+  assert.equal(await page.$('[data-testid=onboarding]'), null)
+  await page.context().close()
+})
+
+test('why this score: plain reasons and what would raise it, with a one-click fix', async () => {
+  const page = await newPage()
+  await page.goto(`${BASE}/#demo-02`)
+  await page.waitForSelector('[data-testid=why-toggle]')
+  assert.match(await page.textContent('[data-testid=verdict]'), /Worth applying: 92 out of 100 \(the apply line is 65\)/)
+  assert.equal(await page.getAttribute('[data-testid=why-toggle]', 'aria-expanded'), 'false')
+  await page.click('[data-testid=why-toggle]')
+  assert.equal(await page.getAttribute('[data-testid=why-toggle]', 'aria-expanded'), 'true')
+  const reasons = await page.textContent('[data-testid=why-reasons]')
+  assert.match(reasons, /You have \d+ of the \d+ skills this posting names/)
+  assert.match(reasons, /Metro Vancouver/)
+  const raise = await page.textContent('[data-testid=raise]')
+  assert.match(raise, /What would raise it/)
+  assert.match(raise, /Have REST APIs\? \+\d+/)
+  const before = Number(await page.textContent('[data-testid=job-detail] [data-testid=score]'))
+  await page.click('[data-testid=raise] button:has-text("Add to my skills")')
+  await page.waitForFunction((b) => Number(document.querySelector('[data-testid=job-detail] [data-testid=score]')?.textContent) > b, before)
+  await page.waitForTimeout(400)
+  assert.deepEqual(await axeAll(page), [], 'no axe violation with the panel open')
+
+  // A blocked job says which blockers are about the posting.
+  await page.click('[data-job-id=demo-04]')
+  await page.waitForSelector('[data-testid=why-panel]') // stays open while switching jobs
+  assert.match(await page.textContent('[data-testid=why]'), /Poor fit: 0 out of 100/)
+  assert.match(await page.textContent('[data-testid=raise]'), /About the posting, not you: Internship or co-op role/)
+  await page.context().close()
+})
+
+test('filters and sort are in the URL and survive a reload and a new visit', async () => {
+  const page = await newPage()
+  await page.goto(BASE)
+  await page.waitForSelector('[data-job-id]')
+  await page.check('text=Remote only')
+  await page.selectOption('select[name=sort]', 'pay')
+  await page.waitForFunction(() => location.search.includes('sort=pay'))
+  assert.match(page.url(), /\?remote=1&sort=pay/)
+  const ids = await cardIds(page)
+  assert.deepEqual(ids, ['demo-05', 'demo-08'], 'remote only, highest pay first')
+
+  await page.reload()
+  await page.waitForSelector('[data-job-id]')
+  assert.equal(await page.isChecked('input[name=remote]'), true)
+  assert.equal(await page.inputValue('select[name=sort]'), 'pay')
+  assert.deepEqual(await cardIds(page), ids)
+
+  // A new visit without the query comes back to the same list (localStorage).
+  await page.goto(BASE)
+  await page.waitForSelector('[data-job-id]')
+  assert.deepEqual(await cardIds(page), ids)
+  assert.match(page.url(), /remote=1/)
+  await page.click('[data-testid=clear-filters]')
+  await page.waitForFunction(() => document.querySelectorAll('[data-testid=job-list] [data-job-id]').length === 12)
+  assert.doesNotMatch(page.url(), /remote=/)
+  await page.context().close()
+})
+
+test('save, hide and undo, with saved and hidden lists', async () => {
+  const page = await newPage()
+  await page.goto(BASE)
+  await page.waitForSelector('[data-job-id]')
+  await page.click('li:has([data-job-id=demo-02]) [data-action=save]')
+  await page.waitForSelector('[data-testid=toast]:has-text("Saved: Full-Stack Developer")')
+  assert.equal(await page.getAttribute('li:has([data-job-id=demo-02]) [data-action=save]', 'aria-pressed'), 'true')
+  assert.match(await page.textContent('[data-view=saved]'), /Saved \(1\)/)
+
+  await page.click('li:has([data-job-id=demo-04]) [data-action=hide]')
+  await page.waitForSelector('[data-testid=toast]:has-text("Hidden: Junior Software Developer")')
+  assert.ok(!(await cardIds(page)).includes('demo-04'))
+  await page.click('[data-testid=undo]')
+  await page.waitForSelector('[data-job-id=demo-04]')
+
+  await page.click('li:has([data-job-id=demo-04]) [data-action=hide]')
+  await page.waitForFunction(() => !document.querySelector('[data-job-id=demo-04]'))
+  await page.reload()
+  await page.waitForSelector('[data-job-id]')
+  assert.ok(!(await cardIds(page)).includes('demo-04'), 'hidden after a reload')
+  await page.click('[data-view=hidden]')
+  assert.deepEqual(await cardIds(page), ['demo-04'])
+  await page.click('li:has([data-job-id=demo-04]) [data-action=unhide]')
+  await page.waitForSelector('[data-testid=empty]:has-text("No hidden jobs")')
+  await page.click('[data-testid=empty] button:has-text("Show all jobs")')
+  await page.waitForSelector('[data-job-id=demo-04]')
+
+  await page.click('[data-view=saved]')
+  assert.deepEqual(await cardIds(page), ['demo-02'])
+  await page.goto(`${BASE}/tracker`)
+  await page.waitForSelector('[data-testid=tracker-list] li')
+  assert.equal(await page.textContent('[data-count=saved]'), '1')
+  await page.context().close()
+})
+
+test('no-results, empty search and error states each offer a next step', async () => {
+  const page = await newPage()
+  await page.goto(BASE)
+  await page.waitForSelector('[data-job-id]')
+  await page.check('text=Remote only')
+  await page.selectOption('select[name=min]', '80')
+  await page.waitForSelector('[data-testid=empty]')
+  assert.match(await page.textContent('[data-testid=empty]'), /No jobs match these filters\..*The filters hide 12 jobs\./)
+  await page.click('[data-testid=empty-clear]')
+  await page.waitForFunction(() => document.querySelectorAll('[data-testid=job-list] [data-job-id]').length === 12)
+
+  await page.fill('input[name=what]', 'cobol mainframe')
+  await page.press('input[name=what]', 'Enter')
+  await page.waitForSelector('[data-testid=empty]:has-text("No jobs found")')
+  await page.click('text=Reset search')
+  await page.waitForFunction(() => document.querySelectorAll('[data-testid=job-list] [data-job-id]').length === 12)
+  assert.equal(await page.inputValue('input[name=what]'), 'developer')
+  await page.context().close()
+
+  // Error, then a working retry.
+  const err = await newPage()
+  let fail = true
+  await err.route('**/api/jobs**', (route) =>
+    fail ? route.fulfill({ status: 502, contentType: 'application/json', body: JSON.stringify({ mode: 'live', jobs: [], total: 0, error: 'upstream' }) }) : route.continue(),
+  )
+  await err.goto(BASE)
+  await err.waitForSelector('[data-testid=error][role=alert]')
+  fail = false
+  await err.click('[data-testid=error] button:has-text("Try again")')
+  await err.waitForSelector('[data-job-id]')
+  assert.equal(await err.$('[data-testid=error]'), null)
+  await err.context().close()
+})
+
+test('loading shows card-sized skeletons, then the list without layout shift', async () => {
+  const page = await newPage()
+  await page.addInitScript(() => {
+    window.__cls = 0
+    new PerformanceObserver((list) => {
+      for (const e of list.getEntries()) if (!e.hadRecentInput) window.__cls += e.value
+    }).observe({ type: 'layout-shift', buffered: true })
+  })
+  await page.route('**/api/jobs**', async (route) => {
+    await new Promise((r) => setTimeout(r, 800))
+    await route.continue()
+  })
+  await page.goto(BASE)
+  await page.waitForSelector('[data-testid=skeleton]')
+  const skeletonH = await page.$eval('[data-testid=skeleton]', (e) => e.getBoundingClientRect().height)
+  await page.waitForSelector('[data-job-id]')
+  const cardH = await page.$eval('[data-testid=job-list] > li', (e) => e.getBoundingClientRect().height)
+  assert.ok(Math.abs(skeletonH - cardH) <= 2, `skeleton ${skeletonH}px vs card ${cardH}px`)
+  await page.waitForTimeout(300)
+  assert.ok((await page.evaluate(() => window.__cls)) < 0.01, 'CLS under 0.01 with a slow API')
+  await page.context().close()
+})
+
+test('phone (375 px): list, then detail with a way back; guide fits the screen', async () => {
+  const context = await newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true }, { guideDone: false })
+  const page = await context.newPage()
+  await page.goto(BASE)
+  await page.waitForSelector('[data-testid=onboarding][open]')
+  const box = await page.$eval('[data-testid=onboarding]', (e) => e.getBoundingClientRect().toJSON())
+  assert.ok(box.left >= 0 && box.right <= 375, 'guide inside the screen')
+  await page.click('[data-testid=onboarding-skip]')
+
+  assert.equal(await page.isVisible('[data-testid=job-detail]'), false, 'list first, no detail under it')
+  await page.click('[data-job-id=demo-03]')
+  await page.waitForSelector('[data-testid=job-detail]', { state: 'visible' })
+  assert.equal(await page.isVisible('[data-testid=job-list]'), false)
+  await page.waitForFunction(() => document.activeElement?.id === 'detail-title') // focus moves to the job title
+  await page.waitForTimeout(400) // let fades finish before checking contrast
+  assert.deepEqual(await axeAll(page), [], 'no axe violation on the phone detail view')
+  assert.ok((await page.evaluate(() => window.scrollY)) < 50, 'detail starts at the top')
+  await page.click('[data-testid=back-to-list]')
+  await page.waitForSelector('[data-testid=job-list]', { state: 'visible' })
+  await page.waitForFunction(() => document.activeElement?.getAttribute('data-job-id') === 'demo-03') // focus back on the card
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+  assert.ok(overflow <= 1, `overflows by ${overflow}px`)
+  // Opening a shared link to a job goes straight to its detail.
+  await page.goto('about:blank')
+  await page.goto(`${BASE}/#demo-06`)
+  await page.waitForSelector('[data-testid=back-to-list]')
+  assert.match(await page.textContent('[data-testid=job-detail] h2'), /Bilingual/)
+  await context.close()
+})
+
+test('keyboard: skip link, labelled controls, focus after hiding a job', async () => {
+  const page = await newPage()
+  await page.goto(BASE)
+  await page.waitForSelector('[data-job-id]')
+  await page.keyboard.press('Tab')
+  assert.equal(await page.evaluate(() => document.activeElement?.textContent), 'Skip to content')
+  await page.keyboard.press('Enter')
+  assert.equal(await page.evaluate(() => document.activeElement?.id), 'main')
+  const names = await page.$$eval('[data-testid=job-list] [data-action]', (els) => els.slice(0, 2).map((e) => e.getAttribute('aria-label')))
+  assert.deepEqual(names, ['Save Forward Deployed Engineer, Generative AI', 'Hide Forward Deployed Engineer, Generative AI'])
+  assert.equal(await page.getAttribute('[data-testid=job-list] [data-testid=score]', 'aria-label'), 'Match score 92 out of 100')
+  await page.focus('li:has([data-job-id=demo-01]) [data-action=hide]')
+  await page.keyboard.press('Enter')
+  await page.waitForFunction(() => document.activeElement?.getAttribute('data-job-id') === 'demo-02')
+  await page.context().close()
+})
+
+test('new strings are translated: guide, filters, verdicts and empty states in Japanese', async () => {
+  const context = await newContext({}, { guideDone: false })
+  await context.addInitScript(() => localStorage.setItem('lang', 'ja'))
+  const page = await context.newPage()
+  await page.goto(BASE)
+  await page.waitForSelector('[data-testid=onboarding][open]')
+  assert.match(await page.textContent('[data-testid=onboarding]'), /マッチ度スコアの見方/)
+  await page.click('[data-testid=onboarding-skip]')
+  assert.match(await page.textContent('[data-testid=filters]'), /並び順/)
+  assert.match(await page.textContent('[data-testid=verdict]'), /応募する価値あり：100点中92点/)
+  const latin = await page.evaluate(() => {
+    const root = document.querySelector('main')
+    const ignore = root.querySelectorAll('[data-testid=job-list], [data-testid=job-detail], [data-testid=mode-banner], input, option, [data-testid=language-toggle]')
+    const skip = new Set(ignore)
+    const words = []
+    const walk = (n) => {
+      if (skip.has(n)) return
+      if (n.nodeType === 3) {
+        const m = n.textContent.match(/\b[A-Za-z]{4,}\b/g)
+        if (m) words.push(...m)
+      } else for (const c of n.childNodes) walk(c)
+    }
+    walk(root)
+    return words
+  })
+  assert.deepEqual(latin, [], 'no English words left outside job content')
+  await context.close()
 })
