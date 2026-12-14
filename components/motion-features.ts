@@ -1,4 +1,5 @@
-import { domMax } from 'motion/react'
+import { domLayout } from 'motion/react'
 
-// domMax = animations + layout animations (used by the job list).
-export default domMax
+// Animations plus layout animations (used by the job list), without the drag
+// and pan code that domMax would also bring in.
+export default domLayout

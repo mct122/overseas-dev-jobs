@@ -1,11 +1,12 @@
 'use client'
-import { m, useReducedMotion } from 'motion/react'
+import { m } from 'motion/react'
+import { useStill } from './motion-provider'
 import { scoreBand } from '@/lib/match'
 import { MOTION, ringOffset, tween } from '@/lib/motion'
 
 /** Circular match score. Cobalt for strong matches, slate and stone below. The ring fills up to the score. */
 export function ScoreRing({ score, size = 56, label }: { score: number; size?: number; label?: string }) {
-  const reduced = useReducedMotion() ?? false
+  const reduced = useStill()
   const r = (size - 6) / 2
   const c = 2 * Math.PI * r
   const band = scoreBand(score)

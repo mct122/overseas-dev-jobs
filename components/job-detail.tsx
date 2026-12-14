@@ -1,7 +1,8 @@
 'use client'
-import { m, useReducedMotion } from 'motion/react'
+import { m } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { AdzunaBadge } from './adzuna-badge'
+import { useStill } from './motion-provider'
 import { ScoreRing } from './score-ring'
 import { useLang } from '@/lib/i18n'
 import { formatCad, formatDate, type DictKey } from '@/lib/i18n-core'
@@ -25,7 +26,7 @@ type Props = {
 
 /** Skill chips fade in one after another (short stagger, all done within 300 ms). */
 function Chips({ items, tone, testId, offset = 0 }: { items: string[]; tone: 'on' | 'off'; testId: string; offset?: number }) {
-  const reduced = useReducedMotion() ?? false
+  const reduced = useStill()
   return (
     <ul className="flex flex-wrap gap-2" data-testid={testId}>
       {items.map((s, i) => (
@@ -45,7 +46,7 @@ function Chips({ items, tone, testId, offset = 0 }: { items: string[]; tone: 'on
 
 /** Score breakdown bar that slides out to its value (a transform inside a clipped track, so no layout shift). */
 function Bar({ value, max }: { value: number; max: number }) {
-  const reduced = useReducedMotion() ?? false
+  const reduced = useStill()
   const f = fillFraction(value, max)
   return (
     <div className="mt-1 h-1 overflow-hidden rounded bg-line" aria-hidden="true">
