@@ -83,6 +83,8 @@
 
 調整では「開発職ではない」ブロッカーと「シニア職にも挑戦する」設定（既定でオン）を加えました。**調整後の行は同じ20件で調整した結果なので、独立した評価ではありません。** それでも9組を間違えます。Senior AI Automation Engineer（64点）、Senior Systems Engineer（62点）、プラットフォーム担当の Senior Engineering Manager（51点）はどれも「しない」ですが、一部の「応募する」より上に来ます。また、シニア・マネージャー職の「応募する」3件は、自分が持たないツールが多く書かれているため65点未満のままです。外れた求人と組はすべて [`docs/eval/`](docs/eval/) にあります。
 
+この評価の解説記事（英語）：[My job-matching score looked perfect on my test set. On 20 real postings it was worse than a coin flip.](https://dev.to/matt_cheegyuu/my-job-matching-score-looked-perfect-on-my-test-set-on-20-real-postings-it-was-worse-than-a-coin-34bb)（DEV）
+
 ## データの出どころと規約
 
 | ソース | 用途 | 規約 |

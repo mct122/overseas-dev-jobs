@@ -83,6 +83,8 @@ What went wrong before tuning: non-development roles scored high (Data Analyst 8
 
 The tuning added the "not a development role" blocker and an *open to senior roles* setting (on by default). **The after row was tuned on the same 20 postings, so it is not an independent result.** It still gets 9 pairs wrong: a Senior AI Automation Engineer (64), a Senior Systems Engineer (62) and a Senior Engineering Manager for platform work (51), all skips, score above some of my applies, and the three senior/manager applies stay under 65 because they list tools I do not have. Every miss and pair is in [`docs/eval/`](docs/eval/).
 
+Write-up of this evaluation: [My job-matching score looked perfect on my test set. On 20 real postings it was worse than a coin flip.](https://dev.to/matt_cheegyuu/my-job-matching-score-looked-perfect-on-my-test-set-on-20-real-postings-it-was-worse-than-a-coin-34bb) (DEV)
+
 ## Data sources and terms
 
 | Source | Used for | Terms |
