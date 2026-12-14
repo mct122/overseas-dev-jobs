@@ -115,13 +115,19 @@ tests/          unit/, e2e/
 
 Next.js 16 · React 19 · TypeScript · Tailwind CSS 4 · Anthropic SDK (structured outputs with Zod) · Vitest · Playwright · GitHub Actions
 
+## Design
+
+Each of my portfolio apps has its own look on purpose, so they don't read as one template. This one is "Paper": off-white background, one cobalt accent, Inter Tight for text and DM Mono for numbers. I picked it from three mockups because a job board should feel calm and easy to scan for a long time.
+
 ## How I built this with AI
 
-I built this with Claude Code as a pair. My part was the product decisions; Claude wrote the code and tests.
+I built this with Claude Code. I owned the product decisions and judged the results; Claude turned them into code and tests.
 
-- **I decided:** the problem (my own move to Vancouver), which data to use and which to refuse (public company boards and Job Bank open data, no scraping), staying on free tiers (Adzuna's free account allows 25 calls a month, so the app counts them), the scoring parts and their weights, the design direction, and that nothing personal goes into the public repo.
-- **Claude did:** the Next.js code, the test plan and the 141 tests, the CI setup, and the first drafts of these docs.
-- **How I checked it:** every change runs lint, type checks, unit, integration and browser tests in CI. A separate review pass graded the project harshly (72/100 on the first round); the score spread, the salary reference label and the yes/no ranking check above came from that review.
+- **Scope.** I picked the problem (my own move to Vancouver), the target (Vancouver and Canada-remote developer roles) and the four screens: ranked list, posting detail, profile and application tracker, plus a paste-a-posting check for jobs found elsewhere.
+- **Scoring design.** I chose what a "good fit" means and how much each part weighs: skills 55, location 15, level 15, pay 15, plus 5 for Japanese. Level and pay were added after I saw a junior co-op role scoring almost the same as a senior FDE role.
+- **Data choices.** Public company job boards and Job Bank open data, Adzuna only as an option, no scraping, free tiers only (Adzuna's free account allows 25 calls a month, so the app counts them), and nothing personal in the public repo.
+- **Review.** I don't read the code line by line. I check behaviour in the demo, require every change to pass lint, type checks, unit, integration and browser tests in CI, and run a separate harsh review that grades the project (72 → 78 so far). I set the rule that fixes and re-reviews repeat until the reviewer stops finding real gaps; the score spread, the salary reference label and the yes/no ranking check came from that loop.
+- **Claude's part.** The Next.js code, the test plan and the 141 tests, the CI setup and the first drafts of these docs.
 
 ## Case study
 
