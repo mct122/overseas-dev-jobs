@@ -68,6 +68,8 @@ Show that the app does what it claims, at three levels, before anyone relies on 
 | U-31 | First-visit guide | Shown until done, bad storage shows it again; three steps; sample profile told apart from an edited one; the bands in both languages state the code's apply line (65) and stretch floor (40) | As specified |
 | U-32 | Why this score | Verdict from the apply line; plain-language reasons for skills, location, level, years, pay and Japanese; what would raise the score, largest gain first, each gain re-scored with the same scorer; settings suggested only for blockers the visitor controls; blockers about the posting listed apart | As specified; weights and threshold unchanged |
 | U-33 | Analysis mode in the browser | Asked from `/api/config` once per page load and only when a detail is shown; an unreachable server counts as live (nothing sent to Claude without a click) | As specified |
+| U-34 | Reading a pasted resume (`lib/resume.ts`) | Skills found with the scorer's skill dictionary; years from a stated number (largest; English and 「経験N年」), else from dated roles with overlaps counted once; a city from a short list; nothing found in unrelated text; only the first 20,000 characters read | As specified. Japanese: years and cities; skills only by their Latin names |
+| U-35 | Scored for you or for the sample | The visitor's profile scores jobs unless they chose the sample or have none; the stored choice defaults to the visitor | As specified |
 | U-23 | Ranking check | Yes/no labels set, switched and cleared; bad storage ignored; share of yes/no pairs in the right order (ties half) | Obvious yes jobs above obvious no jobs for the resume profile |
 | U-14 | Analysis | Demo analysis uses pre-written summary in chosen language; falls back to extractive summary | No API call in demo mode |
 | U-15 | Analysis | Claude request carries job and profile inside data tags; long descriptions clipped; odd output sanitised | Contract holds |
@@ -128,6 +130,8 @@ Show that the app does what it claims, at three levels, before anyone relies on 
 | S-32 | Returning visitor with their own filters | The prerendered list is hidden until re-ranked (never shown in the default order), then visible with the stored filters; CLS under 0.01 |
 | S-33 | Design rules on every page | No text in capitals by CSS and no monospace font in the UI; Nunito Sans on body text; job cards 24 px round; search and view buttons fully round; "Yes, I would" outlined; English loads one font file and Noto Sans JP files arrive only after 日本語 is chosen; blockers visible next to the score parts in the warning colour, not behind *Why this score?*; the mode banner shows one short "Demo" badge |
 | S-34 | First-time task test (`tests/e2e/task-test.mjs`): find a good match, see why it scored that, save it, hide a bad one, change the minimum pay; each from a fresh browser with the guide open, at 1440 px and 375 px | Every task reaches its goal within its ceiling of steps and dead ends (icon-only control, needed scroll): 1 / 2 / 2 / 3 / 3 steps on desktop, 2 / 3 / 2 / 3 / 3 on a phone, one dead end at most (the scroll to the lowest job). A scripted path count, not a user study |
+| S-35 | Own resume: open it from Jobs, paste a fictional resume, read it, remove and add a skill chip, set the minimum pay, save, see Jobs, open a job, switch to the sample, reload, switch back, then delete the data | Privacy line shown; chips, years and city found; axe finds nothing; the saved profile has the edited skills and pay but not the text; Jobs shows "Scored for you" with the DevOps job first; the sample switch restores the default order and is kept after reload; **no request URL or body contains the text or any line of it** (the analysis request included); after deleting, the profile is gone and the sample order is back |
+| S-36 | Own resume from the first-visit guide | "Have a resume? Paste it instead" closes the guide and opens Profile at the resume box |
 | S-15 | Read the score breakdown, label a yes and a no job, open Profile, set a high minimum salary | Parts add up to the score; ranking check shows 100% for 1 yes, 1 no; pay part drops to 0 |
 
 ## 5. Environment
@@ -161,4 +165,5 @@ npm run build && npm run test:e2e      # system (set DEMO_MODE=true for the buil
 | Phone users cannot read the list | S-07, S-27 |
 | A first-time visitor cannot tell what the score means or whose profile it uses | U-31, U-32, S-20 – S-22 |
 | Filters, saved and hidden jobs are lost on reload | U-29, U-30, S-23, S-24 |
+| Pasted resume text leaks out of the browser | U-34, S-35 |
 | A basic task quietly gets slower (a control moves below the fold or loses its label) | S-34 |

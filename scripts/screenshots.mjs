@@ -67,6 +67,18 @@ try {
   await check.screenshot({ path: 'docs/screenshot-check.png' })
   await check.context().close()
 
+  // Own resume (a fictional one): what was found, before saving.
+  const resume = await desktop('en')
+  await resume.goto(`${BASE}/profile`)
+  await resume.fill(
+    '[data-testid=resume-text]',
+    'Riley Sample (fictional)\nPlatform Engineer, Vancouver, BC\nPlatform engineer with 2 years of experience running Kubernetes clusters.\nQuillfeather Systems (fictional), 2024 – Present: services in Go, Terraform, Docker and Linux on-call.',
+  )
+  await resume.click('[data-testid=resume-read]')
+  await resume.waitForSelector('[data-testid=resume-found]')
+  await (await resume.$('[data-testid=resume]')).screenshot({ path: 'docs/screenshot-resume.png' })
+  await resume.context().close()
+
   const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 })
   await phone.addInitScript(() => localStorage.setItem('odj.onboarding', JSON.stringify({ done: true })))
   await phone.goto(BASE)

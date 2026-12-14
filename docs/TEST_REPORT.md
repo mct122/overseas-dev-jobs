@@ -8,10 +8,10 @@ CI repeats every run below on each push (see the CI badge in the README).
 | Level | Tests | Passed | Failed | Notes |
 |---|---:|---:|---:|---|
 | Static (ESLint, `tsc --noEmit`) | 2 checks | 2 | 0 | No warnings |
-| Unit | 196 | 196 | 0 | 17 files |
+| Unit | 203 | 203 | 0 | 18 files |
 | Integration (API routes, job sources + cache with faked network) | 13 | 13 | 0 | 3 files |
-| System / E2E (production build, Chromium) | 34 | 34 | 0 | axe: 0 violations of any impact |
-| **Total** | **245** | **245** | **0** | |
+| System / E2E (production build, Chromium) | 36 | 36 | 0 | axe: 0 violations of any impact |
+| **Total** | **254** | **254** | **0** | |
 
 Exit criteria from the plan: **met**.
 
@@ -21,10 +21,10 @@ Run on Windows with Google Chrome (Node 24); CI repeats the run on Linux.
 
 | Metric | Result | Threshold |
 |---|---:|---:|
-| Lines | **99.54%** (661/664) | 90% |
-| Branches | **94.13%** (770/818) | 80% |
-| Functions | 99.02% (203/205) | - |
-| Statements | 98.59% (845/857) | - |
+| Lines | **99.57%** (699/702) | 90% |
+| Branches | **94.37%** (806/854) | 80% |
+| Functions | 99.05% (210/212) | - |
+| Statements | 98.66% (888/900) | - |
 
 Uncovered lines are defensive fallbacks (for example, re-throwing an unexpected error in `app/api/analyze/route.ts:17`, a missing-value guard in `lib/salary.ts`). UI components are covered by the E2E level instead of line coverage.
 
@@ -53,7 +53,8 @@ Uncovered lines are defensive fallbacks (for example, re-throwing an unexpected 
 | I-01 – I-05 | Pass (5 tests) | `tests/unit/api.test.ts` |
 | I-06 – I-07 | Pass (4 tests) | `tests/unit/api-analyze-live.test.ts` |
 | I-08 – I-11 | Pass (4 tests) | `tests/unit/jobs.test.ts` (live, fake network, temporary cache folder) |
-| S-01 – S-34 | Pass (34 tests) | `tests/e2e/app.test.mjs` |
+| U-34 – U-35 Resume reading, scored for you or the sample | Pass (7 tests) | `tests/unit/resume.test.ts` |
+| S-01 – S-36 | Pass (36 tests) | `tests/e2e/app.test.mjs` |
 
 Screens checked by eye after the E2E run (demo mode):
 

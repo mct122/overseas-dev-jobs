@@ -5,7 +5,9 @@ import { scoreJob } from '@/lib/match'
 import { rankingAgreement } from '@/lib/preferences'
 import { DEFAULT_PROFILE, minSalaryFromInput } from '@/lib/profile'
 import { SKILLS, type SkillCategory } from '@/lib/skills'
-import { usePrefs, useProfile } from '@/lib/store'
+import { useState } from 'react'
+import { ResumeImport } from './resume-import'
+import { clearPersonalData, usePrefs, useProfile } from '@/lib/store'
 
 const CATEGORIES: SkillCategory[] = ['language', 'framework', 'cloud', 'data', 'ai', 'practice']
 
@@ -18,6 +20,9 @@ export function ProfileView() {
     Object.values(prefs).map((p) => ({ title: p.job.title, pref: p.pref, score: scoreJob(p.job, profile).score })),
   )
 
+  const [confirming, setConfirming] = useState(false)
+  const [cleared, setCleared] = useState(false)
+
   function toggle(name: string) {
     setProfile((p) => ({ ...p, skills: has.has(name) ? p.skills.filter((s) => s !== name) : [...p.skills, name] }))
   }
@@ -26,6 +31,8 @@ export function ProfileView() {
     <div className="px-6 pb-16 pt-6 md:px-10">
       <h1 className="text-3xl font-extrabold md:text-4xl">{t('profile.title')}</h1>
       <p className="mt-2 max-w-2xl text-soft">{t('profile.subtitle')}</p>
+
+      <ResumeImport />
 
       <div className="mt-8 grid max-w-3xl gap-5 sm:grid-cols-[2fr_1fr]">
         <label className="block">
@@ -128,6 +135,47 @@ export function ProfileView() {
       <button type="button" onClick={() => setProfile(DEFAULT_PROFILE)} className="mt-8 rounded-full border-2 border-line-strong bg-panel px-5 py-2 text-sm font-bold text-soft hover:border-accent hover:text-accent">
         {t('profile.reset')}
       </button>
+
+      <section className="mt-6 max-w-3xl" data-testid="clear-data">
+        {!confirming ? (
+          <button
+            type="button"
+            onClick={() => {
+              setConfirming(true)
+              setCleared(false)
+            }}
+            className="rounded-full border-2 border-warn px-5 py-2 text-sm font-bold text-warn hover:bg-warn hover:text-on-accent"
+          >
+            {t('profile.clear')}
+          </button>
+        ) : (
+          <div className="rounded-card bg-warn-bg p-4 text-sm text-warn" role="alertdialog" aria-labelledby="clear-q">
+            <p id="clear-q" className="font-bold">{t('profile.clearConfirm')}</p>
+            <div className="mt-3 flex gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  clearPersonalData()
+                  setConfirming(false)
+                  setCleared(true)
+                }}
+                className="rounded-full bg-warn px-5 py-1.5 font-bold text-on-accent"
+                data-testid="clear-yes"
+              >
+                {t('profile.clearYes')}
+              </button>
+              <button type="button" onClick={() => setConfirming(false)} className="rounded-full border-2 border-warn px-5 py-1.5 font-bold">
+                {t('profile.clearNo')}
+              </button>
+            </div>
+          </div>
+        )}
+        {cleared && (
+          <p role="status" className="mt-3 text-sm font-semibold text-soft" data-testid="cleared">
+            {t('profile.cleared')}
+          </p>
+        )}
+      </section>
     </div>
   )
 }
