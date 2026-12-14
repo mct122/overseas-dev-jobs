@@ -194,6 +194,7 @@ export const JA: Dict = {
   'list.scoreFor': '採点の基準',
   'list.forYou': 'あなた向け',
   'list.forSample': 'サンプル',
+  'list.settings': '一覧の設定',
   'list.useResume': '職務経歴書を使う',
   'profile.clear': 'このブラウザのデータを削除',
   'profile.clearConfirm': 'プロフィール、保存した求人、メモ、非表示、ラベルを削除しますか？元に戻せません。',

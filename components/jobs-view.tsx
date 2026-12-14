@@ -369,16 +369,23 @@ export function JobsView({ initialList = null }: { initialList?: InitialList | n
   const noJobsAtAll = !loading && !failed && listed && items.length === 0
   const primary = 'mt-4 rounded-full bg-accent px-5 py-2 text-sm font-bold text-on-accent hover:bg-accent-hover'
   const link = 'text-accent underline decoration-accent/40 hover:decoration-accent'
+  const quiet = 'font-semibold text-soft underline decoration-line-strong/60 underline-offset-2 hover:text-fg hover:decoration-fg'
 
   return (
     <div className="px-6 pb-24 pt-6 md:px-10">
       <h1 className="text-3xl font-extrabold md:text-4xl">{t('nav.jobs')}</h1>
-      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-soft" data-testid="ranked-for">
+      {/* Who the list is ranked for, with one main action: a first-time visitor
+          gets "Use your resume"; once they have a profile of their own, the
+          switch between it and the sample takes its place (the resume stays on
+          the Profile page). Both are 36 px tall, so on a wide screen the swap
+          does not move the list. Kept tight: on a phone the first card's Save
+          must stay on screen (S-34). */}
+      <div className="mt-2 flex min-h-9 flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-soft" data-testid="ranked-for">
         <span aria-live="polite" className="font-bold text-fg tabular-nums">
           {listed ? t('list.count', { n: ranked.length }) : t('list.loading')}
         </span>
         {hasOwn ? (
-          <span role="group" aria-label={t('list.scoreFor')} className="inline-flex rounded-full bg-panel p-0.5 shadow-card" data-testid="score-for">
+          <span role="group" aria-label={t('list.scoreFor')} className="inline-flex h-9 items-center rounded-full bg-panel p-1 shadow-card" data-testid="score-for">
             {(['me', 'sample'] as const).map((v) => (
               <button
                 key={v}
@@ -386,7 +393,7 @@ export function JobsView({ initialList = null }: { initialList?: InitialList | n
                 aria-pressed={scoreFor === v}
                 data-score-for={v}
                 onClick={() => setScoreFor(v)}
-                className={`rounded-full px-3 py-0.5 font-semibold transition-colors ${scoreFor === v ? 'bg-accent text-on-accent' : 'text-soft hover:text-fg'}`}
+                className={`h-7 rounded-full px-3 font-semibold transition-colors ${scoreFor === v ? 'bg-accent text-on-accent' : 'text-soft hover:text-fg'}`}
               >
                 {t(v === 'me' ? 'list.forYou' : 'list.forSample')}
               </button>
@@ -395,15 +402,23 @@ export function JobsView({ initialList = null }: { initialList?: InitialList | n
         ) : (
           <>
             <span>{t('list.rankedFor', { who: t('list.sampleProfile') })}</span>
-            <Link href="/profile#resume" className={link} data-testid="use-resume">
+            <Link
+              href="/profile#resume"
+              className="inline-flex h-9 items-center rounded-full bg-accent px-4 font-bold text-on-accent hover:bg-accent-hover"
+              data-testid="use-resume"
+            >
               {t('list.useResume')}
             </Link>
           </>
         )}
-        <Link href="/profile" className={link}>
+      </div>
+      {/* Settings, quieter and on their own line. Minimum pay stays a visible
+          field (not behind a menu), so changing it is still one field away. */}
+      <div role="group" aria-label={t('list.settings')} className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px] text-soft" data-testid="list-settings">
+        <Link href="/profile" className={quiet}>
           {t('list.editProfile')}
         </Link>
-        <button type="button" onClick={() => setGuideOpen(true)} className={link} data-testid="open-guide">
+        <button type="button" onClick={() => setGuideOpen(true)} className={quiet} data-testid="open-guide">
           {t('list.howScore')}
         </button>
         {/* The profile's minimum pay, where it is used: it sets the pay part and the pay blocker. */}
@@ -420,7 +435,7 @@ export function JobsView({ initialList = null }: { initialList?: InitialList | n
               setOwn((p) => ({ ...p, minSalary }))
               setScoreFor('me')
             }}
-            className="w-28 rounded-full border border-line-strong/60 bg-panel px-3 py-1 text-sm text-fg tabular-nums focus:border-accent focus:outline-none"
+            className="h-7 w-28 rounded-full border border-line-strong/60 bg-panel px-3 text-[13px] text-fg tabular-nums focus:border-accent focus:outline-none"
             data-testid="jobs-min-salary"
           />
         </label>

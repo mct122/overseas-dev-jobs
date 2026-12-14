@@ -952,6 +952,63 @@ test('own resume: paste, edit the chips, save, Jobs re-ranked for you, switch to
   await page.context().close()
 })
 
+test('list header: one main action (Use your resume, or the switch once a profile exists), settings on a quiet second line', async () => {
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 375, height: 812 }]) {
+    const page = await newPage({ viewport })
+    await page.goto(BASE)
+    await page.waitForSelector('[data-job-id]')
+    const head = page.locator('[data-testid=ranked-for]')
+    const settings = page.locator('[data-testid=list-settings]')
+    // First visit: "Use your resume" is the only filled button in the header, and no switch yet.
+    const resume = head.locator('[data-testid=use-resume]')
+    assert.equal(await resume.getAttribute('href'), '/profile#resume')
+    const filled = await head.locator('a, button').evaluateAll((els) =>
+      els.filter((e) => getComputedStyle(e).backgroundColor === 'rgb(31, 75, 255)').map((e) => e.textContent),
+    )
+    assert.deepEqual(filled, ['Use your resume'])
+    assert.ok((await resume.evaluate((e) => parseFloat(getComputedStyle(e).borderRadius))) >= 18, 'pill')
+    assert.equal(await head.locator('[data-testid=score-for]').count(), 0)
+    // Settings are a labelled group on their own line, below the header.
+    assert.equal(await settings.getAttribute('role'), 'group')
+    assert.equal(await settings.getAttribute('aria-label'), 'List settings')
+    assert.match(await settings.textContent(), /Edit profile.*How the score works.*Min\. pay \(CAD\)/)
+    assert.ok(await settings.locator('[data-testid=jobs-min-salary]').isVisible(), 'minimum pay stays a visible field')
+    const [h, s] = [await head.boundingBox(), await settings.boundingBox()]
+    assert.ok(s.y >= h.y + h.height, 'settings sit under the header')
+    const fontSize = (l) => l.evaluate((e) => parseFloat(getComputedStyle(e).fontSize))
+    assert.ok((await fontSize(settings)) < (await fontSize(head)), 'settings are quieter (smaller) than the header')
+    const noScroll = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
+    assert.ok(noScroll, `no horizontal scroll at ${viewport.width} px`)
+    assert.deepEqual(await axeAll(page), [], `no axe violation at ${viewport.width} px`)
+
+    // With a profile of their own (here: minimum pay changed), the switch replaces the button
+    // (on a wide screen at the same height: both are 36 px).
+    const before = h.height
+    await page.fill('[data-testid=jobs-min-salary]', '100000')
+    await page.waitForSelector('[data-testid=score-for]')
+    assert.equal(await head.locator('[data-testid=use-resume]').count(), 0)
+    assert.equal(await page.getAttribute('[data-score-for=me]', 'aria-pressed'), 'true')
+    if (viewport.width > 1000) assert.equal((await head.boundingBox()).height, before, 'the header keeps its height')
+    assert.equal(await page.inputValue('[data-testid=jobs-min-salary]'), '100000')
+    // The resume stays reachable from Profile.
+    await settings.locator('a[href="/profile"]').click()
+    await page.waitForSelector('[data-testid=resume]')
+    await page.context().close()
+  }
+})
+
+test('list header in Japanese: short labels, settings group named', async () => {
+  const page = await newPage()
+  await page.addInitScript(() => localStorage.setItem('lang', 'ja'))
+  await page.goto(BASE)
+  await page.waitForFunction(() => document.documentElement.lang === 'ja')
+  await page.waitForSelector('[data-job-id]')
+  assert.equal((await page.textContent('[data-testid=use-resume]')).trim(), '職務経歴書を使う')
+  assert.equal(await page.getAttribute('[data-testid=list-settings]', 'aria-label'), '一覧の設定')
+  assert.match(await page.textContent('[data-testid=list-settings]'), /プロフィールを編集.*スコアの見方.*年収の下限/)
+  await page.context().close()
+})
+
 test('own resume is reachable from the first-visit guide', async () => {
   const page = await newPage({}, { guideDone: false })
   await page.goto(BASE)
