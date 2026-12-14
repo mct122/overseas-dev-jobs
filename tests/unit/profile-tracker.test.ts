@@ -53,3 +53,12 @@ describe('tracker', () => {
     expect(parseTracker(JSON.stringify({ ...good, bad: { status: 'nope' } }))).toEqual(good)
   })
 })
+
+describe('parseProfile minSalary', () => {
+  it('keeps a positive salary and drops anything else', () => {
+    expect(parseProfile(JSON.stringify({ minSalary: 95000.4 })).minSalary).toBe(95000)
+    expect(parseProfile(JSON.stringify({ minSalary: 9_000_000 })).minSalary).toBe(500000)
+    for (const bad of [null, '', -5, 'abc', 0]) expect(parseProfile(JSON.stringify({ minSalary: bad })).minSalary).toBeNull()
+    expect(parseProfile(JSON.stringify({})).minSalary).toBeNull()
+  })
+})

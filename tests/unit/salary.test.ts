@@ -65,3 +65,11 @@ describe('salary-lib (Job Bank builder)', () => {
     expect(summarise([100, 300, 200, 400])).toEqual({ count: 4, p25: 175, median: 250, p75: 325 })
   })
 })
+
+describe('benchmarkReliable', () => {
+  it('marks ranges from fewer than 30 ads as rough references', async () => {
+    const { benchmarkReliable } = await import('@/lib/salary')
+    expect(benchmarkReliable({ ...benchmarkFor('Software Developer')!, count: 29 })).toBe(false)
+    expect(benchmarkReliable({ ...benchmarkFor('Software Developer')!, count: 30 })).toBe(true)
+  })
+})

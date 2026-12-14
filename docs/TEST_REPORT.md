@@ -8,10 +8,10 @@ CI repeats every run below on each push (see the CI badge in the README).
 | Level | Tests | Passed | Failed | Notes |
 |---|---:|---:|---:|---|
 | Static (ESLint, `tsc --noEmit`) | 2 checks | 2 | 0 | No warnings |
-| Unit | 99 | 99 | 0 | 11 files |
+| Unit | 113 | 113 | 0 | 12 files |
 | Integration (API routes, job sources + cache with faked network) | 13 | 13 | 0 | 3 files |
-| System / E2E (production build, Chromium) | 14 | 14 | 0 | |
-| **Total** | **126** | **126** | **0** | |
+| System / E2E (production build, Chromium) | 15 | 15 | 0 | |
+| **Total** | **141** | **141** | **0** | |
 
 Exit criteria from the plan: **met**.
 
@@ -21,10 +21,10 @@ Run on Linux with Chromium and again on Windows with Google Chrome (Node 24): sa
 
 | Metric | Result | Threshold |
 |---|---:|---:|
-| Lines | **99.20%** (374/377) | 90% |
-| Branches | **91.66%** (407/444) | 80% |
-| Functions | 99.13% (114/115) | - |
-| Statements | 97.91% (470/480) | - |
+| Lines | **99.28%** (418/421) | 90% |
+| Branches | **93.19%** (479/514) | 80% |
+| Functions | 99.20% (125/126) | - |
+| Statements | 97.95% (526/537) | - |
 
 Uncovered lines are defensive fallbacks (for example, re-throwing an unexpected error in `app/api/analyze/route.ts:17`, a missing-value guard in `lib/salary.ts`). UI components are covered by the E2E level instead of line coverage.
 
@@ -33,20 +33,21 @@ Uncovered lines are defensive fallbacks (for example, re-throwing an unexpected 
 | Plan ID | Result | Evidence |
 |---|---|---|
 | U-01 – U-03 Skills | Pass (9 tests) | `tests/unit/skills.test.ts` |
-| U-04 – U-08 Match | Pass (17 tests) | `tests/unit/match.test.ts` |
-| U-09 – U-11 Salary | Pass (15 tests) | `tests/unit/salary.test.ts` |
+| U-04 – U-08, U-22 Match, level and pay | Pass (22 tests) | `tests/unit/match.test.ts` |
+| U-09 – U-11 Salary | Pass (16 tests) | `tests/unit/salary.test.ts` |
 | U-12 Adzuna | Pass (6 tests) | `tests/unit/adzuna.test.ts` |
 | U-13 Jobs | Pass (6 tests) | `tests/unit/jobs.test.ts` |
 | U-19 Company boards | Pass (14 tests) | `tests/unit/boards.test.ts` |
 | U-20 Cache | Pass (6 tests) | `tests/unit/cache.test.ts` |
 | U-21 Paste | Pass (3 tests) | `tests/unit/paste.test.ts` |
+| U-23 Ranking check | Pass (7 tests) | `tests/unit/preferences.test.ts` |
 | U-14 – U-15 Analysis | Pass (10 tests) | `tests/unit/analyze.test.ts` |
-| U-16 Profile/Tracker | Pass (6 tests) | `tests/unit/profile-tracker.test.ts` |
+| U-16 Profile/Tracker | Pass (7 tests) | `tests/unit/profile-tracker.test.ts` |
 | U-17 – U-18 i18n/Validation | Pass (7 tests) | `tests/unit/i18n-validate.test.ts` |
 | I-01 – I-05 | Pass (5 tests) | `tests/unit/api.test.ts` |
 | I-06 – I-07 | Pass (4 tests) | `tests/unit/api-analyze-live.test.ts` |
 | I-08 – I-11 | Pass (4 tests) | `tests/unit/jobs.test.ts` (live, fake network, temporary cache folder) |
-| S-01 – S-14 | Pass (14 tests) | `tests/e2e/app.test.mjs` |
+| S-01 – S-15 | Pass (15 tests) | `tests/e2e/app.test.mjs` |
 
 Screens checked by eye after the E2E run (demo mode):
 

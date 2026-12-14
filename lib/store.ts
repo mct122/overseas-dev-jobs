@@ -1,6 +1,7 @@
 'use client'
 import { useCallback, useEffect, useState } from 'react'
 import { DEFAULT_PROFILE, parseProfile, PROFILE_KEY } from './profile'
+import { parsePrefs, PREFS_KEY, type Prefs } from './preferences'
 import { parseTracker, TRACKER_KEY, type Tracker } from './tracker'
 import type { Profile } from './types'
 
@@ -39,4 +40,8 @@ export function useProfile() {
 
 export function useTracker() {
   return useStored<Tracker>(TRACKER_KEY, parseTracker, {})
+}
+
+export function usePrefs() {
+  return useStored<Prefs>(PREFS_KEY, parsePrefs, {})
 }

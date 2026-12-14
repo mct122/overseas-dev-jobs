@@ -13,14 +13,14 @@ export function TrackerView() {
 
   return (
     <div className="px-6 pb-16 pt-6 md:px-10">
-      <h1 className="cursor-mark text-4xl font-bold tracking-tight md:text-6xl">{t('tracker.title')}</h1>
+      <h1 className="cursor-mark text-4xl font-extrabold tracking-tighter md:text-6xl">{t('tracker.title')}</h1>
       <p className="mt-3 font-mono text-sm text-dim">{t('tracker.subtitle')}</p>
 
       <ol className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-5" data-testid="pipeline">
         {STATUSES.map((s) => (
           <li key={s} className="rounded-2xl border border-line bg-panel p-4">
             <p className="font-mono text-xs uppercase tracking-wider text-dim">{t(`status.${s}` as DictKey)}</p>
-            <p className={`mt-1 text-3xl font-bold ${counts[s] && s !== 'rejected' ? 'text-neon' : 'text-fg'}`} data-count={s}>
+            <p className={`mt-1 text-3xl font-bold ${counts[s] && s !== 'rejected' ? 'text-accent' : 'text-fg'}`} data-count={s}>
               {counts[s]}
             </p>
           </li>
@@ -34,7 +34,7 @@ export function TrackerView() {
           <li key={e.job.id} className="rounded-2xl border border-line bg-panel p-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
-                <a href={e.job.url || undefined} target="_blank" rel="noopener noreferrer" className="font-semibold hover:text-neon">
+                <a href={e.job.url || undefined} target="_blank" rel="noopener noreferrer" className="font-semibold hover:text-accent">
                   {e.job.title}
                 </a>
                 <p className="text-sm text-soft">
@@ -51,7 +51,7 @@ export function TrackerView() {
                   value={e.status}
                   aria-label={t('nav.tracker')}
                   onChange={(ev) => setTracker((prev) => setStatus(prev, e.job, ev.target.value as TrackerStatus, e.score))}
-                  className="rounded-full border border-line-strong bg-ink px-3 py-1 text-sm"
+                  className="rounded-full border border-line-strong bg-field px-3 py-1 text-sm"
                 >
                   {STATUSES.map((s) => (
                     <option key={s} value={s}>
@@ -71,7 +71,7 @@ export function TrackerView() {
                 onChange={(ev) => setTracker((prev) => setNote(prev, e.job.id, ev.target.value))}
                 placeholder={t('tracker.notePlaceholder')}
                 rows={2}
-                className="w-full rounded-xl border border-line bg-ink px-3 py-2 text-sm text-fg placeholder:text-dim focus:border-neon focus:outline-none"
+                className="w-full rounded-xl border border-line bg-field px-3 py-2 text-sm text-fg placeholder:text-dim focus:border-accent focus:outline-none"
               />
             </label>
           </li>

@@ -36,12 +36,12 @@ export function CheckView() {
   }
 
   const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [k]: e.target.value })
-  const input = 'w-full rounded-xl border border-line bg-panel px-4 py-2.5 text-fg placeholder:text-dim focus:border-neon focus:outline-none'
+  const input = 'w-full rounded-xl border border-line bg-panel px-4 py-2.5 text-fg placeholder:text-dim focus:border-accent focus:outline-none'
   const label = 'mb-1 block font-mono text-xs uppercase tracking-wider text-dim'
 
   return (
     <div className="px-6 pb-16 pt-6 md:px-10">
-      <h1 className="cursor-mark text-4xl font-bold tracking-tight md:text-6xl">{t('check.title')}</h1>
+      <h1 className="cursor-mark text-4xl font-extrabold tracking-tighter md:text-6xl">{t('check.title')}</h1>
       <p className="mt-3 max-w-3xl text-soft">{t('check.subtitle')}</p>
 
       <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(320px,1fr)_minmax(0,1.6fr)]">
@@ -69,7 +69,7 @@ export function CheckView() {
             <textarea className={`${input} min-h-64`} value={form.text} onChange={set('text')} name="text" placeholder={t('check.textPlaceholder')} />
           </label>
           {missing && <p className="text-sm text-warn">{t('check.needText')}</p>}
-          <button type="submit" className="rounded-xl bg-neon px-6 py-2.5 font-semibold text-ink hover:bg-neon-hover">
+          <button type="submit" className="rounded-xl bg-accent px-6 py-2.5 font-semibold text-on-accent hover:bg-accent-hover">
             {t('check.submit')}
           </button>
         </form>

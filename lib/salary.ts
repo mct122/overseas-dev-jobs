@@ -46,3 +46,10 @@ export function compareSalary(
   if (mid < bench.p25) return 'below'
   return 'within'
 }
+
+/** Fewer ads than this and the range is shown as a rough reference only. */
+export const RELIABLE_COUNT = 30
+
+export function benchmarkReliable(bench: Benchmark): boolean {
+  return bench.count >= RELIABLE_COUNT
+}

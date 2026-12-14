@@ -57,6 +57,8 @@ Show that the app does what it claims, at three levels, before anyone relies on 
 | U-19 | Company boards | Greenhouse / Lever / Ashby replies normalised; escaped HTML turned into safe text; only software roles in Canada kept; one failing board does not stop the rest | As specified |
 | U-20 | Cache | Entries saved and read back; broken or unwritable files never crash; 24-hour freshness; Adzuna calls counted per month | As specified |
 | U-21 | Paste | Pasted text becomes a scorable job; stable id; non-http links dropped; input clipped | As specified |
+| U-22 | Level and pay | Level read from the title; points off for roles above or below the profile level and for missing years; pay against the profile minimum or the market median; parts add up to the score | A co-op role scores >15 points below a role at my level |
+| U-23 | Ranking check | Yes/no labels set, switched and cleared; bad storage ignored; share of yes/no pairs in the right order (ties half) | Obvious yes jobs above obvious no jobs for the resume profile |
 | U-14 | Analysis | Demo analysis uses pre-written summary in chosen language; falls back to extractive summary | No API call in demo mode |
 | U-15 | Analysis | Claude request carries job and profile inside data tags; long descriptions clipped; odd output sanitised | Contract holds |
 | U-16 | Profile/Tracker | Bad stored data falls back safely; status history; notes; pipeline counts | As specified |
@@ -97,6 +99,7 @@ Show that the app does what it claims, at three levels, before anyone relies on 
 | S-12 | Data-source terms | Adzuna attribution visible on every page |
 | S-13 | Paste a posting on Check a posting, then save it | Score and skills shown, no request leaves the app, job appears in Tracker |
 | S-14 | Live list (API mocked): cached result, Adzuna allowance used up, one board failed; press Refresh | Status line says so; Refresh asks for fresh data once |
+| S-15 | Read the score breakdown, label a yes and a no job, open Profile, set a high minimum salary | Parts add up to the score; ranking check shows 100% for 1 yes, 1 no; pay part drops to 0 |
 
 ## 5. Environment
 
@@ -123,7 +126,7 @@ npm run build && npm run test:e2e      # system (set DEMO_MODE=true for the buil
 |---|---|
 | A paid API is called without the user knowing | U-14, I-02, I-08 – I-10, S-06, S-10, S-14 |
 | Job posting text tries to steer Claude (prompt injection) | U-15 (data tags, system prompt, output sanitised and clipped) |
-| Scores look precise but are wrong | U-04 – U-08 |
+| Scores look precise but are wrong | U-04 – U-08, U-22, U-23, S-15 |
 | Salary numbers misread the open data | U-09 – U-11 |
 | Breaking the Adzuna terms (attribution) | S-12 |
 | Phone users cannot read the list | S-07 |

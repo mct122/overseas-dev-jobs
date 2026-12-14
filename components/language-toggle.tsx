@@ -23,7 +23,7 @@ export function LanguageToggle() {
             title={o.title}
             data-lang={o.value}
             onClick={() => setLang(o.value)}
-            className={`whitespace-nowrap rounded-full px-3 py-1 font-medium transition-colors ${active ? 'bg-neon text-ink' : 'text-soft hover:text-fg'}`}
+            className={`whitespace-nowrap rounded-full px-3 py-1 font-medium transition-colors ${active ? 'bg-accent text-on-accent' : 'text-soft hover:text-fg'}`}
           >
             {o.label}
           </button>

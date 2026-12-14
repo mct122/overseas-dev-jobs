@@ -34,6 +34,8 @@ export type Profile = {
   /** Spoken languages, e.g. "Japanese". */
   languages: string[]
   openToRemote: boolean
+  /** Lowest annual salary (CAD) worth applying for; null = compare with the market instead. */
+  minSalary: number | null
 }
 
 export type MatchResult = {
@@ -42,12 +44,16 @@ export type MatchResult = {
   missing: string[]
   /** Skills the profile has that the job does not ask for (shown as extra value). */
   bonus: string[]
-  seniority: { required: number | null; fit: 'good' | 'stretch' | 'unknown' }
+  seniority: { required: number | null; fit: 'good' | 'stretch' | 'under' | 'unknown'; level: JobLevel }
   location: 'local' | 'remote' | 'other'
   flags: MatchFlag[]
+  /** Points per part, so the score can be explained. */
+  breakdown: { skills: number; location: number; level: number; pay: number; japanese: number }
 }
 
-export type MatchFlag = 'workAuth' | 'senior' | 'japanese' | 'noSkills'
+export type JobLevel = 'junior' | 'mid' | 'senior'
+
+export type MatchFlag = 'workAuth' | 'senior' | 'underLevel' | 'lowPay' | 'japanese' | 'noSkills'
 
 export type TrackerStatus = 'saved' | 'applied' | 'interview' | 'offer' | 'rejected'
 
