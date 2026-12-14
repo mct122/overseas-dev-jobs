@@ -1,0 +1,393 @@
+{
+  "date": "2026-12-15",
+  "commit": "3f90cf9",
+  "base": "local demo build",
+  "results": [
+    {
+      "task": "find",
+      "name": "Find a good match",
+      "goal": "A job marked \"Worth applying\" is open, with its verdict on screen.",
+      "device": "desktop",
+      "best": {
+        "path": "Close the guide, look at the top job",
+        "steps": 1,
+        "deadEnds": 0,
+        "pageChanges": 0,
+        "log": [
+          {
+            "action": "click",
+            "why": "Close the guide (\"Skip for now\")"
+          }
+        ]
+      },
+      "tried": [
+        {
+          "path": "Close the guide, look at the top job",
+          "available": true,
+          "reached": true,
+          "steps": 1,
+          "deadEnds": 0,
+          "pageChanges": 0
+        }
+      ]
+    },
+    {
+      "task": "find",
+      "name": "Find a good match",
+      "goal": "A job marked \"Worth applying\" is open, with its verdict on screen.",
+      "device": "phone",
+      "best": {
+        "path": "Close the guide, look at the top job",
+        "steps": 2,
+        "deadEnds": 0,
+        "pageChanges": 1,
+        "log": [
+          {
+            "action": "tap",
+            "why": "Close the guide (\"Skip for now\")"
+          },
+          {
+            "action": "tap",
+            "why": "Open the top job"
+          }
+        ]
+      },
+      "tried": [
+        {
+          "path": "Close the guide, look at the top job",
+          "available": true,
+          "reached": true,
+          "steps": 2,
+          "deadEnds": 0,
+          "pageChanges": 1
+        }
+      ]
+    },
+    {
+      "task": "why",
+      "name": "Understand why it scored that",
+      "goal": "The reasons for the top job’s score are open.",
+      "device": "desktop",
+      "best": {
+        "path": "Close the guide, open \"Why this score?\"",
+        "steps": 2,
+        "deadEnds": 0,
+        "pageChanges": 0,
+        "log": [
+          {
+            "action": "click",
+            "why": "Close the guide (\"Skip for now\")"
+          },
+          {
+            "action": "click",
+            "why": "Open \"Why this score?\""
+          }
+        ]
+      },
+      "tried": [
+        {
+          "path": "Close the guide, open \"Why this score?\"",
+          "available": true,
+          "reached": true,
+          "steps": 2,
+          "deadEnds": 0,
+          "pageChanges": 0
+        }
+      ]
+    },
+    {
+      "task": "why",
+      "name": "Understand why it scored that",
+      "goal": "The reasons for the top job’s score are open.",
+      "device": "phone",
+      "best": {
+        "path": "Close the guide, open \"Why this score?\"",
+        "steps": 3,
+        "deadEnds": 0,
+        "pageChanges": 1,
+        "log": [
+          {
+            "action": "tap",
+            "why": "Close the guide (\"Skip for now\")"
+          },
+          {
+            "action": "tap",
+            "why": "Open the top job"
+          },
+          {
+            "action": "tap",
+            "why": "Open \"Why this score?\""
+          }
+        ]
+      },
+      "tried": [
+        {
+          "path": "Close the guide, open \"Why this score?\"",
+          "available": true,
+          "reached": true,
+          "steps": 3,
+          "deadEnds": 0,
+          "pageChanges": 1
+        }
+      ]
+    },
+    {
+      "task": "save",
+      "name": "Save it",
+      "goal": "The top job is saved (it is in the Tracker).",
+      "device": "desktop",
+      "best": {
+        "path": "Save on the card",
+        "steps": 2,
+        "deadEnds": 0,
+        "pageChanges": 0,
+        "log": [
+          {
+            "action": "click",
+            "why": "Close the guide (\"Skip for now\")"
+          },
+          {
+            "action": "click",
+            "why": "Save from the card"
+          }
+        ]
+      },
+      "tried": [
+        {
+          "path": "Save on the card",
+          "available": true,
+          "reached": true,
+          "steps": 2,
+          "deadEnds": 0,
+          "pageChanges": 0
+        },
+        {
+          "path": "Save in the job detail",
+          "available": true,
+          "reached": true,
+          "steps": 2,
+          "deadEnds": 0,
+          "pageChanges": 0
+        }
+      ]
+    },
+    {
+      "task": "save",
+      "name": "Save it",
+      "goal": "The top job is saved (it is in the Tracker).",
+      "device": "phone",
+      "best": {
+        "path": "Save on the card",
+        "steps": 2,
+        "deadEnds": 0,
+        "pageChanges": 0,
+        "log": [
+          {
+            "action": "tap",
+            "why": "Close the guide (\"Skip for now\")"
+          },
+          {
+            "action": "tap",
+            "why": "Save from the card"
+          }
+        ]
+      },
+      "tried": [
+        {
+          "path": "Save on the card",
+          "available": true,
+          "reached": true,
+          "steps": 2,
+          "deadEnds": 0,
+          "pageChanges": 0
+        },
+        {
+          "path": "Save in the job detail",
+          "available": true,
+          "reached": true,
+          "steps": 3,
+          "deadEnds": 0,
+          "pageChanges": 1
+        }
+      ]
+    },
+    {
+      "task": "hide",
+      "name": "Hide a bad one",
+      "goal": "The lowest-scored job (\"Poor fit\") is hidden from the list.",
+      "device": "desktop",
+      "best": {
+        "path": "Hide on the card",
+        "steps": 3,
+        "deadEnds": 1,
+        "pageChanges": 0,
+        "log": [
+          {
+            "action": "click",
+            "why": "Close the guide (\"Skip for now\")"
+          },
+          {
+            "action": "scroll",
+            "why": "Scroll to: Hide the last (lowest) card",
+            "deadEnd": "scroll"
+          },
+          {
+            "action": "click",
+            "why": "Hide the last (lowest) card"
+          }
+        ]
+      },
+      "tried": [
+        {
+          "path": "Hide on the card",
+          "available": true,
+          "reached": true,
+          "steps": 3,
+          "deadEnds": 1,
+          "pageChanges": 0
+        }
+      ]
+    },
+    {
+      "task": "hide",
+      "name": "Hide a bad one",
+      "goal": "The lowest-scored job (\"Poor fit\") is hidden from the list.",
+      "device": "phone",
+      "best": {
+        "path": "Hide on the card",
+        "steps": 3,
+        "deadEnds": 1,
+        "pageChanges": 0,
+        "log": [
+          {
+            "action": "tap",
+            "why": "Close the guide (\"Skip for now\")"
+          },
+          {
+            "action": "scroll",
+            "why": "Scroll to: Hide the last (lowest) card",
+            "deadEnd": "scroll"
+          },
+          {
+            "action": "tap",
+            "why": "Hide the last (lowest) card"
+          }
+        ]
+      },
+      "tried": [
+        {
+          "path": "Hide on the card",
+          "available": true,
+          "reached": true,
+          "steps": 3,
+          "deadEnds": 1,
+          "pageChanges": 0
+        }
+      ]
+    },
+    {
+      "task": "minpay",
+      "name": "Change minimum pay",
+      "goal": "The profile’s minimum salary is 100,000.",
+      "device": "desktop",
+      "best": {
+        "path": "Pay setting on the Jobs page",
+        "steps": 3,
+        "deadEnds": 0,
+        "pageChanges": 0,
+        "log": [
+          {
+            "action": "click",
+            "why": "Close the guide (\"Skip for now\")"
+          },
+          {
+            "action": "click",
+            "why": "Focus: Set the minimum salary on the Jobs page"
+          },
+          {
+            "action": "type",
+            "why": "Type 100000"
+          }
+        ]
+      },
+      "tried": [
+        {
+          "path": "Profile page",
+          "available": true,
+          "reached": true,
+          "steps": 4,
+          "deadEnds": 0,
+          "pageChanges": 1
+        },
+        {
+          "path": "Guide, step 2",
+          "available": true,
+          "reached": true,
+          "steps": 4,
+          "deadEnds": 0,
+          "pageChanges": 0
+        },
+        {
+          "path": "Pay setting on the Jobs page",
+          "available": true,
+          "reached": true,
+          "steps": 3,
+          "deadEnds": 0,
+          "pageChanges": 0
+        }
+      ]
+    },
+    {
+      "task": "minpay",
+      "name": "Change minimum pay",
+      "goal": "The profile’s minimum salary is 100,000.",
+      "device": "phone",
+      "best": {
+        "path": "Pay setting on the Jobs page",
+        "steps": 3,
+        "deadEnds": 0,
+        "pageChanges": 0,
+        "log": [
+          {
+            "action": "tap",
+            "why": "Close the guide (\"Skip for now\")"
+          },
+          {
+            "action": "tap",
+            "why": "Focus: Set the minimum salary on the Jobs page"
+          },
+          {
+            "action": "type",
+            "why": "Type 100000"
+          }
+        ]
+      },
+      "tried": [
+        {
+          "path": "Profile page",
+          "available": true,
+          "reached": true,
+          "steps": 5,
+          "deadEnds": 1,
+          "pageChanges": 1
+        },
+        {
+          "path": "Guide, step 2",
+          "available": true,
+          "reached": true,
+          "steps": 4,
+          "deadEnds": 0,
+          "pageChanges": 0
+        },
+        {
+          "path": "Pay setting on the Jobs page",
+          "available": true,
+          "reached": true,
+          "steps": 3,
+          "deadEnds": 0,
+          "pageChanges": 0
+        }
+      ]
+    }
+  ]
+}

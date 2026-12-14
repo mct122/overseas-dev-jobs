@@ -191,6 +191,7 @@ export const EN = {
   'list.scoreFor': 'Score jobs for',
   'list.forYou': 'Scored for you',
   'list.forSample': 'Sample profile',
+  'list.settings': 'List settings',
   'list.useResume': 'Use your resume',
   'profile.clear': 'Delete my data from this browser',
   'profile.clearConfirm': 'Delete your profile, saved jobs, notes, hidden jobs and labels? This cannot be undone.',
