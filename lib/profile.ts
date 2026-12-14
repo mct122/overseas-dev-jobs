@@ -35,6 +35,12 @@ function parseSalary(v: unknown): number | null {
   return v === null || v === undefined || v === '' || !Number.isFinite(n) || n <= 0 ? null : Math.min(500_000, Math.round(n))
 }
 
+/** The minimum salary typed in a field: empty or not positive means none; capped at 500,000. */
+export function minSalaryFromInput(value: string): number | null {
+  const n = Number(value)
+  return value.trim() === '' || !(n > 0) ? null : Math.min(500_000, Math.round(n))
+}
+
 /** Accept only well-formed profiles from storage; fall back to the default. */
 export function parseProfile(raw: string | null): Profile {
   if (!raw) return DEFAULT_PROFILE

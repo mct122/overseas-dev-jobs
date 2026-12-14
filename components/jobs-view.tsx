@@ -29,6 +29,7 @@ import { hideJob, isSaved, toggleSaved, unhideJob } from '@/lib/marks'
 import { scoreJob } from '@/lib/match'
 import { MOTION, tween } from '@/lib/motion'
 import { isSampleProfile } from '@/lib/onboarding'
+import { minSalaryFromInput } from '@/lib/profile'
 import { fetchAnalysisMode } from '@/lib/modes'
 import { useHidden, useOnboarding, useProfile, useTracker } from '@/lib/store'
 
@@ -63,11 +64,17 @@ const isWide = () => window.matchMedia(WIDE).matches
 
 type Toast = { id: number; text: string; undo?: () => void }
 
+// Room under the card text for the labelled Save and Hide buttons (they sit on
+// top of the card button, so they cannot be inside it).
+const ACTION_ROW = 'mt-2 h-8'
+
+const ACTION = 'inline-flex h-8 items-center gap-1.5 rounded-full border bg-panel px-3 text-xs font-bold transition-colors'
+
 const VERDICT_TONE = { apply: 'bg-accent/10 text-accent', stretch: 'bg-raised text-soft', skip: 'bg-raised text-dim' } as const
 
 function BookmarkIcon({ filled }: { filled: boolean }) {
   return (
-    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill={filled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
+    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill={filled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
       <path d="M6 3h12v18l-6-4-6 4z" />
     </svg>
   )
@@ -75,12 +82,12 @@ function BookmarkIcon({ filled }: { filled: boolean }) {
 
 function HideIcon({ undo }: { undo: boolean }) {
   return undo ? (
-    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M9 14 4 9l5-5" />
       <path d="M4 9h11a5 5 0 0 1 0 10h-3" />
     </svg>
   ) : (
-    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
       <path d="M6 6l12 12M18 6 6 18" />
     </svg>
   )
@@ -101,6 +108,9 @@ function SkeletonCard() {
         <span className="mt-1.5 flex h-5 items-center">
           <span className="h-2.5 w-1/3 rounded-full bg-line/70" />
         </span>
+        <span className={`${ACTION_ROW} flex items-center`}>
+          <span className="h-4 w-28 rounded-full bg-line/70" />
+        </span>
       </span>
     </li>
   )
@@ -119,7 +129,7 @@ export type InitialList = { query: JobsQuery; items: ListItem[] }
  */
 export function JobsView({ initialList = null }: { initialList?: InitialList | null }) {
   const { t, lang } = useLang()
-  const [profile, , profileLoaded] = useProfile()
+  const [profile, setProfile, profileLoaded] = useProfile()
   const [tracker, setTracker] = useTracker()
   const [hidden, setHidden, hiddenLoaded] = useHidden()
   const [onboarding, setOnboarding, onboardingLoaded] = useOnboarding()
@@ -362,7 +372,7 @@ export function JobsView({ initialList = null }: { initialList?: InitialList | n
   return (
     <div className="px-6 pb-24 pt-6 md:px-10">
       <h1 className="text-3xl font-extrabold md:text-4xl">{t('nav.jobs')}</h1>
-      <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-soft" data-testid="ranked-for">
+      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-soft" data-testid="ranked-for">
         <span aria-live="polite" className="font-bold text-fg tabular-nums">
           {listed ? t('list.count', { n: ranked.length }) : t('list.loading')}
         </span>
@@ -373,7 +383,21 @@ export function JobsView({ initialList = null }: { initialList?: InitialList | n
         <button type="button" onClick={() => setGuideOpen(true)} className={link} data-testid="open-guide">
           {t('list.howScore')}
         </button>
-      </p>
+        {/* The profile's minimum pay, where it is used: it sets the pay part and the pay blocker. */}
+        <label className="flex items-center gap-2">
+          {t('list.minPay')}
+          <input
+            type="number"
+            min={0}
+            step={5000}
+            inputMode="numeric"
+            value={profile.minSalary ?? ''}
+            onChange={(e) => setProfile((p) => ({ ...p, minSalary: minSalaryFromInput(e.target.value) }))}
+            className="w-28 rounded-full border border-line-strong/60 bg-panel px-3 py-1 text-sm text-fg tabular-nums focus:border-accent focus:outline-none"
+            data-testid="jobs-min-salary"
+          />
+        </label>
+      </div>
 
       <div className={listOnly}>
         <form onSubmit={submit} className="mt-6 grid grid-cols-2 gap-2 md:grid-cols-[2fr_1.3fr_auto] md:gap-3" role="search">
@@ -516,19 +540,21 @@ export function JobsView({ initialList = null }: { initialList?: InitialList | n
                         <span className="block truncate text-sm text-soft">
                           {job.company} · {job.location}
                         </span>
-                        <span className="mt-1.5 flex items-center gap-2 truncate pr-20 text-xs text-dim">
+                        <span className="mt-1.5 flex items-center gap-2 truncate text-xs text-dim">
                           <span className={`shrink-0 rounded-full px-2 py-0.5 font-bold ${VERDICT_TONE[v]}`}>{t(`verdict.${v}` as DictKey)}</span>
                           <span className="truncate tabular-nums">
                           {job.salaryMin ? formatCad(job.salaryMin, lang) + (job.salaryMax && job.salaryMax !== job.salaryMin ? `–${formatCad(job.salaryMax, lang)}` : '') : t('job.salaryNone')}
                           {st ? ` · ${t(`status.${st}` as DictKey)}` : ''}
                           </span>
                         </span>
+                        <span aria-hidden="true" className={`block ${ACTION_ROW}`} />
                       </span>
                     </button>
-                    <span className="absolute bottom-2 right-2 flex gap-1">
+                    <span className="absolute bottom-4 left-[88px] flex gap-2">
                       {entry && st !== 'saved' ? (
-                        <span className="flex h-9 w-9 items-center justify-center text-accent" title={t('card.tracked', { title: job.title, status: t(`status.${st}` as DictKey) })}>
+                        <span className={`${ACTION} border-transparent text-accent`}>
                           <BookmarkIcon filled />
+                          <span aria-hidden="true">{t(`status.${st}` as DictKey)}</span>
                           <span className="sr-only">{t('card.tracked', { title: job.title, status: t(`status.${st}` as DictKey) })}</span>
                         </span>
                       ) : (
@@ -537,22 +563,22 @@ export function JobsView({ initialList = null }: { initialList?: InitialList | n
                           onClick={() => onSave(job, match.score)}
                           aria-pressed={!!entry}
                           aria-label={saveLabel}
-                          title={saveLabel}
                           data-action="save"
-                          className={`flex h-9 w-9 items-center justify-center rounded-full hover:bg-raised ${entry ? 'text-accent' : 'text-dim hover:text-fg'}`}
+                          className={`${ACTION} ${entry ? 'border-accent bg-accent/10 text-accent' : 'border-line-strong/60 text-soft hover:border-accent hover:text-accent'}`}
                         >
                           <BookmarkIcon filled={!!entry} />
+                          {t(entry ? 'card.savedShort' : 'card.saveShort')}
                         </button>
                       )}
                       <button
                         type="button"
                         onClick={() => onHide(job, index)}
                         aria-label={hideLabel}
-                        title={hideLabel}
                         data-action={isHidden ? 'unhide' : 'hide'}
-                        className="flex h-9 w-9 items-center justify-center rounded-full text-dim hover:bg-raised hover:text-fg"
+                        className={`${ACTION} border-line-strong/60 text-soft hover:border-accent hover:text-accent`}
                       >
                         <HideIcon undo={isHidden} />
+                        {t(isHidden ? 'card.unhideShort' : 'card.hideShort')}
                       </button>
                     </span>
                   </m.li>

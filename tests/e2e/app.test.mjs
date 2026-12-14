@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { after, before, test } from 'node:test'
 import { chromium } from 'playwright-core'
+import { CEILINGS, runTaskTest } from './task-test.mjs'
 
 const PORT = 3217
 const BASE = `http://localhost:${PORT}`
@@ -863,4 +864,16 @@ test('new strings are translated: guide, filters, verdicts and empty states in J
   })
   assert.deepEqual(latin, [], 'no English words left outside job content')
   await context.close()
+})
+
+test('first-time task test: five tasks stay within their step and dead-end ceilings on desktop and phone', async () => {
+  const results = await runTaskTest(browser, BASE)
+  const over = []
+  for (const r of results) {
+    const [maxSteps, maxDead] = CEILINGS[r.task][r.device]
+    if (!r.best) over.push(`${r.name} (${r.device}): goal not reached`)
+    else if (r.best.steps > maxSteps || r.best.deadEnds > maxDead)
+      over.push(`${r.name} (${r.device}): ${r.best.steps} steps / ${r.best.deadEnds} dead ends, ceiling ${maxSteps} / ${maxDead}`)
+  }
+  assert.deepEqual(over, [])
 })
