@@ -37,7 +37,16 @@ const ABROAD = /\b(usa?|u\.s\.a?\.?|united states|uk|united kingdom|europe|emea|
 const HYBRID = /\bhybrid\b/i
 const WORK_AUTH = /(eligible|authori[sz]ed|legally entitled) to work in canada|no (visa )?sponsorship|canadian citizen|permanent resident/i
 const CITIZEN_ONLY =
-  /\b(must|required to|need to) (be|hold) (a )?canadian citizen|citizens? or permanent residents? only|only (open to )?(canadian )?citizens|(secret|top secret|enhanced reliability) (security )?clearance|security clearance (is )?required/i
+  /\b(must|required to|need to) (be|hold) (a )?canadian citizen|citizens? or permanent residents? only|only (open to )?(canadian )?citizens/i
+const CLEARANCE = /(secret|top secret|enhanced reliability) (security )?clearance|security clearance (is )?required/i
+// "Citizen, PR or a valid work permit": a permit is accepted, so the line is not citizens-only.
+const PERMIT_ALTERNATIVE = /work permit|(eligible|authori[sz]ed|legally entitled) to work in canada/i
+
+/** True when the text limits the role to citizens / PRs (R6) or needs a security clearance. */
+function citizenOnly(text: string): boolean {
+  if (CLEARANCE.test(text)) return true
+  return text.split(/(?<=[.!?;])\s+|\n+/).some((s) => CITIZEN_ONLY.test(s) && !PERMIT_ALTERNATIVE.test(s))
+}
 const SENIOR_TITLE = /\b(senior|sr\.?|staff|principal|lead|head of|director)\b/i
 const JAPANESE = /\bjapanese\b|日本語/i
 const JUNIOR_TITLE = /\b(junior|jr\.?|intern(ship)?|co-?op|student|new grad(uate)?|entry[- ]level|graduate)\b/i
@@ -161,7 +170,7 @@ export function scoreJob(job: Job, profile: Profile): MatchResult {
   if (STUDENT_TITLE.test(job.title) && profile.yearsExperience >= 2) blockers.push('studentRole')
   if (loc === 'other' || (loc === 'remote' && !profile.openToRemote)) blockers.push('location')
   if (payBelowFloor(job, profile.minSalary)) blockers.push('pay')
-  if (CITIZEN_ONLY.test(text) && !profile.citizenOrPR) blockers.push('citizenship')
+  if (citizenOnly(text) && !profile.citizenOrPR) blockers.push('citizenship')
   if (OTHER_ROLE_TITLE.test(job.title)) blockers.push('otherRole')
   if (jobSkills.length >= FEW_SKILLS_MIN_ASKED && matched.length / jobSkills.length <= FEW_SKILLS_MAX_SHARE) blockers.push('fewSkills')
 

@@ -8,10 +8,10 @@ CI repeats every run below on each push (see the CI badge in the README).
 | Level | Tests | Passed | Failed | Notes |
 |---|---:|---:|---:|---|
 | Static (ESLint, `tsc --noEmit`) | 2 checks | 2 | 0 | No warnings |
-| Unit | 187 | 187 | 0 | 17 files |
+| Unit | 195 | 195 | 0 | 17 files |
 | Integration (API routes, job sources + cache with faked network) | 13 | 13 | 0 | 3 files |
 | System / E2E (production build, Chromium) | 32 | 32 | 0 | axe: 0 violations of any impact |
-| **Total** | **234** | **234** | **0** | |
+| **Total** | **242** | **242** | **0** | |
 
 Exit criteria from the plan: **met**.
 
@@ -21,10 +21,10 @@ Run on Windows with Google Chrome (Node 24); CI repeats the run on Linux.
 
 | Metric | Result | Threshold |
 |---|---:|---:|
-| Lines | **99.54%** (655/658) | 90% |
-| Branches | **94.07%** (762/810) | 80% |
-| Functions | 99.00% (200/202) | - |
-| Statements | 98.58% (837/849) | - |
+| Lines | **99.54%** (659/662) | 90% |
+| Branches | **94.10%** (766/814) | 80% |
+| Functions | 99.01% (202/204) | - |
+| Statements | 98.59% (843/855) | - |
 
 Uncovered lines are defensive fallbacks (for example, re-throwing an unexpected error in `app/api/analyze/route.ts:17`, a missing-value guard in `lib/salary.ts`). UI components are covered by the E2E level instead of line coverage.
 
@@ -33,7 +33,7 @@ Uncovered lines are defensive fallbacks (for example, re-throwing an unexpected 
 | Plan ID | Result | Evidence |
 |---|---|---|
 | U-01 – U-03 Skills | Pass (9 tests) | `tests/unit/skills.test.ts` |
-| U-04 – U-08, U-22, U-24 Match, level, pay and blockers | Pass (46 tests) | `tests/unit/match.test.ts` |
+| U-04 – U-08, U-22, U-24 Match, level, pay and blockers | Pass (54 tests) | `tests/unit/match.test.ts` |
 | U-09 – U-11 Salary | Pass (17 tests) | `tests/unit/salary.test.ts` |
 | U-12 Adzuna | Pass (6 tests) | `tests/unit/adzuna.test.ts` |
 | U-13 Jobs | Pass (6 tests) | `tests/unit/jobs.test.ts` |

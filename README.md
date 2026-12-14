@@ -50,7 +50,7 @@ All of it is in [`lib/match.ts`](lib/match.ts) and runs in the browser, with no 
 | Internship or co-op | Intern, co-op or student title, and I have 2+ years. |
 | Location | Not Metro Vancouver and not remote in Canada (or remote and I am not open to remote). Remote limited to another country counts as elsewhere. |
 | Pay | The top of the posted range is under my minimum (or, with no minimum, under the p25 of a reliable BC range). |
-| Citizenship | Citizens / permanent residents only, or a security clearance, and I am neither. |
+| Citizenship | Citizens / permanent residents only, or a security clearance, and I am neither. A work permit accepted as an alternative does not count. |
 | Few required skills | The posting names 3 or more skills I can recognise and I have a quarter of them or fewer (for example 1 of 4). With only 1–2 skills named there is too little to judge. |
 | Not a development role | The title is analysis, data science, finance or payroll, QA/QC, product management, security or compliance, people, sales or marketing, or design. |
 
@@ -93,6 +93,8 @@ The tuning added the "not a development role" blocker and an *open to senior rol
 ### Holdout, rule labels, untuned
 
 20 new real postings from 2026-12-15, labelled by a separate labeller from the written rules only (no scores seen), labels committed before scoring, scorer unchanged. **These are rule labels, not my judgement.** All 20 came out skip (mostly senior/staff roles), so only wrong "apply" calls can be counted: with *open to senior roles* off, as the rules assume, 2 of 20 scored 65 or more (accuracy 0.90); with the shipped default (on), 4 of 20 (0.80). Details and each miss: [`docs/eval/holdout-2026-12-15-results.md`](docs/eval/holdout-2026-12-15-results.md).
+
+**2026-12-15:** citizenship blocker no longer fires when a work permit is accepted. Posting #13 of this holdout ("Canadian citizen, Permanent Resident or have a valid work permit") was blocked as citizens/PR only; rule R6 passes it. The fix came after the holdout was scored: #13 now scores 30 instead of 0 (still skip, as a staff role), and no other score in the three evaluation sets changed, so the numbers above stay the same.
 
 Neither label set is blind: the 22 fictional labels were written by me after the scoring rules existed, and the 20 real labels started as a pre-filled list that I reviewed and confirmed, with the score on screen.
 
@@ -149,11 +151,11 @@ Tested at three levels, with a written plan and a report:
 
 | Level | Tests | Tool |
 |---|---:|---|
-| Unit (scoring and blockers, ranking evaluation, label agreement, motion timings, README sync, skills, salary, job sources, cache, paste, preferences, analysis, i18n, tracker, list state, saved and hidden jobs, first-visit guide, why this score) | 187 | Vitest |
+| Unit (scoring and blockers, ranking evaluation, label agreement, motion timings, README sync, skills, salary, job sources, cache, paste, preferences, analysis, i18n, tracker, list state, saved and hidden jobs, first-visit guide, why this score) | 195 | Vitest |
 | Integration (API routes, live search with cache and Adzuna limit, network and Anthropic SDK faked) | 13 | Vitest |
 | System / E2E (production build in Chrome: flows, first-visit guide, why this score, filters kept after reload, save/hide/undo, empty and error states, skeletons, paste-to-check, ranking check, motion and reduced motion, layout shift, axe, phone layout, keyboard, page weight, no external calls) | 32 | Playwright |
 
-Line coverage 99.5%, branch coverage 94.0% on `lib/` and `app/api/` (CI fails below 90% / 80%).
+Line coverage 99.5%, branch coverage 94.1% on `lib/` and `app/api/` (CI fails below 90% / 80%).
 
 ```bash
 npm run lint && npm run typecheck
@@ -183,7 +185,7 @@ Each of my portfolio apps has its own look on purpose, so they don't read as one
 - **Scope.** I picked the problem (my own move to Vancouver), the target (Vancouver and Canada-remote developer roles) and the four screens: ranked list, posting detail, profile and application tracker, plus a paste-a-posting check for jobs found elsewhere.
 - **Scoring design.** I chose what a "good fit" means and how much each part weighs: skills 55, location 15, level 15, pay 15, plus 5 for Japanese, then 40 off per blocker. Level and pay were added after a junior co-op role scored almost the same as a senior FDE role; blockers were added after a labelled set showed that a senior role with a perfect skill match still ranked near the top.
 - **Data choices.** Public company job boards and Job Bank open data, Adzuna only as an option, no scraping, free tiers only (Adzuna's free account allows 25 calls a month, so the app counts them), and nothing personal in the public repo.
-- **Verification.** Every change must pass lint, type checks, 187 unit, 13 integration and 32 browser tests in CI (lines 99.5%, branches 94.0%; details in [docs/TEST_REPORT.md](docs/TEST_REPORT.md)). Each version is also run as a demo build in English and Japanese, with the screenshots in docs/ regenerated from it, and goes through a separate harsh review; the score spread, the salary reference label and the yes/no ranking check came from that review.
+- **Verification.** Every change must pass lint, type checks, 195 unit, 13 integration and 32 browser tests in CI (lines 99.5%, branches 94.1%; details in [docs/TEST_REPORT.md](docs/TEST_REPORT.md)). Each version is also run as a demo build in English and Japanese, with the screenshots in docs/ regenerated from it, and goes through a separate harsh review; the score spread, the salary reference label and the yes/no ranking check came from that review.
 
 ## Case study
 
