@@ -1,14 +1,16 @@
 'use client'
 import dynamic from 'next/dynamic'
-import { useId, useState } from 'react'
+import { Suspense, useId, useState } from 'react'
 import { useLang } from '@/lib/i18n'
 import type { DictKey } from '@/lib/i18n-core'
 import { verdict } from '@/lib/explain'
 import { APPLY_THRESHOLD } from '@/lib/match'
 import type { Job, MatchResult } from '@/lib/types'
 
-// The panel (reasons, "what would raise it" and its re-scoring) loads on first open.
-const Panel = dynamic(() => import('./score-explainer-panel'))
+// The panel (reasons, "what would raise it" and its re-scoring) loads on first
+// open; pointing at or focusing the button starts the download a moment early.
+const loadPanel = () => import('./score-explainer-panel')
+const Panel = dynamic(loadPanel)
 
 // Remembered while the page is open, so switching jobs keeps it open or shut.
 let openMemory = false
@@ -34,6 +36,8 @@ export function ScoreExplainer({ job, match }: { job: Job; match: MatchResult })
         <button
           type="button"
           onClick={toggle}
+          onPointerEnter={() => void loadPanel()}
+          onFocus={() => void loadPanel()}
           aria-expanded={open}
           aria-controls={panelId}
           data-testid="why-toggle"
@@ -42,7 +46,12 @@ export function ScoreExplainer({ job, match }: { job: Job; match: MatchResult })
           {t('why.toggle')} <span aria-hidden="true">{open ? '▴' : '▾'}</span>
         </button>
       </div>
-      {open && <Panel id={panelId} job={job} match={match} />}
+      {open && (
+        // Only the panel waits for its chunk; the button above updates at once.
+        <Suspense fallback={null}>
+          <Panel id={panelId} job={job} match={match} />
+        </Suspense>
+      )}
     </section>
   )
 }

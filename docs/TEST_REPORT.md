@@ -10,8 +10,8 @@ CI repeats every run below on each push (see the CI badge in the README).
 | Static (ESLint, `tsc --noEmit`) | 2 checks | 2 | 0 | No warnings |
 | Unit | 183 | 183 | 0 | 17 files |
 | Integration (API routes, job sources + cache with faked network) | 13 | 13 | 0 | 3 files |
-| System / E2E (production build, Chromium) | 29 | 29 | 0 | axe: 0 violations of any impact |
-| **Total** | **225** | **225** | **0** | |
+| System / E2E (production build, Chromium) | 30 | 30 | 0 | axe: 0 violations of any impact |
+| **Total** | **226** | **226** | **0** | |
 
 Exit criteria from the plan: **met**.
 
@@ -52,7 +52,7 @@ Uncovered lines are defensive fallbacks (for example, re-throwing an unexpected 
 | I-01 – I-05 | Pass (5 tests) | `tests/unit/api.test.ts` |
 | I-06 – I-07 | Pass (4 tests) | `tests/unit/api-analyze-live.test.ts` |
 | I-08 – I-11 | Pass (4 tests) | `tests/unit/jobs.test.ts` (live, fake network, temporary cache folder) |
-| S-01 – S-29 | Pass (29 tests; run three times in a row, no flaky result) | `tests/e2e/app.test.mjs` |
+| S-01 – S-30 | Pass (30 tests; run three times in a row, no flaky result) | `tests/e2e/app.test.mjs` |
 
 Screens checked by eye after the E2E run (demo mode):
 
@@ -88,6 +88,39 @@ JS loaded by the Jobs page (from the files in the prerendered HTML): 193.6 → 2
 
 Accessibility, Best practices and SEO are 100 on every page and preset. Desktop Performance is 99–100. **Phone Performance is under 95 on Jobs, Check a posting and Tracker in this local setup, for `main` too on Jobs and Check a posting.** The branch is a few points lower than `main` there: the simulated LCP grew by about 0.3–0.7 s because the page loads more JavaScript (Jobs: 216 → 230 KB gzip, +14 KB, mostly the guide, the explanations and about 190 new strings in two languages). The guide itself no longer delays LCP: in the trace, LCP is at first paint (it was 100–200 ms later when the guide opened after hydration, fixed by rendering step 1 in the HTML). Layout shift on a phone went from 0.012–0.033 to 0.
 
+### Lighthouse (mobile performance round)
+
+**Lighthouse 13.8.0**, phone preset (simulated throttling), local production builds in demo mode on a Windows machine. `main` (3a4912f) and this branch served side by side and measured in turn, 8 runs per page each, median (range). This machine scores low on every page (Chrome benchmark index about 750–860, where Lighthouse expects 1000+): the public demo, measured from the same machine the same day, scored 76 / 87 / 86 / 86 (Jobs / Check / Tracker / Profile), so these numbers show the change, not what the hosted site scores on a typical phone test.
+
+| Page | Performance `main` | Performance branch | TBT `main` → branch | LCP `main` → branch | CLS | Accessibility |
+|---|---:|---:|---|---|---:|---:|
+| Jobs | 75 (73–79) | 74 (72–84) | 1379 → 1456 ms | 0.79 → 0.80 s | 0 | 100 |
+| Check a posting | 75.5 (72–89) | 78.5 (76–93) | 1269 → 997 ms | 0.96 → 0.98 s | 0 | 100 |
+| Tracker | 80.5 (77–87) | 85 (77–90) | 829 → 596 ms | 0.79 → 0.80 s | 0 | 100 |
+| Profile | 81.5 (75–89) | 84 (80–90) | 790 → 646 ms | 0.98 → 1.06 s | 0 | 100 |
+
+Main-thread work per page load, without throttling (Chrome performance counters, fresh browser context, no input, 6 s, median of 7 loads):
+
+| Page | All tasks `main` → branch | Script `main` → branch |
+|---|---|---|
+| Jobs | 763 → 677 ms | 293 → 241 ms |
+| Check a posting | 493 → 446 ms | 117 → 110 ms |
+| Tracker | 458 → 399 ms | 110 → 93 ms |
+| Profile | 537 → 469 ms | 119 → 91 ms |
+
+JavaScript each page needs to start (the module scripts in its HTML, not the legacy `nomodule` polyfill), gzip:
+
+| Page | `main` | Branch |
+|---|---:|---:|
+| Jobs | 185.5 KB (591.8 KB raw) | 181.4 KB (581.3 KB raw) |
+| Check a posting | 177.0 KB (565.1 KB raw) | 172.4 KB (554.6 KB raw) |
+| Tracker | 162.3 KB (526.2 KB raw) | 147.6 KB (485.7 KB raw) |
+| Profile | 164.3 KB (531.9 KB raw) | 150.9 KB (495.0 KB raw) |
+
+On `main` every page also fetched and ran the 42.7 KB (gzip) animation features chunk right after hydration (the motion provider sat in the root layout and `LazyMotion` asks for its features on mount, so the idle timer did not hold it back). Now Tracker and Profile do not load the motion code at all, and Jobs and Check a posting request the features chunk on the first pointer, touch or key input only. Japanese strings (4.8 KB gzip) load only when Japanese is chosen; the *Why this score* panel and its what-if re-scoring load when it is first opened.
+
+What blocked the main thread (trace of Tracker on `main`, 4× CPU): hydration of the root layout, which also brought in the motion runtime and both dictionaries; the motion features chunk evaluated and re-rendered right after; a `/api/config` request from the shell and a re-render when it returned. Not fixed here: first layout is long on this machine because the `日本語` toggle label needs a system CJK fallback font (about 70–80 ms unthrottled, before first paint, so it shows in FCP rather than TBT); the remaining hydration cost is mostly React and the Next.js router.
+
 ## 4. Defects found while testing (all fixed in this pull request)
 
 | # | Found by | Defect | Fix |
@@ -108,6 +141,8 @@ Accessibility, Best practices and SEO are 100 on every page and preset. Desktop 
 | 14 | Usability review (docs/ux-review) | Nine first-use problems: no explanation of the score, numbers-only breakdown, phone detail below every card, filters lost on reload, no save/hide from the list, dead-end empty and error states, blank loading, no skip link, "92%" read for a 0–100 score | Guide, plain-language reasons and what would raise the score, phone list/detail with Back, URL + localStorage state, save/hide with undo, next-step buttons, skeletons, skip link and labels (S-20 – S-29) |
 | 15 | Lighthouse, phone | The mode banner arrived from the API and pushed the page down (CLS 0.014 on Jobs and Tracker) | Banner rendered on the server (CLS 0) |
 | 16 | E2E (S-27), one run in three | Back to the list sometimes did not return focus: the card was still hidden when focus was set | Focus is set in an effect after the list is shown again |
+| 17 | Lighthouse, phone (public demo after the usability round) | Total Blocking Time 620–1060 ms on Tracker and Profile: every page hydrated the motion runtime and both dictionaries from the root layout, ran the animation features chunk right after load, and refetched `/api/config` | Motion only on the pages that animate, features on first input, Japanese strings on demand, banner and salary source from the server, *Why this score* panel on first open (see the mobile performance round above) |
+| 18 | CI E2E (S-22), after the panel was split | The *Why this score* button could read `aria-expanded=false` right after the click while the panel chunk loaded, because the wait reached past the button | The panel waits in its own Suspense boundary; pointing at or focusing the button starts the download |
 
 ## 5. Not tested, and residual risk
 
