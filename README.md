@@ -1,12 +1,9 @@
 # Overseas Dev Jobs
 
 [![CI](https://github.com/mct122/overseas-dev-jobs/actions/workflows/ci.yml/badge.svg)](https://github.com/mct122/overseas-dev-jobs/actions/workflows/ci.yml)
-![Tests](https://img.shields.io/badge/tests-126%20passing-c6ff00)
-![Coverage](https://img.shields.io/badge/coverage-99.2%25%20lines-c6ff00)
-![Next.js](https://img.shields.io/badge/Next.js-16.5-black)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-**English** · [日本語](README.ja.md)
+**English** · [日本語](README.ja.md) · **Live demo: [overseas-dev-jobs.vercel.app](https://overseas-dev-jobs.vercel.app)** (fictional sample jobs, no keys)
 
 A job search tool I am building for my own move to Vancouver. It pulls developer postings in Canada for free from the public job boards of Vancouver tech companies (Adzuna is optional), ranks them against my resume with an explainable match score, shows the salary against BC government data, and tracks my applications. Claude summarises each posting in English or Japanese when an API key is set.
 
@@ -18,14 +15,29 @@ Reading 30 postings a day in a second language is slow, and most of them are a p
 
 ## What it does
 
-- **Ranked list.** Each posting gets a 0–100 match score from four parts you can read in the detail view: skill coverage, location (Metro Vancouver / remote), required years vs. mine, and a bonus for Japanese. Flags warn about work-authorization lines, senior titles and postings with no recognisable skills.
+- **Ranked list.** Each posting gets a 0–100 match score from four parts shown in the detail view (see [How the score works](#how-the-score-works)). Flags warn about work-authorization lines, roles above or below my level, pay below market and postings with no recognisable skills.
 - **Matched and missing skills** from a dictionary of ~50 skills with aliases and implied skills (Next.js → React, AWS Bedrock → AWS, LLMs).
-- **Salary check.** The posting's range against the 25th–75th percentile for the same NOC 2021 occupation, from the Government of Canada's Job Bank open data (BC when there are at least 20 ads, otherwise Canada).
+- **Salary check.** The posting's range against the 25th–75th percentile for the same NOC 2021 occupation, from the Government of Canada's Job Bank open data (BC when there are at least 20 ads, otherwise Canada). The number of ads is always shown, and a range built from fewer than 30 ads is labelled a rough reference. Job Bank does not record seniority, so the range cannot be split by level.
 - **Summary and fit analysis.** With `ANTHROPIC_API_KEY`, Claude returns a structured summary, must-haves, fit, gaps and questions to ask. The posting is passed as data, never as instructions. Without a key, a rule-based analysis is shown and nothing is sent anywhere.
 - **Check a posting.** Paste a posting from LinkedIn, Indeed or anywhere else and get the same score, skills and salary check. Nothing is sent anywhere.
 - **Application tracker** (saved → applied → interview → offer / rejected) with notes, stored in the browser.
-- **Profile** editor: skills, years, remote preference. The default profile uses only what is on my resume.
+- **Would I apply?** Mark jobs *Yes, I would* or *Not for me*. The Profile page then shows how often the score puts a yes above a no, and names the pairs it gets wrong, so the ranking is checked against my own judgement rather than assumed.
+- **Profile** editor: skills, years, remote preference, and an optional lowest salary worth applying for. The default profile uses only what is on my resume.
 - **English / 日本語** toggle, remembered per browser. Works on phones.
+
+## How the score works
+
+All of it is in [`lib/match.ts`](lib/match.ts) and runs in the browser, with no API.
+
+| Part | Points | How |
+|---|---:|---|
+| Skills | 55 | Share of the skills the posting names that the profile has, with implied skills (Next.js → React). Postings that name only one or two skills are pulled toward the middle so one hit does not swing the score. |
+| Location | 15 | Metro Vancouver 15, remote in Canada 13 (6 if I am not open to remote), hybrid elsewhere 5, other 2. |
+| Level | 15 | Junior / mid / senior from the title, against my level from years of experience. Same level 15, one level up 8, one level down 3, two apart 0. Then 3 points off for every year the posting asks beyond mine. |
+| Pay | 15 | Against my minimum salary when I set one (all above 15, partly 8, all below 0); otherwise against the Job Bank median (at or above 15, between p25 and median 9, below p25 2). No salary posted: 8. |
+| Japanese | +5 | When the posting values Japanese and the profile speaks it. The total is capped at 100. |
+
+With the default profile (3 years, mid level), the fictional *Forward Deployed Engineer* scores 92 and the *Junior Developer (Co-op)* scores 70: same skills, but the co-op loses on level and pay.
 
 ## Data sources and terms
 
@@ -78,11 +90,11 @@ Tested at three levels, with a written plan and a report:
 
 | Level | Tests | Tool |
 |---|---:|---|
-| Unit (scoring, skills, salary, job sources, cache, paste, analysis, i18n, tracker) | 99 | Vitest |
+| Unit (scoring, skills, salary, job sources, cache, paste, preferences, analysis, i18n, tracker) | 113 | Vitest |
 | Integration (API routes, live search with cache and Adzuna limit, network and Anthropic SDK faked) | 13 | Vitest |
-| System / E2E (production build in Chrome: flows, paste-to-check, phone layout, accessibility, error states, no external calls) | 14 | Playwright |
+| System / E2E (production build in Chrome: flows, paste-to-check, ranking check, phone layout, accessibility, error states, no external calls) | 15 | Playwright |
 
-Line coverage 99.2%, branch coverage 91.7% on `lib/` and `app/api/` (CI fails below 90% / 80%).
+Line coverage 99.3%, branch coverage 93.2% on `lib/` and `app/api/` (CI fails below 90% / 80%).
 
 ```bash
 npm run lint && npm run typecheck
@@ -95,7 +107,7 @@ DEMO_MODE=true npm run build && npm run test:e2e
 ```
 app/            Next.js App Router pages and API routes (/api/jobs, /api/analyze, /api/config) and /check
 components/     Jobs, job detail, check a posting, tracker, profile, shell
-lib/            match.ts, skills.ts, salary.ts, analyze.ts, cache.ts, paste.ts, sources/ (boards, adzuna), i18n
+lib/            match.ts, skills.ts, salary.ts, preferences.ts, analyze.ts, cache.ts, paste.ts, sources/ (boards, adzuna), i18n
 data/           companies.json, demo-jobs.json (fictional), salary-benchmarks.json (built from Job Bank)
 scripts/        Job Bank → salary benchmarks
 tests/          unit/, e2e/
@@ -103,9 +115,17 @@ tests/          unit/, e2e/
 
 Next.js 16 · React 19 · TypeScript · Tailwind CSS 4 · Anthropic SDK (structured outputs with Zod) · Vitest · Playwright · GitHub Actions
 
+## How I built this with AI
+
+I built this with Claude Code as a pair. My part was the product decisions; Claude wrote the code and tests.
+
+- **I decided:** the problem (my own move to Vancouver), which data to use and which to refuse (public company boards and Job Bank open data, no scraping), staying on free tiers (Adzuna's free account allows 25 calls a month, so the app counts them), the scoring parts and their weights, the design direction, and that nothing personal goes into the public repo.
+- **Claude did:** the Next.js code, the test plan and the 141 tests, the CI setup, and the first drafts of these docs.
+- **How I checked it:** every change runs lint, type checks, unit, integration and browser tests in CI. A separate review pass graded the project harshly (72/100 on the first round); the score spread, the salary reference label and the yes/no ranking check above came from that review.
+
 ## Case study
 
-I will add what I learned from using it in my own job search here, once I have real numbers to report.
+Not written yet: I have not used it long enough in my own search to report honest numbers. What I will measure over the next weeks: postings read per day, how many I applied to, time to decide per posting, and the ranking check score on my own yes/no labels.
 
 ## License
 

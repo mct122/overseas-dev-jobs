@@ -276,3 +276,31 @@ test('live list shows when it was fetched, the cache and the Adzuna allowance', 
   assert.deepEqual(jobsCalls, [null, '1'])
   await page.context().close()
 })
+
+test('score breakdown adds up and "would you apply" labels feed the ranking check', async () => {
+  const page = await newPage()
+  await page.goto(BASE)
+  await page.waitForSelector('[data-testid=breakdown]')
+  const parts = await page.$$eval('[data-testid=breakdown] [data-part]', (els) => els.map((e) => Number.parseInt(e.textContent, 10)))
+  assert.equal(parts.length, 4)
+  const top = Number(await page.textContent('[data-testid=job-detail] [data-testid=score]'))
+  assert.ok(Math.abs(parts.reduce((a, b) => a + b, 0) - top) <= 5, 'parts add up to the score (Japanese bonus aside)')
+
+  // Label the top job "yes" and the lowest job "no".
+  await page.click('[data-pref=yes]')
+  assert.equal(await page.getAttribute('[data-pref=yes]', 'aria-pressed'), 'true')
+  const cards = await page.$$('[data-testid=job-list] button')
+  await cards[cards.length - 1].click()
+  await page.click('[data-pref=no]')
+
+  await page.goto(`${BASE}/profile`)
+  await page.waitForSelector('[data-testid=agreement]')
+  assert.match(await page.textContent('[data-testid=agreement]'), /100%.*1 yes, 1 no/)
+
+  // A minimum salary is kept and changes how pay is scored.
+  await page.fill('[data-testid=min-salary]', '200000')
+  await page.goto(BASE)
+  await page.waitForSelector('[data-testid=breakdown]')
+  assert.equal(await page.textContent('[data-testid=breakdown] [data-part=pay]'), '0 / 15')
+  await page.context().close()
+})

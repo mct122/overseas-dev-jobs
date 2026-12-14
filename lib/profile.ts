@@ -20,9 +20,15 @@ export const DEFAULT_PROFILE: Profile = {
   ],
   languages: ['Japanese'],
   openToRemote: true,
+  minSalary: null,
 }
 
 export const PROFILE_KEY = 'odj.profile'
+
+function parseSalary(v: unknown): number | null {
+  const n = Number(v)
+  return v === null || v === undefined || v === '' || !Number.isFinite(n) || n <= 0 ? null : Math.min(500_000, Math.round(n))
+}
 
 /** Accept only well-formed profiles from storage; fall back to the default. */
 export function parseProfile(raw: string | null): Profile {
@@ -40,6 +46,7 @@ export function parseProfile(raw: string | null): Profile {
       skills,
       languages: Array.isArray(p.languages) ? p.languages.filter((l): l is string => typeof l === 'string').slice(0, 10) : DEFAULT_PROFILE.languages,
       openToRemote: typeof p.openToRemote === 'boolean' ? p.openToRemote : DEFAULT_PROFILE.openToRemote,
+      minSalary: parseSalary(p.minSalary),
     }
   } catch {
     return DEFAULT_PROFILE

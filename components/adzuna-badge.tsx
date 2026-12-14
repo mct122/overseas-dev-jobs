@@ -5,7 +5,7 @@ export function AdzunaBadge({ label }: { label?: string }) {
       href="https://www.adzuna.ca"
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex min-h-[23px] min-w-[116px] items-center gap-1 rounded border border-line px-2 text-xs text-soft hover:border-neon hover:text-fg"
+      className="inline-flex min-h-[23px] min-w-[116px] items-center gap-1 rounded border border-line px-2 text-xs text-soft hover:border-accent hover:text-fg"
       data-testid="adzuna-attribution"
     >
       {label ? <span>{label}</span> : null}

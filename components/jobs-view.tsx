@@ -73,11 +73,11 @@ export function JobsView() {
     void load(what, where)
   }
 
-  const input = 'w-full rounded-xl border border-line bg-panel px-4 py-2.5 text-fg placeholder:text-dim focus:border-neon focus:outline-none'
+  const input = 'w-full rounded-xl border border-line bg-panel px-4 py-2.5 text-fg placeholder:text-dim focus:border-accent focus:outline-none'
 
   return (
     <div className="px-6 pb-16 pt-6 md:px-10">
-      <h1 className="cursor-mark text-4xl font-bold tracking-tight md:text-6xl">{t('nav.jobs')}</h1>
+      <h1 className="cursor-mark text-4xl font-extrabold tracking-tighter md:text-6xl">{t('nav.jobs')}</h1>
       <p className="mt-3 font-mono text-sm text-dim">
         {data ? `${t('list.count', { n: ranked.length })} · ${t('list.sortedBy')} · ${profile.headline}` : t('list.loading')}
       </p>
@@ -91,18 +91,18 @@ export function JobsView() {
           <span className="sr-only">{t('search.where')}</span>
           <input className={input} value={where} onChange={(e) => setWhere(e.target.value)} placeholder={t('search.where')} name="where" />
         </label>
-        <button type="submit" className="rounded-xl bg-neon px-6 py-2.5 font-semibold text-ink hover:bg-neon-hover">
+        <button type="submit" className="rounded-xl bg-accent px-6 py-2.5 font-semibold text-on-accent hover:bg-accent-hover">
           {t('search.submit')}
         </button>
       </form>
       <div className="mt-3 flex flex-wrap items-center gap-5 text-sm text-soft">
         <label className="flex items-center gap-2">
-          <input type="checkbox" checked={remoteOnly} onChange={(e) => setRemoteOnly(e.target.checked)} className="accent-[#c6ff00]" />
+          <input type="checkbox" checked={remoteOnly} onChange={(e) => setRemoteOnly(e.target.checked)} className="accent-[#1f4bff]" />
           {t('search.remoteOnly')}
         </label>
         <label className="flex items-center gap-2">
           {t('search.minScore')}
-          <input type="range" min={0} max={90} step={10} value={minScore} onChange={(e) => setMinScore(Number(e.target.value))} className="accent-[#c6ff00]" />
+          <input type="range" min={0} max={90} step={10} value={minScore} onChange={(e) => setMinScore(Number(e.target.value))} className="accent-[#1f4bff]" />
           <span className="w-8 font-mono">{minScore}</span>
         </label>
       </div>
@@ -126,7 +126,7 @@ export function JobsView() {
             type="button"
             onClick={() => void load(what, where, true)}
             disabled={loading}
-            className="rounded-full border border-line-strong px-3 py-1 text-soft hover:border-neon hover:text-neon disabled:opacity-50"
+            className="rounded-full border border-line-strong px-3 py-1 text-soft hover:border-accent hover:text-accent disabled:opacity-50"
           >
             {t('list.refresh')}
           </button>
@@ -149,7 +149,7 @@ export function JobsView() {
                   aria-current={active ? 'true' : undefined}
                   data-job-id={job.id}
                   className={`flex w-full items-center gap-4 rounded-2xl border p-4 text-left transition ${
-                    active ? 'border-neon bg-panel shadow-[0_0_24px_rgba(198,255,0,0.15)]' : 'border-line bg-panel/60 hover:border-line-strong'
+                    active ? 'border-accent bg-panel shadow-[0_6px_24px_-12px_rgba(31,75,255,0.45)]' : 'border-line bg-panel/60 hover:border-line-strong'
                   }`}
                 >
                   <ScoreRing score={match.score} label={t('job.match')} />

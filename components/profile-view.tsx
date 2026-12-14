@@ -1,9 +1,11 @@
 'use client'
 import { useLang } from '@/lib/i18n'
 import type { DictKey } from '@/lib/i18n-core'
+import { scoreJob } from '@/lib/match'
+import { rankingAgreement } from '@/lib/preferences'
 import { DEFAULT_PROFILE } from '@/lib/profile'
 import { SKILLS, type SkillCategory } from '@/lib/skills'
-import { useProfile } from '@/lib/store'
+import { usePrefs, useProfile } from '@/lib/store'
 
 const CATEGORIES: SkillCategory[] = ['language', 'framework', 'cloud', 'data', 'ai', 'practice']
 
@@ -11,6 +13,10 @@ export function ProfileView() {
   const { t } = useLang()
   const [profile, setProfile] = useProfile()
   const has = new Set(profile.skills)
+  const [prefs, setPrefs] = usePrefs()
+  const agreement = rankingAgreement(
+    Object.values(prefs).map((p) => ({ title: p.job.title, pref: p.pref, score: scoreJob(p.job, profile).score })),
+  )
 
   function toggle(name: string) {
     setProfile((p) => ({ ...p, skills: has.has(name) ? p.skills.filter((s) => s !== name) : [...p.skills, name] }))
@@ -18,7 +24,7 @@ export function ProfileView() {
 
   return (
     <div className="px-6 pb-16 pt-6 md:px-10">
-      <h1 className="cursor-mark text-4xl font-bold tracking-tight md:text-6xl">{t('profile.title')}</h1>
+      <h1 className="cursor-mark text-4xl font-extrabold tracking-tighter md:text-6xl">{t('profile.title')}</h1>
       <p className="mt-3 max-w-2xl text-soft">{t('profile.subtitle')}</p>
 
       <div className="mt-8 grid max-w-3xl gap-5 sm:grid-cols-[2fr_1fr]">
@@ -27,7 +33,7 @@ export function ProfileView() {
           <input
             value={profile.headline}
             onChange={(e) => setProfile((p) => ({ ...p, headline: e.target.value.slice(0, 120) }))}
-            className="mt-1 w-full rounded-xl border border-line bg-panel px-4 py-2.5 focus:border-neon focus:outline-none"
+            className="mt-1 w-full rounded-xl border border-line bg-panel px-4 py-2.5 focus:border-accent focus:outline-none"
           />
         </label>
         <label className="block">
@@ -38,15 +44,56 @@ export function ProfileView() {
             max={40}
             value={profile.yearsExperience}
             onChange={(e) => setProfile((p) => ({ ...p, yearsExperience: Math.max(0, Math.min(40, Number(e.target.value) || 0)) }))}
-            className="mt-1 w-full rounded-xl border border-line bg-panel px-4 py-2.5 focus:border-neon focus:outline-none"
+            className="mt-1 w-full rounded-xl border border-line bg-panel px-4 py-2.5 focus:border-accent focus:outline-none"
             data-testid="years"
           />
         </label>
       </div>
+      <label className="mt-5 block max-w-3xl">
+        <span className="font-mono text-xs uppercase tracking-wider text-dim">{t('profile.minSalary')}</span>
+        <input
+          type="number"
+          min={0}
+          step={5000}
+          inputMode="numeric"
+          value={profile.minSalary ?? ''}
+          onChange={(e) => {
+            const n = Number(e.target.value)
+            setProfile((p) => ({ ...p, minSalary: e.target.value === '' || !(n > 0) ? null : Math.min(500_000, Math.round(n)) }))
+          }}
+          className="mt-1 w-full max-w-xs rounded-xl border border-line bg-panel px-4 py-2.5 focus:border-accent focus:outline-none"
+          data-testid="min-salary"
+        />
+        <span className="mt-1 block text-xs text-dim">{t('profile.minSalaryHint')}</span>
+      </label>
       <label className="mt-4 flex items-center gap-2 text-soft">
-        <input type="checkbox" checked={profile.openToRemote} onChange={(e) => setProfile((p) => ({ ...p, openToRemote: e.target.checked }))} className="accent-[#c6ff00]" />
+        <input type="checkbox" checked={profile.openToRemote} onChange={(e) => setProfile((p) => ({ ...p, openToRemote: e.target.checked }))} className="accent-[#1f4bff]" />
         {t('profile.remote')}
       </label>
+
+      <section className="mt-10 max-w-3xl rounded-2xl border border-line bg-panel p-5" data-testid="ranking-check">
+        <h2 className="text-lg font-semibold">{t('profile.check')}</h2>
+        <p className="mt-1 text-sm text-soft">{t('profile.checkHint')}</p>
+        {agreement.ratio === null ? (
+          <p className="mt-3 text-sm text-dim">{t('profile.checkEmpty')}</p>
+        ) : (
+          <>
+            <p className="mt-3 text-2xl font-bold text-accent" data-testid="agreement">
+              {t('profile.checkResult', { pct: Math.round(agreement.ratio * 100), yes: agreement.yes, no: agreement.no })}
+            </p>
+            <ul className="mt-2 space-y-1 text-sm text-warn">
+              {agreement.misordered.map((m) => (
+                <li key={`${m.yes}|${m.no}`}>{t('profile.checkMiss', { yes: m.yes, no: m.no })}</li>
+              ))}
+            </ul>
+          </>
+        )}
+        {agreement.yes + agreement.no > 0 && (
+          <button type="button" onClick={() => setPrefs({})} className="mt-3 text-sm text-dim underline hover:text-fg">
+            {t('profile.checkClear')}
+          </button>
+        )}
+      </section>
 
       <h2 className="mt-10 text-xl font-semibold">{t('profile.skills', { n: profile.skills.length })}</h2>
       <div className="mt-4 space-y-6" data-testid="skill-picker">
@@ -62,7 +109,7 @@ export function ProfileView() {
                     type="button"
                     aria-pressed={on}
                     onClick={() => toggle(s.name)}
-                    className={`rounded-full border px-3 py-1 text-sm transition-colors ${on ? 'border-neon bg-neon text-ink' : 'border-line-strong text-soft hover:border-neon'}`}
+                    className={`rounded-full border px-3 py-1 text-sm transition-colors ${on ? 'border-accent bg-accent text-on-accent' : 'border-line-strong text-soft hover:border-accent'}`}
                   >
                     {s.name}
                   </button>
@@ -73,7 +120,7 @@ export function ProfileView() {
         ))}
       </div>
 
-      <button type="button" onClick={() => setProfile(DEFAULT_PROFILE)} className="mt-10 rounded-full border border-line-strong px-4 py-2 text-sm text-soft hover:border-neon hover:text-fg">
+      <button type="button" onClick={() => setProfile(DEFAULT_PROFILE)} className="mt-10 rounded-full border border-line-strong px-4 py-2 text-sm text-soft hover:border-accent hover:text-fg">
         {t('profile.reset')}
       </button>
     </div>

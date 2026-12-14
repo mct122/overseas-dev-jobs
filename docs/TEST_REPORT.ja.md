@@ -8,10 +8,10 @@
 | レベル | 件数 | 成功 | 失敗 | 備考 |
 |---|---:|---:|---:|---|
 | 静的検査（ESLint、`tsc --noEmit`） | 2 | 2 | 0 | 警告なし |
-| 単体テスト | 99 | 99 | 0 | 11ファイル |
+| 単体テスト | 113 | 113 | 0 | 12ファイル |
 | 結合テスト（API、求人ソース＋キャッシュ、通信は偽装） | 13 | 13 | 0 | 3ファイル |
-| 総合テスト / E2E（本番ビルド、Chromium） | 14 | 14 | 0 | |
-| **合計** | **126** | **126** | **0** | |
+| 総合テスト / E2E（本番ビルド、Chromium） | 15 | 15 | 0 | |
+| **合計** | **141** | **141** | **0** | |
 
 計画書の終了基準: **達成**
 
@@ -21,10 +21,10 @@ Linux（Chromium）と Windows（Google Chrome、Node 24）の両方で実行し
 
 | 指標 | 結果 | 閾値 |
 |---|---:|---:|
-| 行 | **99.20%**（374/377） | 90% |
-| 分岐 | **91.66%**（407/444） | 80% |
-| 関数 | 99.13%（114/115） | - |
-| 文 | 97.91%（470/480） | - |
+| 行 | **99.28%**（418/421） | 90% |
+| 分岐 | **93.19%**（479/514） | 80% |
+| 関数 | 99.20%（125/126） | - |
+| 文 | 97.95%（526/537） | - |
 
 未到達の行は防御用のフォールバック（例: `app/api/analyze/route.ts:17` の想定外エラーの再送出、`lib/salary.ts` の欠損値ガード）。画面コンポーネントは行カバレッジではなく E2E で確認しています。
 
@@ -33,20 +33,21 @@ Linux（Chromium）と Windows（Google Chrome、Node 24）の両方で実行し
 | 計画書ID | 結果 | 根拠 |
 |---|---|---|
 | U-01〜U-03 スキル | 成功（9件） | `tests/unit/skills.test.ts` |
-| U-04〜U-08 マッチ | 成功（17件） | `tests/unit/match.test.ts` |
-| U-09〜U-11 年収 | 成功（15件） | `tests/unit/salary.test.ts` |
+| U-04〜U-08、U-22 マッチ・職位・給与 | 成功（22件） | `tests/unit/match.test.ts` |
+| U-09〜U-11 年収 | 成功（16件） | `tests/unit/salary.test.ts` |
 | U-12 Adzuna | 成功（6件） | `tests/unit/adzuna.test.ts` |
 | U-13 求人 | 成功（6件） | `tests/unit/jobs.test.ts` |
 | U-19 企業の求人ボード | 成功（14件） | `tests/unit/boards.test.ts` |
 | U-20 キャッシュ | 成功（6件） | `tests/unit/cache.test.ts` |
 | U-21 貼り付け | 成功（3件） | `tests/unit/paste.test.ts` |
+| U-23 並び検証 | 成功（7件） | `tests/unit/preferences.test.ts` |
 | U-14〜U-15 分析 | 成功（10件） | `tests/unit/analyze.test.ts` |
-| U-16 プロフィール/トラッカー | 成功（6件） | `tests/unit/profile-tracker.test.ts` |
+| U-16 プロフィール/トラッカー | 成功（7件） | `tests/unit/profile-tracker.test.ts` |
 | U-17〜U-18 多言語/入力検証 | 成功（7件） | `tests/unit/i18n-validate.test.ts` |
 | I-01〜I-05 | 成功（5件） | `tests/unit/api.test.ts` |
 | I-06〜I-07 | 成功（4件） | `tests/unit/api-analyze-live.test.ts` |
 | I-08〜I-11 | 成功（4件） | `tests/unit/jobs.test.ts`（ライブ、偽の通信、一時キャッシュフォルダ） |
-| S-01〜S-14 | 成功（14件） | `tests/e2e/app.test.mjs` |
+| S-01〜S-15 | 成功（15件） | `tests/e2e/app.test.mjs` |
 
 E2E 実行後に目視で確認した画面（デモモード）:
 
