@@ -136,7 +136,7 @@ Tested at three levels, with a written plan and a report:
 |---|---:|---|
 | Unit (scoring and blockers, ranking evaluation, label agreement, motion timings, README sync, skills, salary, job sources, cache, paste, preferences, analysis, i18n, tracker, list state, saved and hidden jobs, first-visit guide, why this score) | 183 | Vitest |
 | Integration (API routes, live search with cache and Adzuna limit, network and Anthropic SDK faked) | 13 | Vitest |
-| System / E2E (production build in Chrome: flows, first-visit guide, why this score, filters kept after reload, save/hide/undo, empty and error states, skeletons, paste-to-check, ranking check, motion and reduced motion, layout shift, axe, phone layout, keyboard, no external calls) | 29 | Playwright |
+| System / E2E (production build in Chrome: flows, first-visit guide, why this score, filters kept after reload, save/hide/undo, empty and error states, skeletons, paste-to-check, ranking check, motion and reduced motion, layout shift, axe, phone layout, keyboard, page weight, no external calls) | 30 | Playwright |
 
 Line coverage 99.5%, branch coverage 94.0% on `lib/` and `app/api/` (CI fails below 90% / 80%).
 

@@ -110,6 +110,39 @@ test('language toggle switches to Japanese and is remembered', async () => {
   await page.context().close()
 })
 
+test('page weight: Tracker and Profile start without motion code, and Japanese strings load only when chosen', async () => {
+  const page = await newPage({ viewport: { width: 412, height: 823 } })
+  const scripts = []
+  page.on('response', async (res) => {
+    if (res.request().resourceType() === 'script') scripts.push(await res.text().catch(() => ''))
+  })
+  const loaded = (needle) => scripts.some((s) => s.includes(needle))
+  const MOTION_CODE = 'transformPerspective' // a motion-dom string that survives minification
+  const JA_STRING = '応募管理' // "Tracker" in the Japanese dictionary
+  // The JavaScript a page needs to start (the scripts in its HTML; links prefetch other pages later).
+  const startupJs = async (path) => {
+    const html = await (await fetch(BASE + path)).text()
+    const tags = (html.match(/<script\b[^>]*>/g) ?? []).filter((tag) => !/nomodule/i.test(tag))
+    const srcs = tags.map((tag) => tag.match(/src="([^"]+\.js)"/)?.[1]).filter(Boolean)
+    return Promise.all(srcs.map(async (src) => (await fetch(BASE + src)).text()))
+  }
+  assert.ok((await startupJs('/')).some((s) => s.includes(MOTION_CODE)), 'the Jobs page does use motion')
+  for (const path of ['/tracker', '/profile']) {
+    const js = await startupJs(path)
+    assert.ok(js.length > 0)
+    assert.equal(js.some((s) => s.includes(MOTION_CODE)), false, `${path} starts without motion code`)
+    scripts.length = 0
+    await page.goto(BASE + path)
+    await page.waitForLoadState('networkidle')
+    assert.equal(await page.getAttribute('html', 'data-motion'), null)
+    assert.equal(loaded(JA_STRING), false, `${path} loads no Japanese strings in English`)
+  }
+  await page.click('[data-lang=ja]')
+  await page.waitForFunction(() => document.querySelector('h1')?.textContent === 'プロフィール')
+  assert.equal(loaded(JA_STRING), true, 'Japanese strings arrive when chosen')
+  await page.context().close()
+})
+
 test('saving a job puts it in the tracker', async () => {
   const page = await newPage()
   await page.goto(BASE)
@@ -708,7 +741,8 @@ test('new strings are translated: guide, filters, verdicts and empty states in J
   const page = await context.newPage()
   await page.goto(BASE)
   await page.waitForSelector('[data-testid=onboarding][open]')
-  assert.match(await page.textContent('[data-testid=onboarding]'), /マッチ度スコアの見方/)
+  // The Japanese strings are a separate chunk, applied once it has loaded.
+  await page.waitForFunction(() => /マッチ度スコアの見方/.test(document.querySelector('[data-testid=onboarding]')?.textContent ?? ''))
   await page.click('[data-testid=onboarding-skip]')
   assert.match(await page.textContent('[data-testid=filters]'), /並び順/)
   assert.match(await page.textContent('[data-testid=verdict]'), /応募する価値あり：100点中92点/)

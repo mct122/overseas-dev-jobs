@@ -34,6 +34,7 @@ try {
   for (const lang of ['en', 'ja']) {
     const page = await desktop(lang)
     await page.goto(BASE)
+    await page.waitForFunction((l) => document.documentElement.lang === l, lang) // Japanese strings load on demand
     await page.click('[data-job-id]')
     await page.waitForSelector('[data-testid=summary]')
     await page.screenshot({ path: `docs/screenshot-jobs-${lang}.png` })
