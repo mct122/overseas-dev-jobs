@@ -73,20 +73,22 @@ How to read the numbers: **precision@5** is the share of the top 5 by score that
 
 ### Agreement with my own labels on 20 real postings
 
-20 real postings from the public Greenhouse and Ashby boards of 8 Vancouver companies (Klue, Thinkific, AbCellera, Procurify, Wealthsimple, Unbounce, Trulioo, Later), Vancouver or remote in Canada, fetched on 2026-12-14. They were picked from the developer postings live mode returned that day, spread across the score range (43 to 84 at the time), and listed in mixed order; the score was visible while labelling. Each label (apply / skip) was pre-filled from my profile and target roles and then confirmed by me: 5 apply, 15 skip. They are in [`docs/eval/real-labels-2026-12-14.json`](docs/eval/real-labels-2026-12-14.json), reduced to the fields the scorer reads, with a link to each posting. Measured with `npm run labels:agreement` ([how](docs/ranking-eval.md#owner-label-agreement-real-postings)).
+20 real postings from the public Greenhouse and Ashby boards of 8 Vancouver companies (Klue, Thinkific, AbCellera, Procurify, Wealthsimple, Unbounce, Trulioo, Later), Vancouver or remote in Canada, fetched on 2026-12-14. They were picked from the developer postings live mode returned that day, spread across the score range (43 to 84 at the time), and listed in mixed order; the score was visible while labelling. Each label (apply / skip) was pre-filled from my profile and target roles and then confirmed by me: 6 apply, 14 skip. They are in [`docs/eval/real-labels-2026-12-14.json`](docs/eval/real-labels-2026-12-14.json), reduced to the fields the scorer reads, with a link to each posting. Measured with `npm run labels:agreement` ([how](docs/ranking-eval.md#owner-label-agreement-real-postings)).
 
 | Scorer | AUC | Pairs in the right order | Precision@5 | Precision@6 | Accuracy at 65 |
 |---|---:|---:|---:|---:|---:|
-| Shown when I labelled (5543ec1) | 0.34 | 0.33 (25/75, 1 tied) | 0.20 | 0.17 | 0.45 (9/20) |
-| Round 4 + few-skills blocker, **before any tuning on these 20** | 0.47 | 0.41 (31/75, 9 tied) | 0.40 | 0.33 | 0.75 (15/20) |
-| After tuning on the same 20 | 0.88 | 0.88 (66/75) | 0.60 | 0.50 | 0.85 (17/20) |
-| Trivial baseline: answer "skip" for every posting | 0.50 | all tied | — | — | 0.75 (15/20) |
+| Shown when I labelled (5543ec1) | 0.35 | 0.35 (29/84, 1 tied) | 0.20 | 0.17 | 0.40 (8/20) |
+| Round 4 + few-skills blocker, **before any tuning on these 20** | 0.48 | 0.43 (36/84, 9 tied) | 0.40 | 0.33 | 0.70 (14/20) |
+| After tuning on the same 20 | 0.93 | 0.93 (78/84) | 0.80 | 0.67 | 0.80 (16/20) |
+| Trivial baseline: answer "skip" for every posting | 0.50 | all tied | — | — | 0.70 (14/20) |
 
-Read AUC and pair order first. With 15 of the 20 labelled skip, answering "skip" every time is already 75% accurate, so accuracy is a weak measure here: 0.45 at labelling time was below that baseline, 0.75 before tuning only equalled it, and only the tuned 0.85 is above it. By AUC, the scorer before tuning (0.47) was no better than random order (0.50), and the scorer at labelling time (0.34) was worse.
+Read AUC and pair order first. With 14 of the 20 labelled skip, answering "skip" every time is already 70% accurate, so accuracy is a weak measure here: 0.40 at labelling time was below that baseline, 0.70 before tuning only equalled it, and only the tuned 0.80 is above it. By AUC, the scorer before tuning (0.48) was no better than random order (0.50), and the scorer at labelling time (0.35) was worse.
+
+**Correction (2026-12-15):** one label was copied wrongly into the data file: #20, Senior AI Automation Engineer, was confirmed as apply but stored as skip. It is fixed and every number in this section was recomputed. The tuning was done while that label was still wrong; the tuned scorer was not changed afterwards.
 
 What went wrong before tuning: non-development roles scored high (Data Analyst 84, Payroll & Accounting Specialist 66), and three senior or manager roles I would apply to (Senior Full Stack, Senior Software Developer for agentic work, Engineering Manager for AI) were blocked to 0–8 by the "above my level" and "too many years" blockers. My own labels disagree with those two blockers.
 
-The tuning added the "not a development role" blocker and an *open to senior roles* setting (on by default). **The after row was tuned on the same 20 postings, so it is not an independent result.** It still gets 9 pairs wrong: a Senior AI Automation Engineer (64), a Senior Systems Engineer (62) and a Senior Engineering Manager for platform work (51), all skips, score above some of my applies, and the three senior/manager applies stay under 65 because they list tools I do not have. Every miss and pair is in [`docs/eval/`](docs/eval/).
+The tuning added the "not a development role" blocker and an *open to senior roles* setting (on by default). **The after row was tuned on the same 20 postings, so it is not an independent result.** It still gets 6 pairs wrong: a Senior Systems Engineer (62), a Senior Engineering Manager for platform work (51) and a Data Analyst (44), all skips, score above some of my applies. Four applies stay under 65: the three senior/manager roles (43–59), because they list tools I do not have, and the Senior AI Automation Engineer (64), one point short. Every miss and pair is in [`docs/eval/`](docs/eval/).
 
 Neither label set is blind: the 22 fictional labels were written by me after the scoring rules existed, and the 20 real labels started as a pre-filled list that I reviewed and confirmed, with the score on screen.
 

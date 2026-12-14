@@ -96,7 +96,8 @@ person's real decisions needs real postings labelled by that person. The
 first such set is [`eval/real-labels-2026-12-14.json`](eval/real-labels-2026-12-14.json):
 20 real postings from public Vancouver company boards, fetched 2026-12-14,
 labelled by the owner (labels pre-filled from the profile and target roles,
-then confirmed by the owner; 5 apply, 15 skip). The description field keeps
+then confirmed by the owner; 6 apply, 14 skip;
+one label, #20, was first stored wrongly as skip and fixed on 2026-12-15). The description field keeps
 only what the scorer reads (recognised skills, minimum years, remote/hybrid and
 work-authorization sentences); scores from it equal the scores from the full
 text, for both the scorer of that time and the current one. Results are in the
