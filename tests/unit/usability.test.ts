@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { fixedBlockers, improvements, reasons, STRETCH_FLOOR, verdict } from '@/lib/explain'
-import { DICT } from '@/lib/i18n-core'
+import { DICT } from '@/lib/i18n-dict'
 import { DEFAULT_LIST, hasFilters, resolveListState, sortRanked, toQuery, visibleJobs, type Ranked } from '@/lib/list-state'
 import { hideJob, isSaved, parseHidden, toggleSaved, unhideJob } from '@/lib/marks'
 import { APPLY_THRESHOLD, scoreJob } from '@/lib/match'

@@ -2,36 +2,46 @@
 import { LazyMotion, useReducedMotion } from 'motion/react'
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 
-// The animation and layout features are a separate chunk, loaded on the first
-// pointer, touch or key input (or after the page has been idle a few seconds),
-// so they never compete with the first render. Until they are in, every
-// component renders its final state with no transition. Components use `m.*`.
+// Used only by the pages that animate (Jobs, Check a posting), not by the root
+// layout, so Tracker and Profile never load the motion code.
+//
+// The animation and layout features are a separate chunk, requested on the
+// first pointer, touch or key input, so they never compete with the first
+// render or with hydration. Until they are in, every component renders its
+// final state with no transition. Components use `m.*`.
 let features: Promise<typeof import('./motion-features').default> | null = null
-const loadFeatures = () => (features ??= import('./motion-features').then((mod) => mod.default))
+let markIntent: () => void = () => {}
+const intent = new Promise<void>((resolve) => {
+  markIntent = resolve
+})
+
+// LazyMotion calls this on mount; the chunk itself is only requested after the first input.
+const loadFeatures = () => (features ??= intent.then(() => import('./motion-features').then((mod) => mod.default)))
 
 const ReadyContext = createContext(false)
 
 export function MotionProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false)
   useEffect(() => {
-    let done = false
-    const start = () => {
-      if (done) return
-      done = true
-      cleanup()
-      void loadFeatures().then(() => {
-        document.documentElement.dataset.motion = 'ready'
-        setReady(true)
-      })
-    }
+    let alive = true
     const events = ['pointerdown', 'touchstart', 'keydown'] as const
-    for (const e of events) window.addEventListener(e, start, { passive: true, capture: true })
-    const timer = setTimeout(() => (typeof requestIdleCallback === 'function' ? requestIdleCallback(start) : start()), 4000)
+    const start = () => {
+      cleanup()
+      markIntent()
+    }
     function cleanup() {
       for (const e of events) window.removeEventListener(e, start, { capture: true })
-      clearTimeout(timer)
     }
-    return cleanup
+    for (const e of events) window.addEventListener(e, start, { passive: true, capture: true })
+    void loadFeatures().then(() => {
+      if (!alive) return
+      document.documentElement.dataset.motion = 'ready'
+      setReady(true)
+    })
+    return () => {
+      alive = false
+      cleanup()
+    }
   }, [])
   return (
     <ReadyContext.Provider value={ready}>

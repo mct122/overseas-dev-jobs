@@ -122,6 +122,7 @@ Show that the app does what it claims, at three levels, before anyone relies on 
 | S-27 | 375 px phone: guide, open a job, back, shared link to a job | Guide inside the screen; detail replaces the list with focus on its title and no axe violation; Back returns focus to the card; no sideways scroll; a #job link opens its detail |
 | S-28 | Keyboard and screen reader | Skip link first and moves focus to main; card actions named "Save …" / "Hide …"; score read as "Match score 92 out of 100"; focus moves to the next card after hiding |
 | S-29 | Japanese | Guide, filters and verdicts in Japanese; no English words left outside job content |
+| S-30 | Page weight | On a phone, Tracker and Profile load no animation code and no Japanese strings; choosing 日本語 loads the Japanese strings and switches the page |
 | S-15 | Read the score breakdown, label a yes and a no job, open Profile, set a high minimum salary | Parts add up to the score; ranking check shows 100% for 1 yes, 1 no; pay part drops to 0 |
 
 ## 5. Environment

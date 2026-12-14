@@ -1,5 +1,10 @@
 import { CheckView } from '@/components/check-view'
+import { MotionProvider } from '@/components/motion-provider'
 
 export default function Page() {
-  return <CheckView />
+  return (
+    <MotionProvider>
+      <CheckView />
+    </MotionProvider>
+  )
 }

@@ -1,12 +1,11 @@
 'use client'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useEffect, useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { AdzunaBadge } from './adzuna-badge'
 import { LanguageToggle } from './language-toggle'
 import { useLang } from '@/lib/i18n'
 import type { DictKey } from '@/lib/i18n-core'
-import { SALARY_SOURCE } from '@/lib/salary'
 
 const NAV: { href: string; key: DictKey }[] = [
   { href: '/', key: 'nav.jobs' },
@@ -17,18 +16,17 @@ const NAV: { href: string; key: DictKey }[] = [
 
 export type Modes = { jobs: 'live' | 'demo'; analysis: 'claude' | 'demo' }
 
-/** `initialModes` comes from the server render, so the banner is there from the first paint (no layout shift). */
-export function Shell({ children, initialModes = null }: { children: ReactNode; initialModes?: Modes | null }) {
+type SalarySource = { url: string; period: string }
+
+/**
+ * `initialModes` and `salarySource` come from the server render: the banner is
+ * there from the first paint (no layout shift, no request after load), and the
+ * salary data file stays out of the browser bundle.
+ */
+export function Shell({ children, initialModes = null, salarySource }: { children: ReactNode; initialModes?: Modes | null; salarySource: SalarySource }) {
   const { t } = useLang()
   const pathname = usePathname()
-  const [modes, setModes] = useState<Modes | null>(initialModes)
-
-  useEffect(() => {
-    fetch('/api/config')
-      .then((r) => r.json())
-      .then(setModes)
-      .catch(() => {})
-  }, [])
+  const modes = initialModes
 
   return (
     <div className="flex min-h-screen flex-col md:flex-row">
@@ -71,8 +69,8 @@ export function Shell({ children, initialModes = null }: { children: ReactNode; 
           </div>
           <p>{t('footer.boards')}</p>
           <p>
-            <a href={SALARY_SOURCE.url} target="_blank" rel="noopener noreferrer" className="underline decoration-line-strong hover:text-fg">
-              {t('footer.jobbank', { period: SALARY_SOURCE.period })}
+            <a href={salarySource.url} target="_blank" rel="noopener noreferrer" className="underline decoration-line-strong hover:text-fg">
+              {t('footer.jobbank', { period: salarySource.period })}
             </a>
           </p>
         </div>

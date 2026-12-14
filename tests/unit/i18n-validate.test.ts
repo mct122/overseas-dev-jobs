@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { DICT, formatCad, formatDate, isLang, translate } from '@/lib/i18n-core'
+import { formatCad, formatDate, isLang } from '@/lib/i18n-core'
+import { DICT, translate } from '@/lib/i18n-dict'
 import { parseAnalyzeBody, parseJob } from '@/lib/validate'
 import { DEMO_JOBS } from '@/lib/sources/demo'
 
