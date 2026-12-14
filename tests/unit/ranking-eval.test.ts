@@ -3,8 +3,9 @@ import fixture from '../fixtures/ranking-eval.json'
 import { APPLY_THRESHOLD, scoreJob } from '@/lib/match'
 import { DEFAULT_PROFILE } from '@/lib/profile'
 import { accuracyAt, ndcgAt, precisionAt, rank } from '@/lib/ranking-eval'
+
 import { expandSkills } from '@/lib/skills'
-import type { Job } from '@/lib/types'
+import type { Job, Profile } from '@/lib/types'
 
 type Posting = (typeof fixture.postings)[number]
 
@@ -33,10 +34,15 @@ function labelFromRules(p: Posting): 'apply' | 'skip' {
   return covered >= 0.5 && p.facts.locationOk && p.facts.levelOk && yearsOk && payOk && p.facts.authOk ? 'apply' : 'skip'
 }
 
+// The written rules (R3, R4) treat senior titles and 2+ extra years as skip, which is
+// the profile with "open to senior roles" off. The owner's real labels later showed
+// the opposite preference (docs/eval), so the default profile now has it on.
+const RULES_PROFILE: Profile = { ...DEFAULT_PROFILE, openToSenior: false }
+
 const scored = fixture.postings.map((p) => ({
   id: p.id,
   title: p.title,
-  score: scoreJob(toJob(p), DEFAULT_PROFILE).score,
+  score: scoreJob(toJob(p), RULES_PROFILE).score,
   relevant: p.label === 'apply',
 }))
 const ranked = rank(scored)

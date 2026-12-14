@@ -189,10 +189,30 @@ describe('blockers', () => {
     ['citizenship', { description: 'TypeScript, React and AWS. Must be a Canadian citizen. 2+ years of experience.' }],
     ['citizenship', { description: 'TypeScript, React and AWS. Secret security clearance required.' }],
     ['fewSkills', { description: 'C#, .NET, Azure and React. 2+ years of experience.' }],
+    ['otherRole', { title: 'Data Analyst' }],
+    ['otherRole', { title: 'Senior Product Manager' }],
+    ['otherRole', { title: 'Payroll & Accounting Specialist (AI First)' }],
+    ['otherRole', { title: 'QA for QC Specialist' }],
+    ['otherRole', { title: 'Senior Security Developer, Cloud Security' }],
   ] as const)('%s drops an otherwise strong match below the apply line', (blocker, over) => {
-    const m = scoreJob({ ...base, ...over }, { ...profile, minSalary: 80_000 })
+    const m = scoreJob({ ...base, ...over }, { ...profile, minSalary: 80_000, openToSenior: false })
     expect(m.blockers).toContain(blocker)
     expect(m.score).toBeLessThan(APPLY_THRESHOLD)
+  })
+
+  it('open to senior: senior titles and extra years are a stretch, staff and above still block', () => {
+    const open = { ...profile, openToSenior: true }
+    const senior = scoreJob({ ...base, title: 'Senior Full Stack Engineer', description: 'TypeScript, React and AWS. 7+ years of experience.' }, open)
+    expect(senior.blockers).toEqual([])
+    expect(senior.breakdown.level).toBe(0) // still loses the level points
+    expect(scoreJob({ ...base, title: 'Staff Engineer' }, open).blockers).toContain('aboveLevel')
+    expect(scoreJob({ ...base, title: 'Director of Engineering' }, open).blockers).toContain('aboveLevel')
+  })
+
+  it('software roles are not caught by the other-role list', () => {
+    for (const title of ['Full-Stack Developer', 'Technical Project Manager, AI Products', 'AI Solutions Engineer (Pre-sales)', 'Data Engineer', 'Solutions Consultant', 'Engineering Manager, AI Engineering']) {
+      expect(scoreJob({ ...base, title }, profile).blockers, title).not.toContain('otherRole')
+    }
   })
 
   it('one year short is a stretch, not a blocker', () => {

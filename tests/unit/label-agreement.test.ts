@@ -43,7 +43,7 @@ describe('label agreement (fictional example)', () => {
 
   it('uses interest pairs only when both have different values', () => {
     expect(r.interestPairs.total).toBe(21 - 2) // ex-4/ex-5 share 3, ex-3/ex-7 share 2
-    const noInterest = labelAgreement({ postings: sample.postings.map(({ interest: _i, ...p }) => p) } as LabelSample)
+    const noInterest = labelAgreement({ postings: sample.postings.map((p) => ({ ...p, interest: undefined })) } as LabelSample)
     expect(noInterest.interestPairs).toEqual({ total: 0, correct: 0, agreement: null })
   })
 

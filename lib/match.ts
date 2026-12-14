@@ -42,6 +42,12 @@ const SENIOR_TITLE = /\b(senior|sr\.?|staff|principal|lead|head of|director)\b/i
 const JAPANESE = /\bjapanese\b|日本語/i
 const JUNIOR_TITLE = /\b(junior|jr\.?|intern(ship)?|co-?op|student|new grad(uate)?|entry[- ]level|graduate)\b/i
 const STUDENT_TITLE = /\b(intern(ship)?|co-?op|student)\b/i
+// Above senior: still a blocker when the profile is open to senior roles.
+const STAFF_TITLE = /\b(staff|principal|head of|director|vp|vice president)\b/i
+// Titles that are not software-building roles (analysis, finance, QA/QC, product,
+// security and compliance, people, sales and marketing, design).
+const OTHER_ROLE_TITLE =
+  /\b(analysts?|analytics|data scientist|scientist|accounting|accountant|payroll|bookkeep\w*|controller|finance specialist|qa|qc|quality|tester|product manager|product owner|security|compliance|recruit\w*|talent|hr|people partner|sales (rep|representative|executive|manager)|account executive|marketing|designer|copywriter|support specialist)\b/i
 
 /** Years of experience a posting asks for ("3+ years", "5-7 years"), or null. */
 export function requiredYears(text: string): number | null {
@@ -150,12 +156,13 @@ export function scoreJob(job: Job, profile: Profile): MatchResult {
   if (jobSkills.length === 0) flags.push('noSkills')
 
   const blockers: MatchBlocker[] = []
-  if (RANK[level] > RANK[myLevel]) blockers.push('aboveLevel')
-  if (required !== null && required >= profile.yearsExperience + 2) blockers.push('yearsGap')
+  if (RANK[level] > RANK[myLevel] && (!profile.openToSenior || STAFF_TITLE.test(job.title))) blockers.push('aboveLevel')
+  if (required !== null && required >= profile.yearsExperience + 2 && !profile.openToSenior) blockers.push('yearsGap')
   if (STUDENT_TITLE.test(job.title) && profile.yearsExperience >= 2) blockers.push('studentRole')
   if (loc === 'other' || (loc === 'remote' && !profile.openToRemote)) blockers.push('location')
   if (payBelowFloor(job, profile.minSalary)) blockers.push('pay')
   if (CITIZEN_ONLY.test(text) && !profile.citizenOrPR) blockers.push('citizenship')
+  if (OTHER_ROLE_TITLE.test(job.title)) blockers.push('otherRole')
   if (jobSkills.length >= FEW_SKILLS_MIN_ASKED && matched.length / jobSkills.length <= FEW_SKILLS_MAX_SHARE) blockers.push('fewSkills')
 
   const japanesePts = flags.includes('japanese') ? WEIGHTS.japanese : 0

@@ -17,6 +17,11 @@ The default profile in [`lib/profile.ts`](../lib/profile.ts):
   Implied skills count as held: Next.js → React, TypeScript → JavaScript, AWS Bedrock → AWS and LLMs, Claude → LLMs, Spring → Java.
 - Lowest salary worth applying for: 80,000 CAD.
 - Not a Canadian citizen or permanent resident.
+- *Open to senior roles* **off**. The rules R3 and R4 treat senior titles and 2+
+  extra years as skip, so the test scores this set with that setting off. The
+  owner's real labels (below) later showed the opposite preference, and the
+  app's default is now on; with it on, this set gives precision@5 1.00, NDCG@10
+  0.97 and accuracy 0.91 (eval-09 and eval-11, senior roles labelled skip, score 80).
 
 ## Label rules
 
@@ -81,18 +86,32 @@ The CI floors are precision@5 ≥ 0.8, NDCG@10 ≥ 0.9 and accuracy ≥ 0.9.
 - The rules and the scorer were written by the same project, and the blockers
   encode rules R2–R6 directly, so high numbers on this set are expected.
   Skill coverage (R1) is the only part the scorer has to estimate from text.
-- Real-world agreement is measured separately, from the owner's own
-  "Would I apply?" labels on the Profile page (see the README case study).
+- Real-world agreement is measured separately, on postings the owner labelled
+  (next section) and from the "Would I apply?" labels on the Profile page.
 
 ## Owner label agreement (real postings)
 
 The fixed set above checks the scorer against its own rules. Agreement with a
 person's real decisions needs real postings labelled by that person. The
-script below is ready for that; **no real labels are in the repo yet, so no
-results are reported.**
+first such set is [`eval/real-labels-2026-12-14.json`](eval/real-labels-2026-12-14.json):
+20 real postings from public Vancouver company boards, fetched 2026-12-14,
+labelled by the owner (labels pre-filled from the profile and target roles,
+then confirmed by the owner; 5 apply, 15 skip). The description field keeps
+only what the scorer reads (recognised skills, minimum years, remote/hybrid and
+work-authorization sentences); scores from it equal the scores from the full
+text, for both the scorer of that time and the current one. Results are in the
+README and in full in [`eval/`](eval/):
+
+| Report | Scorer |
+|---|---|
+| [`agreement-labeling-time.md`](eval/agreement-labeling-time.md) | Scores shown when labelling (5543ec1) |
+| [`agreement-round5-before-tuning.md`](eval/agreement-round5-before-tuning.md) | Round 4 scorer plus the few-skills blocker, before any change based on these labels (the few-skills blocker does not fire on any of the 20) |
+| [`agreement-round5-after-tuning.md`](eval/agreement-round5-after-tuning.md) | After adding the "not a development role" blocker and "open to senior roles"; **tuned on these same 20**, so not an independent result |
 
 ```sh
-npm run labels:agreement -- sample20.json --out docs/label-agreement.md
+npm run labels:agreement -- docs/eval/real-labels-2026-12-14.json --at 5,6 --out report.md
+# the scores shown at labelling time instead of the current scorer:
+npm run labels:agreement -- docs/eval/real-labels-2026-12-14.json --scorer labeling
 ```
 
 Code: [`lib/label-agreement.ts`](../lib/label-agreement.ts), CLI
@@ -107,7 +126,7 @@ only).
 ```jsonc
 {
   // Optional: only the fields that differ from the default profile above
-  // (yearsExperience, skills, languages, openToRemote, minSalary, citizenOrPR).
+  // (yearsExperience, skills, languages, openToRemote, minSalary, citizenOrPR, openToSenior).
   "profile": { "openToRemote": true },
   "postings": [              // at least 2
     {
@@ -119,7 +138,8 @@ only).
       "salaryMin": 95000, "salaryMax": 115000,  // CAD per year, or null
       "label": "apply",        // required: "apply" or "skip"
       "interest": 4,           // optional: 1 (not interested) to 5 (very)
-      "note": "…"              // optional, not scored
+      "note": "…",             // optional, not scored
+      "labelingScore": 66      // optional: the score shown when labelling (--scorer labeling)
     }
   ]
 }
@@ -136,6 +156,7 @@ Each posting is scored with the current scorer and profile. The report lists:
   skip posting (ties count half). 0.5 is chance, 1.0 is perfect.
 - **Pairwise agreement**: share of apply/skip pairs where the apply posting
   scores strictly higher. Same as AUC when no pair is tied; ties are shown.
+- **Precision@k** (`--at 5,6`): share of the top k by score that are apply.
 - **Accuracy at 65**: share of postings where "score ≥ 65" matches the label.
 - **Interest pairs** (only when `interest` is given): share of pairs with
   different interest where the more interesting posting scores higher.

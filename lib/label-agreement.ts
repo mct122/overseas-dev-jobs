@@ -36,6 +36,7 @@ export const labelSampleSchema = z.object({
       openToRemote: z.boolean(),
       minSalary: z.number().positive().nullable(),
       citizenOrPR: z.boolean(),
+      openToSenior: z.boolean(),
     })
     .partial()
     .optional(),
