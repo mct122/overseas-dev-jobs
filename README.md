@@ -90,6 +90,10 @@ What went wrong before tuning: non-development roles scored high (Data Analyst 8
 
 The tuning added the "not a development role" blocker and an *open to senior roles* setting (on by default). **The after row was tuned on the same 20 postings, so it is not an independent result.** It still gets 6 pairs wrong: a Senior Systems Engineer (62), a Senior Engineering Manager for platform work (51) and a Data Analyst (44), all skips, score above some of my applies. Four applies stay under 65: the three senior/manager roles (43–59), because they list tools I do not have, and the Senior AI Automation Engineer (64), one point short. Every miss and pair is in [`docs/eval/`](docs/eval/).
 
+### Holdout, rule labels, untuned
+
+20 new real postings from 2026-12-15, labelled by a separate labeller from the written rules only (no scores seen), labels committed before scoring, scorer unchanged. **These are rule labels, not my judgement.** All 20 came out skip (mostly senior/staff roles), so only wrong "apply" calls can be counted: with *open to senior roles* off, as the rules assume, 2 of 20 scored 65 or more (accuracy 0.90); with the shipped default (on), 4 of 20 (0.80). Details and each miss: [`docs/eval/holdout-2026-12-15-results.md`](docs/eval/holdout-2026-12-15-results.md).
+
 Neither label set is blind: the 22 fictional labels were written by me after the scoring rules existed, and the 20 real labels started as a pre-filled list that I reviewed and confirmed, with the score on screen.
 
 Write-up of this evaluation: [My job-matching score looked perfect on my test set. On 20 real postings it was worse than a coin flip.](https://dev.to/matt_cheegyuu/my-job-matching-score-looked-perfect-on-my-test-set-on-20-real-postings-it-was-worse-than-a-coin-34bb) (DEV)

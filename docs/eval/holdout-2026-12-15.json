@@ -1,0 +1,1322 @@
+{
+ "_about": "Holdout set for rule-based labelling, NOT for tuning the scorer. 20 real public postings fetched 2026-12-14T21:27:11.465Z (2026-12-15 JST) through the app's own code path (lib/sources/boards fetchBoards = normalizeBoard + keepForSearch, developer search, no Adzuna) from the public Greenhouse/Ashby posting APIs of the 11 boards in data/companies.json plus extra Canadian-hiring tech company boards (listed in sources). Every id in docs/eval/real-labels-2026-12-14.json and every id found in the owner's local labelling cache was excluded (all 38 postings from the 11 app boards were excluded that way, so all 20 come from the extra boards). Kept only Vancouver-area or remote-in-Canada locations, de-duplicated by title+company as the app does. Selection: seeded random draw (mulberry32, seed 2026121515) with role-type quotas {\"developer\":7,\"manager\":3,\"data\":3,\"security/IT\":3,\"customer-facing\":2,\"non-dev\":2} classified from the title only, at most 4 per company, shortfalls filled from developer roles, then shuffled; 77 candidates. No match score was computed or looked at at any point while fetching or selecting. Labels (apply/skip) will be added later by applying the rules R1-R6 in docs/ranking-eval.md only. description is NOT the posting text: like real-labels-2026-12-14.json it keeps only what the scorer reads (recognised skills, minimum years, and the sentences about remote/hybrid work, work authorization or Japanese); the recognised skills, minimum years and those text flags are the same as from the full text. summary is an extract of the full posting (minYearsStated is the app's own requiredYears() reading; yearsSentences lists every sentence that states a number of years, so R4 can be applied even where the app's pattern misses one) for the rule-based labeller (title level words, years, skills incl. ones the app's dictionary does not know, requirement bullets, location / work-authorization / salary sentences). salaryMin/salaryMax are what the app reads (the boards API gives none); any posted pay is in summary.salarySentences and may be USD. The full posting is at url.",
+ "fetchedAt": "2026-12-15",
+ "sources": {
+  "appBoards": [
+   "Hootsuite",
+   "Unbounce",
+   "Later",
+   "AbCellera",
+   "Procurify",
+   "Trulioo",
+   "Thinkific",
+   "Klue",
+   "Visier",
+   "Sanctuary AI",
+   "Wealthsimple"
+  ],
+  "extraBoardsWithPostingsInSet": [
+   "Dropbox",
+   "Mozilla",
+   "Hopper",
+   "Ramp",
+   "Twilio",
+   "Grafana Labs",
+   "Neo Financial"
+  ],
+  "extraBoardsTried": [
+   "Clio (greenhouse:clio)",
+   "Dapper Labs (greenhouse:dapperlabs)",
+   "Article (greenhouse:article)",
+   "Faire (greenhouse:faire)",
+   "Coinbase (greenhouse:coinbase)",
+   "Dropbox (greenhouse:dropbox)",
+   "Mozilla (greenhouse:mozilla)",
+   "Grafana Labs (greenhouse:grafanalabs)",
+   "Elastic (greenhouse:elastic)",
+   "Twilio (greenhouse:twilio)",
+   "Datadog (greenhouse:datadog)",
+   "Vercel (greenhouse:vercel)",
+   "Benevity (greenhouse:benevity)",
+   "Wave (greenhouse:wavehq)",
+   "D-Wave (greenhouse:dwavesystems)",
+   "Copperleaf (greenhouse:copperleaf)",
+   "Bench (greenhouse:bench)",
+   "PostHog (ashby:posthog)",
+   "Supabase (ashby:supabase)",
+   "Linear (ashby:linear)",
+   "Notion (ashby:notion)",
+   "Ramp (ashby:ramp)",
+   "Hopper (ashby:hopper)",
+   "Fullscript (ashby:fullscript)",
+   "Spare (ashby:spare)",
+   "Certn (ashby:certn)",
+   "Zapier (ashby:zapier)",
+   "Sourcegraph (ashby:sourcegraph)",
+   "Semios (ashby:semios)",
+   "ApplyBoard (ashby:applyboard)",
+   "Ritual (greenhouse:ritual)",
+   "Diligent (greenhouse:diligent)",
+   "Clearco (ashby:clearco)",
+   "KOHO (ashby:koho)",
+   "Neo Financial (ashby:neofinancial)"
+  ],
+  "failedOrNotFound": [
+   "Clio",
+   "Dapper Labs",
+   "Article",
+   "Benevity",
+   "Wave",
+   "D-Wave",
+   "Copperleaf",
+   "Bench",
+   "Fullscript",
+   "Certn",
+   "Sourcegraph",
+   "Semios",
+   "ApplyBoard"
+  ]
+ },
+ "selection": {
+  "seed": 2026121515,
+  "quota": {
+   "developer": 7,
+   "manager": 3,
+   "data": 3,
+   "security/IT": 3,
+   "customer-facing": 2,
+   "non-dev": 2
+  },
+  "perCompanyMax": 4,
+  "freshAfterExclusion": 102,
+  "candidates": 77,
+  "candidatesByRole": {
+   "non-dev": 8,
+   "customer-facing": 20,
+   "developer": 39,
+   "manager": 2,
+   "security/IT": 4,
+   "data": 4
+  }
+ },
+ "postings": [
+  {
+   "n": 1,
+   "id": "greenhouse-dropbox-8386725",
+   "title": "Financial Reporting & Technical Accounting Sr Analyst",
+   "company": "Dropbox",
+   "location": "Remote - Canada: Select locations",
+   "remote": true,
+   "url": "https://jobs.dropbox.com/listing/8386725?gh_jid=8386725",
+   "salaryMin": null,
+   "salaryMax": null,
+   "description": "Skills named: Project management, Client-facing.\n4+ years of experience.",
+   "roleType": "data",
+   "summary": {
+    "title": "Financial Reporting & Technical Accounting Sr Analyst",
+    "levelWordsInTitle": [
+     "sr"
+    ],
+    "minYearsStated": 4,
+    "yearsSentences": [
+     "• 4-6 years of relevant experience in financial reporting, technical accounting, audit, or corporate accounting."
+    ],
+    "skillsNamed": [
+     "Project management",
+     "Client-facing"
+    ],
+    "otherTechNamed": [
+     "GAAP"
+    ],
+    "requirementLines": [
+     "[Requirements]",
+     "• 4-6 years of relevant experience in financial reporting, technical accounting, audit, or corporate accounting.",
+     "• Strong knowledge of U.S. GAAP and financial statement reporting.",
+     "• Experience supporting SEC reporting processes, including 10-Q and 10-K preparation and review.",
+     "• Experience working in reporting at a publicly traded company.",
+     "• Strong project management and organizational skills, with the ability to manage multiple deadlines and stakeholders.",
+     "• Strong written and verbal communication skills, with the ability to work effectively across cross-functional partners.",
+     "• High attention to detail, sound judgment, and a strong sense of ownership.",
+     "• Ability to work independently in a fast-paced, deadline-driven environment.",
+     "[Preferred Qualifications]",
+     "• Bachelor’s degree in Accounting or Finance.",
+     "• CPA preferred.",
+     "• Experience with technical accounting topics, including new accounting standard adoption, complex accounting issues, and disclosure analysis.",
+     "• Experience preparing or supporting technical accounting memoranda, reporting support, or external reporting disclosures.",
+     "• Experience supporting M&A, strategic transactions, or other special accounting projects.",
+     "[Durable Skills]",
+     "• Awareness: Understand yourself and others.",
+     "• Judgment: Evaluate information and make decisions in complex situations.",
+     "• Adaptability: Learn, adjust, and stay effective through change.",
+     "• Connection: Communicate, collaborate, and build trust."
+    ],
+    "locationSentences": [],
+    "workAuthorizationSentences": [],
+    "salarySentences": [
+     "$100,700—$136,300 CAD"
+    ],
+    "japaneseMentioned": false
+   }
+  },
+  {
+   "n": 2,
+   "id": "greenhouse-mozilla-8278949",
+   "title": "Staff Software Engineer, Tools & Systems",
+   "company": "Mozilla",
+   "location": "Remote Canada",
+   "remote": true,
+   "url": "https://job-boards.greenhouse.io/mozilla/jobs/8278949",
+   "salaryMin": null,
+   "salaryMax": null,
+   "description": "Skills named: TypeScript, JavaScript, Python, Docker, Terraform, CI/CD.\nNo years of experience stated.\n#LI-REMOTE",
+   "roleType": "developer",
+   "summary": {
+    "title": "Staff Software Engineer, Tools & Systems",
+    "levelWordsInTitle": [
+     "staff"
+    ],
+    "minYearsStated": null,
+    "yearsSentences": [],
+    "skillsNamed": [
+     "TypeScript",
+     "JavaScript",
+     "Python",
+     "Docker",
+     "Terraform",
+     "CI/CD"
+    ],
+    "otherTechNamed": [
+     "C++",
+     "Rust"
+    ],
+    "requirementLines": [
+     "[What you'll bring:]",
+     "• Strong programming skills in languages such as Python or JavaScript/TypeScript. Experience with C++ or Rust is useful.",
+     "• Experience building and deploying and operating production systems in cloud environments, including utilizing infrastructure as code such as Terraform.",
+     "• Experience across several areas such as CI/CD, containers and orchestration, networking, databases, observability, or developer tooling.",
+     "• Experience using data, telemetry, and metrics to investigate technical problems and make decisions.",
+     "• Familiarity with modern AI-assisted development tools and an understanding of their capabilities, limitations, and appropriate use.",
+     "• You are comfortable jumping into unfamiliar systems and getting them into a sustainable state.",
+     "• You enjoy moving across projects and technical domains, taking ownership of problems and looking for patterns that make the next one easier to solve.",
+     "• You work effectively across disciplines and can translate between software, infrastructure, and operational concerns.",
+     "• You combine hands-on engineering with systems thinking and longer-term technical judgment.",
+     "• You communicate openly, consistently, and respectfully, and enjoy teaching and helping others build skills in unfamiliar technical areas.",
+     "• Generous performance-based bonus plans to all eligible employees - we share in our success as one team",
+     "• Rich medical, dental, and vision coverage",
+     "• Generous retirement contributions with 100% immediate vesting (regardless of whether you contribute)",
+     "• Quarterly all-company wellness days where everyone takes a pause together",
+     "• Country specific holidays plus a day off for your birthday",
+     "• One-time home office stipend",
+     "• Annual professional development budget",
+     "• Quarterly well-being stipend",
+     "• Considerable paid parental leave",
+     "• Employee referral bonus program",
+     "• Other benefits (life/AD&D, disability, EAP, etc. - varies by country)"
+    ],
+    "locationSentences": [
+     "#LI-REMOTE",
+     "Canada Tier 1 Locations",
+     "Canada Tier 2 Locations"
+    ],
+    "workAuthorizationSentences": [
+     "We do not discriminate on the basis of race (including hairstyle and texture), religion (including religious grooming and dress practices), gender, gender identity, gender expression, color, national origin, pregnancy, ancestry, domestic partner status, disability, sexual orientation, age, genetic predisposition, medi…"
+    ],
+    "salarySentences": [
+     "$128,000—$171,000 CAD",
+     "$116,000—$155,000 CAD"
+    ],
+    "japaneseMentioned": false
+   }
+  },
+  {
+   "n": 3,
+   "id": "ashby-hopper-00393593-765a-44d7-8787-3226e40e1470",
+   "title": "Senior Data Scientist- Travel Tech",
+   "company": "Hopper",
+   "location": "Ontario - Remote; Toronto - Remote; Victoria (Canada) - Remote; Alberta - Remote",
+   "remote": true,
+   "url": "https://jobs.ashbyhq.com/hopper/00393593-765a-44d7-8787-3226e40e1470",
+   "salaryMin": null,
+   "salaryMax": null,
+   "description": "Skills named: Python, SQL, REST APIs, LLMs, Claude, OpenAI, Machine learning.\nNo years of experience stated.\n#LI-Remote",
+   "roleType": "data",
+   "summary": {
+    "title": "Senior Data Scientist- Travel Tech",
+    "levelWordsInTitle": [
+     "senior"
+    ],
+    "minYearsStated": null,
+    "yearsSentences": [],
+    "skillsNamed": [
+     "Python",
+     "SQL",
+     "REST APIs",
+     "LLMs",
+     "Claude",
+     "OpenAI",
+     "Machine learning"
+    ],
+    "otherTechNamed": [
+     "BigQuery",
+     "Tableau",
+     "Looker",
+     "Pandas"
+    ],
+    "requirementLines": [
+     "[An ideal candidate has]",
+     "- A degree in Math, Statistics, Computer Science, Engineering, Economics or another quantitative discipline, or equivalent practical experience",
+     "- Extremely strong analytical and problem solving skills, with a track record of answering hard questions with data across more than one domain or product line",
+     "- A proven ability to turn complex technical work into simple, credible narratives for non technical and executive audiences, including external partners",
+     "- Comfort being partner facing, presenting findings, fielding tough questions live and building trust with commercial counterparts",
+     "- Deep SQL skills and experience with modern data warehouses such as BigQuery, plus fluency in Python and Pandas or R for large scale data preparation and analysis",
+     "- Hands on, daily use of LLM based tools such as Claude, ChatGPT, Cursor or Copilot for writing code, SQL, analysis and documentation, and a point of view on where they help and where they fall short",
+     "- Experience building or deploying automated and agentic workflows, from scheduled pipelines to LLM driven report generation and prompt or skill libraries, that turn one off analyses into repeatable products",
+     "- Experience with data mining, machine learning and statistical modeling, and the judgment to know when to reach for them",
+     "- Experience with business reporting and experimentation tools such as Tableau, Looker or Amplitude",
+     "- A strong bias toward simplifying, templatizing and shipping over polishing",
+     "- Travel industry experience in lodging, air, vacation rentals or car rental, or in a marketplace, B2B platform or API distribution business, is a plus",
+     "- Experience with geographic data in search, filtering or recommendation, or working with external customers in a consulting, solutions or customer analytics capacity, is a plus"
+    ],
+    "locationSentences": [
+     "Our first HTS partnership with Capital One helped launch a dedicated travel portal for a major financial brand's cardholders, and we've since expanded across some of the biggest names in travel and banking, including Air Canada, Uber, Royal Bank of Canada (RBC), and Nubank, powering everything from a single fintech in…",
+     "#LI-Remote"
+    ],
+    "workAuthorizationSentences": [],
+    "salarySentences": [],
+    "japaneseMentioned": false
+   }
+  },
+  {
+   "n": 4,
+   "id": "ashby-hopper-0a28c6dd-a141-4f83-96f6-bb153087860b",
+   "title": "Senior Technical Account Manager - Travel Supply",
+   "company": "Hopper",
+   "location": "Ontario - Remote; Toronto - Remote; British Columbia - Remote; Alberta - Remote",
+   "remote": true,
+   "url": "https://jobs.ashbyhq.com/hopper/0a28c6dd-a141-4f83-96f6-bb153087860b",
+   "salaryMin": null,
+   "salaryMax": null,
+   "description": "Skills named: Python, SQL, REST APIs, Testing.\n3+ years of experience.\n- 3-5 years of experience in a hybrid technical and partner facing role, such as Technical Account Manager, Partner Engineer, Solutions Engineer, Integrations or Connectivity Engineer, or Technical Support Engineer\n#LI-REMOTE",
+   "roleType": "customer-facing",
+   "summary": {
+    "title": "Senior Technical Account Manager - Travel Supply",
+    "levelWordsInTitle": [
+     "senior",
+     "manager"
+    ],
+    "minYearsStated": 3,
+    "yearsSentences": [
+     "- 3-5 years of experience in a hybrid technical and partner facing role, such as Technical Account Manager, Partner Engineer, Solutions Engineer, Integrations or Connectivity Engineer, or Technical Support Engineer"
+    ],
+    "skillsNamed": [
+     "Python",
+     "SQL",
+     "REST APIs",
+     "Testing"
+    ],
+    "otherTechNamed": [
+     "BigQuery",
+     "Looker"
+    ],
+    "requirementLines": [
+     "[An ideal candidate has]",
+     "- 3-5 years of experience in a hybrid technical and partner facing role, such as Technical Account Manager, Partner Engineer, Solutions Engineer, Integrations or Connectivity Engineer, or Technical Support Engineer",
+     "- A diagnostic instinct, with the comfort to interpret logs, trace API calls and explore data to separate configuration and content issues from true defects",
+     "- Ownership of external technical relationships, driving fixes through partners and internal Product and Engineering teams to a verified outcome",
+     "- Strong judgment on severity and impact, and the ability to run several partners and parallel workstreams at once without losing threads",
+     "- Excellent communication skills, building trust with external providers and internal teams through clarity, consistency and follow through",
+     "- A process builder's mindset, turning ambiguity into repeatable intake, triage and escalation that scale",
+     "- Genuine excitement about AI, a habit of already using it to accelerate and improve their own work, and the judgment to check what it produces",
+     "- Experience in travel supply or distribution across hotels, homes or cars, with familiarity with connectivity partners such as channel managers, PMSs, GDSs or aggregators, is a bonus, though we equally welcome strong candidates from payments, SaaS and other API businesses",
+     "- Intermediate to advanced SQL and experience with BI and data tools is a plus, and BigQuery or Looker especially so",
+     "- Experience writing and maintaining scripts and small tools in Python or similar, with or without AI, is welcome",
+     "- Deeper knowledge of distributed systems, or of the mechanics of ARI push, shopping and booking flows, is a plus"
+    ],
+    "locationSentences": [
+     "- 3-5 years of experience in a hybrid technical and partner facing role, such as Technical Account Manager, Partner Engineer, Solutions Engineer, Integrations or Connectivity Engineer, or Technical Support Engineer",
+     "Via our B2B division, HTS, we work with the world's leading banks, airlines and travel providers, including Capital One, Frontier, Wizz Air, Air Canada, Uber, Royal Bank of Canada (RBC), Nubank, and more, supercharging their direct channels with HTS' travel fintech, AI, loyalty and e-commerce products.",
+     "#LI-REMOTE"
+    ],
+    "workAuthorizationSentences": [],
+    "salarySentences": [],
+    "japaneseMentioned": false
+   }
+  },
+  {
+   "n": 5,
+   "id": "ashby-ramp-690ad816-df67-4d87-9267-894d85d15285",
+   "title": "Technical Consultant, Workday Financial Planning | Enterprise",
+   "company": "Ramp",
+   "location": "Remote (US); Remote (Canada)",
+   "remote": true,
+   "url": "https://jobs.ashbyhq.com/ramp/690ad816-df67-4d87-9267-894d85d15285",
+   "salaryMin": null,
+   "salaryMax": null,
+   "description": "Skills named: REST APIs, Client-facing, Testing.\nNo years of experience stated.",
+   "roleType": "customer-facing",
+   "summary": {
+    "title": "Technical Consultant, Workday Financial Planning | Enterprise",
+    "levelWordsInTitle": [],
+    "minYearsStated": null,
+    "yearsSentences": [
+     "- 4+ years in technical consulting, solutions engineering, implementation, or a similar customer-facing technical role, ideally in SaaS or fintech.",
+     "- 3+ years of hands-on experience with Workday Financial Management, including financial configuration, integration patterns, and enterprise deployment environments; Workday HCM experience alone is not sufficient."
+    ],
+    "skillsNamed": [
+     "REST APIs",
+     "Client-facing",
+     "Testing"
+    ],
+    "otherTechNamed": [
+     "Workday"
+    ],
+    "requirementLines": [
+     "- Bachelor’s degree in computer science, engineering, finance, business, or a related field.",
+     "- 4+ years in technical consulting, solutions engineering, implementation, or a similar customer-facing technical role, ideally in SaaS or fintech.",
+     "- 3+ years of hands-on experience with Workday Financial Management, including financial configuration, integration patterns, and enterprise deployment environments; Workday HCM experience alone is not sufficient.",
+     "- Deep familiarity with Workday General Ledger, Accounts Payable, worktags, company structures, and relevant security and business process concepts.",
+     "- Strong communication skills, including the ability to align senior finance and IT stakeholders and translate technical recommendations into business value.",
+     "- Strong cross-functional collaboration, organization, problem-solving skills, and ownership in ambiguous, fast-paced environments.",
+     "- Fertility HRA (up to $10,000 per year)"
+    ],
+    "locationSentences": [
+     "UNITED STATES",
+     "- In-office perks: lunch, snacks, drinks, and more",
+     "- Relocation expense coverage to NYC or SF (if needed)",
+     "CANADA"
+    ],
+    "workAuthorizationSentences": [],
+    "salarySentences": [
+     "- Fertility HRA (up to $10,000 per year)"
+    ],
+    "japaneseMentioned": false
+   }
+  },
+  {
+   "n": 6,
+   "id": "greenhouse-twilio-8258581",
+   "title": "Staff Machine Learning Engineer",
+   "company": "Twilio",
+   "location": "Remote - Ontario, Canada (DNU)",
+   "remote": true,
+   "url": "https://job-boards.greenhouse.io/twilio/jobs/8258581",
+   "salaryMin": null,
+   "salaryMax": null,
+   "description": "Skills named: Python, AWS, GCP, Azure, Git, LLMs, Claude, Machine learning.\nNo years of experience stated.\nOur dedication to remote-first work, and strong culture of connection and global inclusion means that no matter your location, you’re part of a vibrant team with diverse experiences making a global impact each day.\nAlso, while we are a remote-first company, you may be asked to report in person on an ad-hoc basis for team gatherings, functional off-sites or customer meetings.\n• Prior experience working in a globally distributed team.\nThis role will be remote and based in Ontario, British Columbia or Alberta, Canada.",
+   "roleType": "data",
+   "summary": {
+    "title": "Staff Machine Learning Engineer",
+    "levelWordsInTitle": [
+     "staff"
+    ],
+    "minYearsStated": null,
+    "yearsSentences": [
+     "• 8+ years applied ML/AI experience with a track record of owning technically ambitious systems end to end rather than contributing to someone else's design."
+    ],
+    "skillsNamed": [
+     "Python",
+     "AWS",
+     "GCP",
+     "Azure",
+     "Git",
+     "LLMs",
+     "Claude",
+     "Machine learning"
+    ],
+    "otherTechNamed": [],
+    "requirementLines": [
+     "[Qualifications]",
+     "*Required:",
+     "• 8+ years applied ML/AI experience with a track record of owning technically ambitious systems end to end rather than contributing to someone else's design.",
+     "• Comfort operating in a 0-to-1 setting with ambiguous requirements and a strong bias for action.",
+     "• Proficiency in Python programming language.",
+     "• Experience building cloud-based services on AWS, GCP, or Azure, with high-volume data, streaming or real-time inference paths, and a range of data stores.",
+     "• Strong fundamentals of statistical machine learning algorithms, transformer models, LLMs.",
+     "• Extensive experience with ML Ops and LLM Ops patterns, including designing and implementing rigorous evaluation metrics for non-deterministic AI features at scale.",
+     "• Strong communication skills and highly effective collaborator who works well with teammates.",
+     "• Familiarity with AI-assisted development tools (e.g., Claude, Codex, GitHub Copilot, Cursor, etc.).",
+     "• Prior experience building evals for autonomous agents and large language models.",
+     "• Prior experience building autonomous agents that handle multi-turn conversations and maintain long-term context/consistency.",
+     "• Prior experience working in a globally distributed team.",
+     "• Evidence of technical leadership/impact, such as contributions to open-source data/ML projects and/or published technical presentations, blog posts, papers, or research."
+    ],
+    "locationSentences": [
+     "Our dedication to remote-first work, and strong culture of connection and global inclusion means that no matter your location, you’re part of a vibrant team with diverse experiences making a global impact each day.",
+     "Also, while we are a remote-first company, you may be asked to report in person on an ad-hoc basis for team gatherings, functional off-sites or customer meetings.",
+     "• Prior experience working in a globally distributed team.",
+     "This role will be remote and based in Ontario, British Columbia or Alberta, Canada.",
+     "For this role, you may be required to travel occasionally to participate in project or team in-person meetings."
+    ],
+    "workAuthorizationSentences": [],
+    "salarySentences": [
+     "• $198,560 - $248,200"
+    ],
+    "japaneseMentioned": false
+   }
+  },
+  {
+   "n": 7,
+   "id": "greenhouse-mozilla-8334922",
+   "title": "Staff Product Manager, Accounts & Payments",
+   "company": "Mozilla",
+   "location": "Remote Canada",
+   "remote": true,
+   "url": "https://job-boards.greenhouse.io/mozilla/jobs/8334922",
+   "salaryMin": null,
+   "salaryMax": null,
+   "description": "Skills named: SQL.\n6+ years of experience.\n#LI-REMOTE",
+   "roleType": "non-dev",
+   "summary": {
+    "title": "Staff Product Manager, Accounts & Payments",
+    "levelWordsInTitle": [
+     "staff",
+     "manager"
+    ],
+    "minYearsStated": 6,
+    "yearsSentences": [
+     "• 6+ years of experience as a product manager with experience on user-facing products and back-end services, serving both internal and external customers."
+    ],
+    "skillsNamed": [
+     "SQL"
+    ],
+    "otherTechNamed": [
+     "Looker",
+     "Excel"
+    ],
+    "requirementLines": [
+     "[What you’ll bring:]",
+     "• 6+ years of experience as a product manager with experience on user-facing products and back-end services, serving both internal and external customers.",
+     "• Strong technical acumen and understanding of software architecture.",
+     "• A data-driven approach to identifying issues and opportunities, making decisions, setting goals, and tracking progress. Hands-on experience using data visualizations tools such as SQL, Looker, or Excel.",
+     "• Curiosity and adaptability, comfortable dealing with ambiguity and operating with minimal direction, and a desire to learn and develop.",
+     "• Experience with identity and payment platforms",
+     "• Commitment to Mozilla values:",
+     "• Welcoming differences",
+     "• Being relationship-minded",
+     "• Practicing responsible participation",
+     "• Having grit",
+     "• Generous performance-based bonus plans to all eligible employees - we share in our success as one team",
+     "• Rich medical, dental, and vision coverage",
+     "• Generous retirement contributions with 100% immediate vesting (regardless of whether you contribute)",
+     "• Quarterly all-company wellness days where everyone takes a pause together",
+     "• Country specific holidays plus a day off for your birthday",
+     "• One-time home office stipend",
+     "• Annual professional development budget",
+     "• Quarterly well-being stipend",
+     "• Considerable paid parental leave",
+     "• Employee referral bonus program",
+     "• Other benefits (life/AD&D, disability, EAP, etc. - varies by country)"
+    ],
+    "locationSentences": [
+     "#LI-REMOTE",
+     "Canada Tier 1 Locations",
+     "Canada Tier 2 Locations"
+    ],
+    "workAuthorizationSentences": [
+     "We do not discriminate on the basis of race (including hairstyle and texture), religion (including religious grooming and dress practices), gender, gender identity, gender expression, color, national origin, pregnancy, ancestry, domestic partner status, disability, sexual orientation, age, genetic predisposition, medi…"
+    ],
+    "salarySentences": [
+     "$128,000—$171,000 CAD",
+     "$116,000—$155,000 CAD"
+    ],
+    "japaneseMentioned": false
+   }
+  },
+  {
+   "n": 8,
+   "id": "greenhouse-mozilla-8396542",
+   "title": "Staff Software Engineer, Windows/Enterprise",
+   "company": "Mozilla",
+   "location": "Remote Canada",
+   "remote": true,
+   "url": "https://job-boards.greenhouse.io/mozilla/jobs/8396542",
+   "salaryMin": null,
+   "salaryMax": null,
+   "description": "Skills named: JavaScript, Linux, REST APIs, Code review, Mentoring.\n7+ years of experience.\nWe’re a distributed team with expertise in Windows, macOS, and Linux-based operating systems.\n• Willingness to work effectively in a distributed team environment.\n#LI-REMOTE",
+   "roleType": "developer",
+   "summary": {
+    "title": "Staff Software Engineer, Windows/Enterprise",
+    "levelWordsInTitle": [
+     "staff"
+    ],
+    "minYearsStated": 7,
+    "yearsSentences": [
+     "• 7+ years of overall software engineering experience."
+    ],
+    "skillsNamed": [
+     "JavaScript",
+     "Linux",
+     "REST APIs",
+     "Code review",
+     "Mentoring"
+    ],
+    "otherTechNamed": [
+     "C++",
+     "Windows",
+     "macOS"
+    ],
+    "requirementLines": [
+     "[What you’ll bring:]",
+     "• 7+ years of overall software engineering experience.",
+     "• Experience with desktop application development on Windows with C++.",
+     "• Advanced knowledge of C and C++ and a solid understanding of assembly language such as x64, x86, or arm64.",
+     "• Knowledge of web technologies such as Javascript, HTML, and CSS.",
+     "• Knowledge of secure coding practices and memory safety concerns.",
+     "• Strong problem-solving and debugging skills.",
+     "• Written and verbal communication skills with a collaborative mindset.",
+     "• Willingness to work effectively in a distributed team environment.",
+     "• Commitment to our values:",
+     "• Welcoming differences",
+     "• Being relationship-minded",
+     "• Practicing responsible participation",
+     "• Having grit",
+     "[Bonus Points for experience with:]",
+     "• Enterprise DLP development or deployment",
+     "• Open-source contributions or personal engineering projects",
+     "• Generous performance-based bonus plans to all eligible employees - we share in our success as one team",
+     "• Generous retirement contributions with 100% immediate vesting (regardless of whether you contribute)",
+     "• Quarterly all-company wellness days where everyone takes a pause together",
+     "• Country specific holidays plus a day off for your birthday",
+     "• One-time home office stipend",
+     "• Annual professional development budget",
+     "• Considerable paid parental leave"
+    ],
+    "locationSentences": [
+     "We’re a distributed team with expertise in Windows, macOS, and Linux-based operating systems.",
+     "• Willingness to work effectively in a distributed team environment.",
+     "#LI-REMOTE",
+     "Canada Tier 1 Locations",
+     "Canada Tier 2 Locations"
+    ],
+    "workAuthorizationSentences": [
+     "We do not discriminate on the basis of race (including hairstyle and texture), religion (including religious grooming and dress practices), gender, gender identity, gender expression, color, national origin, pregnancy, ancestry, domestic partner status, disability, sexual orientation, age, genetic predisposition, medi…"
+    ],
+    "salarySentences": [
+     "$128,100—$170,800 CAD",
+     "$115,950—$154,600 CAD"
+    ],
+    "japaneseMentioned": false
+   }
+  },
+  {
+   "n": 9,
+   "id": "greenhouse-grafanalabs-6267139004",
+   "title": "Engineering Manager - Grafana Infrastructure | Canada | Remote",
+   "company": "Grafana Labs",
+   "location": "Canada (Remote)",
+   "remote": true,
+   "url": "https://job-boards.greenhouse.io/grafanalabs/jobs/6267139004",
+   "salaryMin": null,
+   "salaryMax": null,
+   "description": "Skills named: AWS, GCP, Azure, Kubernetes, Terraform, REST APIs, Claude, Client-facing, Code review.\nNo years of experience stated.\nWe are a 100% remote company with team members across 40+ countries, backed by leading investors including Lightspeed Venture Partners, Sequoia Capital, GIC, Coatue, J.P. Morgan, CapitalG, and Lead Edge Capital.\nThis is a remote position and we're considering candidates in the US or Canada (residents of Québec are not eligible for this position).\n• Be comfortable collaborating across time zones and cultures in a fully remote environment, using clear, written communication to build trust and psychological safety.\n#LI-Remote\n• 100% Remote, Global Culture - As a remote-only company, we bring together talent from around the world, united by a culture of collaboration and shared purpose.",
+   "roleType": "manager",
+   "summary": {
+    "title": "Engineering Manager - Grafana Infrastructure | Canada | Remote",
+    "levelWordsInTitle": [
+     "manager"
+    ],
+    "minYearsStated": null,
+    "yearsSentences": [],
+    "skillsNamed": [
+     "AWS",
+     "GCP",
+     "Azure",
+     "Kubernetes",
+     "Terraform",
+     "REST APIs",
+     "Claude",
+     "Client-facing",
+     "Code review"
+    ],
+    "otherTechNamed": [
+     "Grafana",
+     "Salesforce"
+    ],
+    "requirementLines": [
+     "[Bonus Points For]",
+     "• Experience across more than one of the group's areas: cloud infrastructure, infrastructure security, and observability",
+     "• Hands-on depth in cloud infrastructure security: cloud IAM, Kubernetes security, secrets, and workload identity on at least one major cloud provider. You can challenge a threat model or an access design on its merits, and the engineers on your team will expect you to.",
+     "• Building self-service infrastructure for application teams",
+     "• Running observability for a production platform at scale",
+     "• Operating across more than one of GCP, AWS, and Azure",
+     "• You've worked in or on open source, or other community-based projects. At Grafana Labs, \"OSS is in our DNA\"",
+     "*Compensation ranges are country specific. If you are applying for this role from a different location than listed above, your recruiter will discuss your specific market’s defined pay range & benefits at the beginning of the process."
+    ],
+    "locationSentences": [
+     "We are a 100% remote company with team members across 40+ countries, backed by leading investors including Lightspeed Venture Partners, Sequoia Capital, GIC, Coatue, J.P. Morgan, CapitalG, and Lead Edge Capital.",
+     "This is a remote position and we're considering candidates in the US or Canada (residents of Québec are not eligible for this position).",
+     "• Be comfortable collaborating across time zones and cultures in a fully remote environment, using clear, written communication to build trust and psychological safety.",
+     "#LI-Remote",
+     "• 100% Remote, Global Culture - As a remote-only company, we bring together talent from around the world, united by a culture of collaboration and shared purpose.",
+     "• In-Person onboarding - We want you to thrive from day 1 with your fellow new ‘Grafanistas’ to learn all about what we do and how we do it."
+    ],
+    "workAuthorizationSentences": [],
+    "salarySentences": [
+     "In Canada, the base compensation range for this role is $192,891 CAD - $231,469 CAD. Actual compensation may vary based on level, experience, and skillset as assessed throughout the interview process."
+    ],
+    "japaneseMentioned": false
+   }
+  },
+  {
+   "n": 10,
+   "id": "ashby-ramp-34413f8d-26bf-4bbc-8ade-eb309a0e2245",
+   "title": "Software Engineer, Security, Cloud",
+   "company": "Ramp",
+   "location": "New York, NY (HQ); Remote (Canada); Remote (US); Miami, FL",
+   "remote": true,
+   "url": "https://jobs.ashbyhq.com/ramp/34413f8d-26bf-4bbc-8ade-eb309a0e2245",
+   "salaryMin": null,
+   "salaryMax": null,
+   "description": "Skills named: Python, FastAPI, AWS, GCP, Azure, Terraform.\n3+ years of experience.",
+   "roleType": "security/IT",
+   "summary": {
+    "title": "Software Engineer, Security, Cloud",
+    "levelWordsInTitle": [],
+    "minYearsStated": 3,
+    "yearsSentences": [
+     "- Minimum 5 years of experience building software",
+     "- Minimum 3 years of experience building in AWS (with Terraform)"
+    ],
+    "skillsNamed": [
+     "Python",
+     "FastAPI",
+     "AWS",
+     "GCP",
+     "Azure",
+     "Terraform"
+    ],
+    "otherTechNamed": [],
+    "requirementLines": [
+     "- Minimum 5 years of experience building software",
+     "- Minimum 3 years of experience building in AWS (with Terraform)",
+     "- A strong sense of ownership: you need to drive projects from inception to scaling it in production",
+     "- Experience with Python (Flask) and Terraform",
+     "- Experience with Azure, GCP, and other cloud providers",
+     "- Experience improving the developer experience and security properties of a multi-service deployment",
+     "- Fertility HRA (up to $10,000 per year)"
+    ],
+    "locationSentences": [
+     "UNITED STATES",
+     "- In-office perks: lunch, snacks, drinks, and more",
+     "- Relocation expense coverage to NYC or SF (if needed)",
+     "CANADA"
+    ],
+    "workAuthorizationSentences": [],
+    "salarySentences": [
+     "- Fertility HRA (up to $10,000 per year)"
+    ],
+    "japaneseMentioned": false
+   }
+  },
+  {
+   "n": 11,
+   "id": "ashby-hopper-5ba86110-025f-407a-8460-39bb5a0ecaf6",
+   "title": "Principal Product Manager, HTS API Marketplace",
+   "company": "Hopper",
+   "location": "Ontario - Remote; Toronto - Remote; Vancouver - Remote",
+   "remote": true,
+   "url": "https://jobs.ashbyhq.com/hopper/5ba86110-025f-407a-8460-39bb5a0ecaf6",
+   "salaryMin": null,
+   "salaryMax": null,
+   "description": "Skills named: SQL, REST APIs, LLMs, Machine learning.\n7+ years of experience.\nThis is a fully remote role.\n#LI-REMOTE",
+   "roleType": "non-dev",
+   "summary": {
+    "title": "Principal Product Manager, HTS API Marketplace",
+    "levelWordsInTitle": [
+     "principal",
+     "manager"
+    ],
+    "minYearsStated": 7,
+    "yearsSentences": [
+     "- 7+ years of Product Management experience, with at least one 0-to-1 product you built from concept to commercial launch."
+    ],
+    "skillsNamed": [
+     "SQL",
+     "REST APIs",
+     "LLMs",
+     "Machine learning"
+    ],
+    "otherTechNamed": [],
+    "requirementLines": [
+     "[AN IDEAL CANDIDATE HAS:]",
+     "- 7+ years of Product Management experience, with at least one 0-to-1 product you built from concept to commercial launch.",
+     "- Demonstrated experience building developer-facing or B2B marketplace products, including ownership of API product design, developer experience, and commercial packaging for enterprise customers.",
+     "- AI-native working style: you use LLMs and vibe coding as first-line tools for prototyping, not as novelties. You have built working demos, mockups, or proof-of-concepts using AI before handing work to engineering.",
+     "- Strong understanding of marketplace economics: take rates, supply-side incentives, demand-side optimization, and the design of platform vs. variable commercial models.",
+     "- Ability to coordinate effectively across multiple product teams — you can synthesize roadmaps, surface dependencies, and drive cross-team alignment without owning the underlying engineering.",
+     "- Experience working with external enterprise partners: translating commercial needs into product requirements and managing partner expectations through multi-phase rollouts.",
+     "- Strong fluency with SQL and large-scale transactional or operational datasets.",
+     "- Exceptional written and verbal communication, including the ability to write crisp API and product documentation.",
+     "[Bonus:]",
+     "- Experience in travel commerce (lodging, cars, flights) or adjacent industries such as fintech, ads, or marketplace infrastructure.",
+     "- Background in connectivity, distribution, or supplier technology (GDS, channel managers, OTA APIs).",
+     "- Prior experience in Engineering, Data Science, or a technical role.",
+     "- Familiarity with auction or deduplication mechanics, dynamic pricing systems, or recommendation and ranking models."
+    ],
+    "locationSentences": [
+     "This is a fully remote role.",
+     "Today, our partners include leading travel brands like Capital One, Nubank, Air Canada, and many more.",
+     "Other HTS partners include Air Canada, Uber, CommBank, Nubank, Flair Airlines and many more.",
+     "#LI-REMOTE"
+    ],
+    "workAuthorizationSentences": [],
+    "salarySentences": [],
+    "japaneseMentioned": false
+   }
+  },
+  {
+   "n": 12,
+   "id": "greenhouse-mozilla-8402874",
+   "title": "Staff Performance Engineer, JavaScript Engine (SpiderMonkey)",
+   "company": "Mozilla",
+   "location": "Remote Canada",
+   "remote": true,
+   "url": "https://job-boards.greenhouse.io/mozilla/jobs/8402874",
+   "salaryMin": null,
+   "salaryMax": null,
+   "description": "Skills named: JavaScript, Code review, Mentoring.\nNo years of experience stated.\n#LI-REMOTE",
+   "roleType": "developer",
+   "summary": {
+    "title": "Staff Performance Engineer, JavaScript Engine (SpiderMonkey)",
+    "levelWordsInTitle": [
+     "staff"
+    ],
+    "minYearsStated": null,
+    "yearsSentences": [
+     "• 5+ years developing C++ applications"
+    ],
+    "skillsNamed": [
+     "JavaScript",
+     "Code review",
+     "Mentoring"
+    ],
+    "otherTechNamed": [
+     "C++"
+    ],
+    "requirementLines": [
+     "[What you’ll bring:]",
+     "• 5+ years developing C++ applications",
+     "• Demonstrated expertise in systems programming, including direct experience with one or more of: compilers, garbage collectors, interpreters, and virtual machines",
+     "• Strong background in performance analysis, profiling, and benchmarking on large and complex software",
+     "• Experience with general systems architecture (x86, x64, ARM, ARM64, etc.)",
+     "• A track record of technical leadership: planning ambiguous projects, sequencing project work, and mitigating risk with minimal help",
+     "• Experience mentoring other engineers and helping raise a team's technical standards",
+     "• Creative problem solver with strong debugging skills and a detailed approach to code review",
+     "• Excellent written and verbal communication skills; comfortable turning team strategy into action and communicating tradeoffs to peers",
+     "• Comfortable incorporating AI assisted tools into your day-to-day engineering workflow",
+     "• Generous performance-based bonus plans to all eligible employees - we share in our success as one team",
+     "• Rich medical, dental, and vision coverage",
+     "• Generous retirement contributions with 100% immediate vesting (regardless of whether you contribute)",
+     "• Quarterly all-company wellness days when everyone takes a pause together",
+     "• Country specific holidays plus a day off for your birthday",
+     "• One-time home office stipend",
+     "• Annual professional development budget",
+     "• Quarterly well-being stipend",
+     "• Considerable paid parental leave",
+     "• Employee referral bonus program",
+     "• Other benefits (life/AD&D, disability, EAP, etc. - varies by country)"
+    ],
+    "locationSentences": [
+     "#LI-REMOTE",
+     "Canada Tier 1 Locations",
+     "Canada Tier 2 Locations"
+    ],
+    "workAuthorizationSentences": [
+     "We do not discriminate on the basis of race (including hairstyle and texture), religion (including religious grooming and dress practices), gender, gender identity, gender expression, color, national origin, pregnancy, ancestry, domestic partner status, disability, sexual orientation, age, genetic predisposition, medi…"
+    ],
+    "salarySentences": [
+     "$128,100—$170,800 CAD",
+     "$115,950—$154,600 CAD"
+    ],
+    "japaneseMentioned": false
+   }
+  },
+  {
+   "n": 13,
+   "id": "ashby-neofinancial-bc133932-f28f-4c3b-8308-c006f9ff79d9",
+   "title": "Staff Software Developer",
+   "company": "Neo Financial",
+   "location": "Canada",
+   "remote": true,
+   "url": "https://jobs.ashbyhq.com/neofinancial/bc133932-f28f-4c3b-8308-c006f9ff79d9",
+   "salaryMin": null,
+   "salaryMax": null,
+   "description": "Skills named: TypeScript, React, Node.js, AWS, Git, MongoDB, GraphQL, Testing, Mentoring.\nNo years of experience stated.\nThis is a remote-friendly position but candidates must be located within Canada.\n- Must be a Canadian citizen, Permanent Resident or have a valid work permit.",
+   "roleType": "developer",
+   "summary": {
+    "title": "Staff Software Developer",
+    "levelWordsInTitle": [
+     "staff"
+    ],
+    "minYearsStated": null,
+    "yearsSentences": [
+     "- You have roughly 10+ years building production systems, including serious time as a senior or lead IC, with impact that holds up at scale."
+    ],
+    "skillsNamed": [
+     "TypeScript",
+     "React",
+     "Node.js",
+     "AWS",
+     "Git",
+     "MongoDB",
+     "GraphQL",
+     "Testing",
+     "Mentoring"
+    ],
+    "otherTechNamed": [
+     "Snowflake",
+     "React Native"
+    ],
+    "requirementLines": [
+     "- Mentor Senior engineers and coach teams through pairing, design reviews, and deliberate knowledge sharing.",
+     "- You have roughly 10+ years building production systems, including serious time as a senior or lead IC, with impact that holds up at scale.",
+     "- You shape how the program adopts this: skills, agents, playbooks, and guardrails that raise throughput across teams without creating review debt or unsafe shortcuts.",
+     "- Salary: We provide a strong base salary aligned with market ranges, along with the flexibility to tailor your mix of cash and equity to match your longer term goals. Final compensation is based on your skills, experience, and scope. For exceptional talent, we’re prepared to go above and beyond.",
+     "- Competitive salaries (up to CA$250,000) that lead the Calgary market. Roles are eligible for STIP (cash bonuses tied to company milestones) and equity through stock options. At our trajectory, your 4-to-5-year total comp is designed to significantly outpace traditional tech tracks."
+    ],
+    "locationSentences": [
+     "Since our founding in 2019, Neo has gained massive traction as one of the fastest-growing fintech companies in Canada:",
+     "- #1 Fastest Growing Company in Canada for 2024 by the Globe & Mail",
+     "This is a remote-friendly position but candidates must be located within Canada.",
+     "Neo has been Canada's fastest-growing company for three years running.",
+     "As a full-time team member, you share directly in the upside of one of Canada’s fastest-growing companies.",
+     "🇨🇦 You will redefine the financial landscape with top talent in Canada to help everyday Canadians win, and grow quickly while doing it",
+     "- Relocation support available for candidates moving to Calgary.",
+     "We primarily collaborate in person across our Calgary, Winnipeg, and Toronto offices, where ideas move quickly and teams build momentum together."
+    ],
+    "workAuthorizationSentences": [
+     "- Must be a Canadian citizen, Permanent Resident or have a valid work permit."
+    ],
+    "salarySentences": [
+     "- Competitive salaries (up to CA$250,000) that lead the Calgary market."
+    ],
+    "japaneseMentioned": false
+   }
+  },
+  {
+   "n": 14,
+   "id": "greenhouse-dropbox-8469718",
+   "title": "Staff Infrastructure Software Engineer, Tigris Agent Cloud",
+   "company": "Dropbox",
+   "location": "Remote - Canada: Select locations",
+   "remote": true,
+   "url": "https://jobs.dropbox.com/listing/8469718?gh_jid=8469718",
+   "salaryMin": null,
+   "salaryMax": null,
+   "description": "Skills named: Java, Python, Go, Kubernetes, Terraform, Linux, CI/CD, Code review, Mentoring.\n12+ years of experience.\nYou’ll help set the technical direction for a small, distributed team and lead projects from design through production.\n• Hands-on experience in one or more areas relevant to the platform, such as distributed storage, metadata systems or database replication, bare-metal data center infrastructure, or hybrid cloud networking.",
+   "roleType": "developer",
+   "summary": {
+    "title": "Staff Infrastructure Software Engineer, Tigris Agent Cloud",
+    "levelWordsInTitle": [
+     "staff"
+    ],
+    "minYearsStated": 12,
+    "yearsSentences": [
+     "• 12+ years of professional software development experience."
+    ],
+    "skillsNamed": [
+     "Java",
+     "Python",
+     "Go",
+     "Kubernetes",
+     "Terraform",
+     "Linux",
+     "CI/CD",
+     "Code review",
+     "Mentoring"
+    ],
+    "otherTechNamed": [
+     "C++",
+     "Ansible"
+    ],
+    "requirementLines": [
+     "[Requirements]",
+     "• BS, MS, or PhD in Computer Science or a related technical field involving coding (e.g., physics or mathematics), or equivalent technical experience.",
+     "• 12+ years of professional software development experience.",
+     "• Track record designing, building, and operating geographically distributed production backend systems. Experience reasoning about concurrency, scaling behavior, and failure modes.",
+     "• Proficiency writing and debugging production software in languages such as Go, Python, C/C++, or Java.",
+     "• Strong systems fundamentals across areas such as Linux internals, filesystems and storage, networking, and databases. Experience diagnosing production issues across infrastructure layers.",
+     "• Ability to define and deliver multi-year, multi-team platform goals and translate them into a sequence of projects.",
+     "• Experience setting technical strategy across teams, aligning engineering and product partners on tradeoffs, and leading complex projects from design through production.",
+     "[Preferred Qualifications]",
+     "• Hands-on experience in one or more areas relevant to the platform, such as distributed storage, metadata systems or database replication, bare-metal data center infrastructure, or hybrid cloud networking.",
+     "• Experience building or operating Kubernetes-based infrastructure, using infrastructure as code such as Terraform or Ansible, or improving CI/CD and observability for production systems.",
+     "• Experience taking an infrastructure project from a proof of concept to production, including making tradeoffs as customer requirements, scale, or operating constraints change.",
+     "[Durable Skills]",
+     "• Awareness: Understand yourself and others.",
+     "• Judgment: Evaluate information and make decisions in complex situations.",
+     "• Adaptability: Learn, adjust, and stay effective through change.",
+     "• Connection: Communicate, collaborate, and build trust."
+    ],
+    "locationSentences": [
+     "You’ll help set the technical direction for a small, distributed team and lead projects from design through production.",
+     "• Hands-on experience in one or more areas relevant to the platform, such as distributed storage, metadata systems or database replication, bare-metal data center infrastructure, or hybrid cloud networking."
+    ],
+    "workAuthorizationSentences": [],
+    "salarySentences": [
+     "$204,900—$277,200 CAD"
+    ],
+    "japaneseMentioned": false
+   }
+  },
+  {
+   "n": 15,
+   "id": "greenhouse-dropbox-8328492",
+   "title": "FDE & AI Platform Engineering Manager, Corp IT",
+   "company": "Dropbox",
+   "location": "Remote - Canada: Select locations",
+   "remote": true,
+   "url": "https://jobs.dropbox.com/listing/8328492?gh_jid=8328492",
+   "salaryMin": null,
+   "salaryMax": null,
+   "description": "Skills named: REST APIs, Claude, OpenAI, Client-facing.\n2+ years of experience.",
+   "roleType": "security/IT",
+   "summary": {
+    "title": "FDE & AI Platform Engineering Manager, Corp IT",
+    "levelWordsInTitle": [
+     "manager"
+    ],
+    "minYearsStated": 2,
+    "yearsSentences": [
+     "• 5+ years of experience in engineering, engineering management, or technical operations, including hands-on work with AI, automation, or enterprise systems.",
+     "• 2+ years of people management experience, including hiring, performance management, and career development across a mixed-level engineering team."
+    ],
+    "skillsNamed": [
+     "REST APIs",
+     "Claude",
+     "OpenAI",
+     "Client-facing"
+    ],
+    "otherTechNamed": [
+     "Okta"
+    ],
+    "requirementLines": [
+     "[Requirements]",
+     "• 5+ years of experience in engineering, engineering management, or technical operations, including hands-on work with AI, automation, or enterprise systems.",
+     "• 2+ years of people management experience, including hiring, performance management, and career development across a mixed-level engineering team.",
+     "• Experience prioritizing competing business needs and leading technical projects from intake through production.",
+     "• Experience administering enterprise SaaS platforms at scale, including identity and access controls, license management, governance, and hands-on SSO/SAML/SCIM configuration with an identity provider such as Okta or Microsoft Entra ID.",
+     "• Proficiency writing code for automations, API integrations, or operational tooling, and experience with enterprise AI or workflow automation platforms.",
+     "• Experience using adoption, utilization, and spend data to make platform or investment recommendations.",
+     "• Strong written and verbal communication skills, including the ability to document decisions and explain technical tradeoffs to partners across Security, Legal, Finance, and Engineering.",
+     "[Preferred Qualifications]",
+     "• Hands-on experience administering enterprise AI platforms or building workflows with automation tools.",
+     "• Experience with AI agents, Model Context Protocol (MCP), or similar frameworks.",
+     "• Experience managing SaaS vendors, optimizing spend, or establishing enterprise AI governance.",
+     "• Experience building internal enablement programs that drive adoption.",
+     "[Durable Skills]",
+     "• Awareness: Understand yourself and others.",
+     "• Judgment: Evaluate information and make decisions in complex situations.",
+     "• Adaptability: Learn, adjust, and stay effective through change.",
+     "• Connection: Communicate, collaborate, and build trust."
+    ],
+    "locationSentences": [],
+    "workAuthorizationSentences": [],
+    "salarySentences": [
+     "$144,500—$195,500 CAD"
+    ],
+    "japaneseMentioned": false
+   }
+  },
+  {
+   "n": 16,
+   "id": "greenhouse-grafanalabs-6266531004",
+   "title": "Senior Engineering Manager, Grafana Data Visualization | Canada | Remote",
+   "company": "Grafana Labs",
+   "location": "Canada (Remote)",
+   "remote": true,
+   "url": "https://job-boards.greenhouse.io/grafanalabs/jobs/6266531004",
+   "salaryMin": null,
+   "salaryMax": null,
+   "description": "Skills named: TypeScript, React, Claude, OpenAI, Code review.\nNo years of experience stated.\nWe are a 100% remote company with team members across 40+ countries, backed by leading investors including Lightspeed Venture Partners, Sequoia Capital, GIC, Coatue, J.P. Morgan, CapitalG, and Lead Edge Capital.\nThis is a remote opportunity and we would be interested in applicants from Canada in EST time zones only at this time.\n• Clear, concise written communication and the ability to work effectively in a remote, globally distributed organisation.\n• 100% Remote, Global Culture - As a remote-only company, we bring together talent from around the world, united by a culture of collaboration and shared purpose.\n#LI-Remote",
+   "roleType": "manager",
+   "summary": {
+    "title": "Senior Engineering Manager, Grafana Data Visualization | Canada | Remote",
+    "levelWordsInTitle": [
+     "senior",
+     "manager"
+    ],
+    "minYearsStated": null,
+    "yearsSentences": [],
+    "skillsNamed": [
+     "TypeScript",
+     "React",
+     "Claude",
+     "OpenAI",
+     "Code review"
+    ],
+    "otherTechNamed": [
+     "Grafana",
+     "Salesforce"
+    ],
+    "requirementLines": [
+     "[Bonus Points For]",
+     "• Experience with React, TypeScript or comparable large-scale frontend ecosystems.",
+     "• Experience leading teams that balance shared technical foundations with user-facing product development, including plugins or extensions.",
+     "• Experience with data visualisation, interactive analytical tools or workflows that help users understand data and take action.",
+     "• Experience leading major library or platform migrations while protecting compatibility and the user experience.",
+     "• Experience working on a widely adopted open-source product."
+    ],
+    "locationSentences": [
+     "We are a 100% remote company with team members across 40+ countries, backed by leading investors including Lightspeed Venture Partners, Sequoia Capital, GIC, Coatue, J.P. Morgan, CapitalG, and Lead Edge Capital.",
+     "This is a remote opportunity and we would be interested in applicants from Canada in EST time zones only at this time.",
+     "• Clear, concise written communication and the ability to work effectively in a remote, globally distributed organisation.",
+     "• 100% Remote, Global Culture - As a remote-only company, we bring together talent from around the world, united by a culture of collaboration and shared purpose.",
+     "• In-Person onboarding - We want you to thrive from day 1 with your fellow new ‘Grafanistas’ to learn all about what we do and how we do it.",
+     "#LI-Remote"
+    ],
+    "workAuthorizationSentences": [],
+    "salarySentences": [
+     "In Canada, the Base compensation range for this role is CAD 218,851 - CAD 262,621."
+    ],
+    "japaneseMentioned": false
+   }
+  },
+  {
+   "n": 17,
+   "id": "ashby-ramp-be496b52-cfbf-494e-b862-61fb4a188b24",
+   "title": "Software Engineer, Production Engineering",
+   "company": "Ramp",
+   "location": "New York, NY (HQ); Remote (Canada); San Francisco, CA; Remote (US)",
+   "remote": true,
+   "url": "https://jobs.ashbyhq.com/ramp/be496b52-cfbf-494e-b862-61fb4a188b24",
+   "salaryMin": null,
+   "salaryMax": null,
+   "description": "Skills named: AWS, Docker, Terraform, CI/CD, REST APIs, Client-facing.\n2+ years of experience.",
+   "roleType": "developer",
+   "summary": {
+    "title": "Software Engineer, Production Engineering",
+    "levelWordsInTitle": [],
+    "minYearsStated": 2,
+    "yearsSentences": [
+     "- 2+ years of software engineering experience shipping high-quality architectures for critical systems"
+    ],
+    "skillsNamed": [
+     "AWS",
+     "Docker",
+     "Terraform",
+     "CI/CD",
+     "REST APIs",
+     "Client-facing"
+    ],
+    "otherTechNamed": [],
+    "requirementLines": [
+     "[Experience profile:]",
+     "- 2+ years of software engineering experience shipping high-quality architectures for critical systems",
+     "- Strong software engineering fundamentals — you write clean, well-tested, production-ready code",
+     "- Hands-on experience with distributed systems at production scale",
+     "- Experience with at least one major cloud provider (AWS preferred)",
+     "- Familiarity with observability practices (SLOs, error budgets, alerting, dashboards)",
+     "- Track record of leading technical projects end-to-end, including cross-team coordination",
+     "- Comfortable using AI tooling and coding agents as part of your everyday engineering workflow — we expect our engineers to leverage these tools to move faster and think bigger",
+     "[Bonus (not required):]",
+     "- Experience with cellular or multi-tenant architecture patterns",
+     "- Prior work on workflow orchestration systems (Temporal)",
+     "- Contributions to developer experience or internal platform tooling",
+     "- Experience in fintech, payments, or regulated industries (FedRAMP, SOC 2)"
+    ],
+    "locationSentences": [
+     "UNITED STATES",
+     "- In-office perks: lunch, snacks, drinks, and more",
+     "- Relocation expense coverage to NYC or SF (if needed)",
+     "CANADA"
+    ],
+    "workAuthorizationSentences": [],
+    "salarySentences": [
+     "- Fertility HRA (up to $10,000 per year)"
+    ],
+    "japaneseMentioned": false
+   }
+  },
+  {
+   "n": 18,
+   "id": "greenhouse-grafanalabs-6223972004",
+   "title": "Senior Fullstack Engineer - Grafana Data Source Plugins | Canada | Remote",
+   "company": "Grafana Labs",
+   "location": "Canada (Remote)",
+   "remote": true,
+   "url": "https://job-boards.greenhouse.io/grafanalabs/jobs/6223972004",
+   "salaryMin": null,
+   "salaryMax": null,
+   "description": "Skills named: TypeScript, Go, AWS, Kubernetes, PostgreSQL, MySQL, REST APIs, Claude, Client-facing.\nNo years of experience stated.\nWe are a 100% remote company with team members across 40+ countries, backed by leading investors including Lightspeed Venture Partners, Sequoia Capital, GIC, Coatue, J.P. Morgan, CapitalG, and Lead Edge Capital.\nThis is a remote opportunity and we're interested in candidates based in the US or Canada.\n• You are comfortable working in a remote-first company\nBenefits include equity, bonus (if applicable) and other benefits listed here.#LI-Remote\n#LI-Remote\n• 100% Remote, Global Culture - As a remote-only company, we bring together talent from around the world, united by a culture of collaboration and shared purpose.",
+   "roleType": "developer",
+   "summary": {
+    "title": "Senior Fullstack Engineer - Grafana Data Source Plugins | Canada | Remote",
+    "levelWordsInTitle": [
+     "senior"
+    ],
+    "minYearsStated": null,
+    "yearsSentences": [],
+    "skillsNamed": [
+     "TypeScript",
+     "Go",
+     "AWS",
+     "Kubernetes",
+     "PostgreSQL",
+     "MySQL",
+     "REST APIs",
+     "Claude",
+     "Client-facing"
+    ],
+    "otherTechNamed": [
+     "ClickHouse",
+     "Prometheus",
+     "Grafana",
+     "Loki",
+     "Salesforce"
+    ],
+    "requirementLines": [
+     "[Requirements:]",
+     "• Solid experience with Golang & Typescript",
+     "• Experience with Kubernetes & microservices",
+     "• Experience writing clean, robust, and performant software that is easily maintained by others",
+     "• Experience participating in an on-call rotation and performing operations/SRE tasks",
+     "[Bonus Points For:]",
+     "• You have been a user of Grafana and Grafana Data Sources",
+     "• You have expertise in one of the underlying databases we support",
+     "• You have strong experience working with a Product Manager or external stakeholders",
+     "*Compensation ranges are country specific. If you are applying for this role from a different location than listed above, your recruiter will discuss your specific market’s defined pay range & benefits at the beginning of the process."
+    ],
+    "locationSentences": [
+     "We are a 100% remote company with team members across 40+ countries, backed by leading investors including Lightspeed Venture Partners, Sequoia Capital, GIC, Coatue, J.P. Morgan, CapitalG, and Lead Edge Capital.",
+     "This is a remote opportunity and we're interested in candidates based in the US or Canada.",
+     "• You are comfortable working in a remote-first company",
+     "Benefits include equity, bonus (if applicable) and other benefits listed here.#LI-Remote",
+     "#LI-Remote",
+     "• 100% Remote, Global Culture - As a remote-only company, we bring together talent from around the world, united by a culture of collaboration and shared purpose.",
+     "• In-Person onboarding - We want you to thrive from day 1 with your fellow new ‘Grafanistas’ to learn all about what we do and how we do it."
+    ],
+    "workAuthorizationSentences": [],
+    "salarySentences": [
+     "In Canada, the Base compensation range for this role is CAD 170,247 - $204,297."
+    ],
+    "japaneseMentioned": false
+   }
+  },
+  {
+   "n": 19,
+   "id": "greenhouse-grafanalabs-6209461004",
+   "title": "Senior Backend Engineer - Databases - Analytics | Canada | Remote",
+   "company": "Grafana Labs",
+   "location": "Canada (Remote)",
+   "remote": true,
+   "url": "https://job-boards.greenhouse.io/grafanalabs/jobs/6209461004",
+   "salaryMin": null,
+   "salaryMax": null,
+   "description": "Skills named: Go, AWS, GCP, Azure, REST APIs, Claude.\nNo years of experience stated.\nWe are a 100% remote company with team members across 40+ countries, backed by leading investors including Lightspeed Venture Partners, Sequoia Capital, GIC, Coatue, J.P. Morgan, CapitalG, and Lead Edge Capital.\nThis is a remote opportunity, and we would be interested in applicants located in the US or Canada.\nWe are a remote-first team that meets regularly over video and does most of our work asynchronously, in writing.\n• 100% Remote, Global Culture - As a remote-only company, we bring together talent from around the world, united by a culture of collaboration and shared purpose.\n#LI-Remote",
+   "roleType": "developer",
+   "summary": {
+    "title": "Senior Backend Engineer - Databases - Analytics | Canada | Remote",
+    "levelWordsInTitle": [
+     "senior"
+    ],
+    "minYearsStated": null,
+    "yearsSentences": [],
+    "skillsNamed": [
+     "Go",
+     "AWS",
+     "GCP",
+     "Azure",
+     "REST APIs",
+     "Claude"
+    ],
+    "otherTechNamed": [
+     "C++",
+     "Rust",
+     "Grafana",
+     "Salesforce"
+    ],
+    "requirementLines": [
+     "[Bonus Points for:]",
+     "• Experience building distributed query engines.",
+     "• Experience building data warehouses and/or data lakes.",
+     "• Experience building tools for data engineering."
+    ],
+    "locationSentences": [
+     "We are a 100% remote company with team members across 40+ countries, backed by leading investors including Lightspeed Venture Partners, Sequoia Capital, GIC, Coatue, J.P. Morgan, CapitalG, and Lead Edge Capital.",
+     "This is a remote opportunity, and we would be interested in applicants located in the US or Canada.",
+     "We are a remote-first team that meets regularly over video and does most of our work asynchronously, in writing.",
+     "• 100% Remote, Global Culture - As a remote-only company, we bring together talent from around the world, united by a culture of collaboration and shared purpose.",
+     "• In-Person onboarding - We want you to thrive from day 1 with your fellow new ‘Grafanistas’ to learn all about what we do and how we do it.",
+     "#LI-Remote"
+    ],
+    "workAuthorizationSentences": [],
+    "salarySentences": [
+     "In Canada, the Base compensation range for this role is $164,490 - $197,389."
+    ],
+    "japaneseMentioned": false
+   }
+  },
+  {
+   "n": 20,
+   "id": "greenhouse-dropbox-8328549",
+   "title": "Senior Security Engineer, AI Security",
+   "company": "Dropbox",
+   "location": "Remote - Canada: Select locations",
+   "remote": true,
+   "url": "https://jobs.dropbox.com/listing/8328549?gh_jid=8328549",
+   "salaryMin": null,
+   "salaryMax": null,
+   "description": "Skills named: Java, Python, Go, Ruby, Shell, Node.js, AWS, GCP, Azure, Docker, Kubernetes, LLMs.\n8+ years of experience.",
+   "roleType": "security/IT",
+   "summary": {
+    "title": "Senior Security Engineer, AI Security",
+    "levelWordsInTitle": [
+     "senior"
+    ],
+    "minYearsStated": 8,
+    "yearsSentences": [
+     "• 8+ years of Security Experience, demonstrating impactful contributions to security strategies."
+    ],
+    "skillsNamed": [
+     "Java",
+     "Python",
+     "Go",
+     "Ruby",
+     "Shell",
+     "Node.js",
+     "AWS",
+     "GCP",
+     "Azure",
+     "Docker",
+     "Kubernetes",
+     "LLMs"
+    ],
+    "otherTechNamed": [
+     "C++",
+     "Rust"
+    ],
+    "requirementLines": [
+     "[Requirements]",
+     "• 8+ years of Security Experience, demonstrating impactful contributions to security strategies.",
+     "• Experience in securing agentic AI systems with hands-on implementation of security controls targeting AI-specific vulnerabilities like prompt injection, data or model poisoning, and AI supply-chain risk.",
+     "• Experience in designing and implementing identity and authorization for non-human workloads and agents using modern frameworks such as SPIFFE/SPIRE, OAuth 2.1, OIDC, or cloud provider equivalents.",
+     "• Experience implementing policy-as-code, infrastructure-as-code, and security automation for cloud and AI platforms.",
+     "• Experience with agentic frameworks and MCP tool integration.",
+     "• Experience with cloud security technologies for providers like Amazon Web Services (AWS), Google Cloud Platform (GCP) or Microsoft Azure.",
+     "• Proficiency using one or more scripting or high-level languages to automate tasks, manipulate data, or build small systems e.g. Bash, Python, Go, Rust, Ruby, NodeJS, C/C++, Java",
+     "• Bachelor's degree in Computer Science, Information Security, or related field, or equivalent experience, with coding proficiency.",
+     "[Preferred Qualifications]",
+     "• Experience securing MCP-based systems or similar AI agent and tool protocols.",
+     "• Experience with multi-agent security controls such as trust boundaries, signed inter-agent messaging, and circuit breakers.",
+     "• Familiarity with NIST AI RMF, NIST SP 800-218A, OWASP LLM and agentic security guidance.",
+     "• Experience in Kubernetes and container security.",
+     "• Experience with security tools such as Teleport, CrowdStrike, Proofpoint, IPS/IDS, SIEM or SOAR.",
+     "• Certifications such as CISSP, CISM, or equivalent.",
+     "• Involvement in security community activities, conferences, or publications.",
+     "[Durable Skills]",
+     "• Awareness: Understand yourself and others.",
+     "• Judgment: Evaluate information and make decisions in complex situations.",
+     "• Adaptability: Learn, adjust, and stay effective through change.",
+     "• Connection: Communicate, collaborate, and build trust."
+    ],
+    "locationSentences": [],
+    "workAuthorizationSentences": [],
+    "salarySentences": [
+     "$205,700—$278,300 CAD"
+    ],
+    "japaneseMentioned": false
+   }
+  }
+ ]
+}
