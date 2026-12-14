@@ -36,6 +36,8 @@ export type Profile = {
   openToRemote: boolean
   /** Lowest annual salary (CAD) worth applying for; null = compare with the market instead. */
   minSalary: number | null
+  /** Canadian citizen or permanent resident: roles limited to them are open. */
+  citizenOrPR: boolean
 }
 
 export type MatchResult = {
@@ -47,11 +49,17 @@ export type MatchResult = {
   seniority: { required: number | null; fit: 'good' | 'stretch' | 'under' | 'unknown'; level: JobLevel }
   location: 'local' | 'remote' | 'other'
   flags: MatchFlag[]
-  /** Points per part, so the score can be explained. */
-  breakdown: { skills: number; location: number; level: number; pay: number; japanese: number }
+  /** Reasons not to apply; each one takes BLOCKER_PENALTY points off. */
+  blockers: MatchBlocker[]
+  /** Points per part, so the score can be explained. `penalty` is negative (blockers). */
+  breakdown: { skills: number; location: number; level: number; pay: number; japanese: number; penalty: number }
 }
 
 export type JobLevel = 'junior' | 'mid' | 'senior'
+
+/** Hard mismatches with the profile. */
+export type MatchBlocker = 'aboveLevel' | 'yearsGap' | 'studentRole' | 'location' | 'pay' | 'citizenship'
+export const MATCH_BLOCKERS: MatchBlocker[] = ['aboveLevel', 'yearsGap', 'studentRole', 'location', 'pay', 'citizenship']
 
 export type MatchFlag = 'workAuth' | 'senior' | 'underLevel' | 'lowPay' | 'japanese' | 'noSkills'
 

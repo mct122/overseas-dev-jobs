@@ -1,7 +1,7 @@
 # Test plan
 
 **Product:** Overseas Dev Jobs (job search tool that ranks Vancouver developer postings against my resume)
-**Version under test:** `main` + this pull request · **Author:** Matt (mct122) · **Date:** 2026-12-14
+**Version under test:** `main` + this pull request · **Author:** mct122 · **Date:** 2026-12-14
 Japanese version: [TEST_PLAN.ja.md](TEST_PLAN.ja.md) · Results: [TEST_REPORT.md](TEST_REPORT.md)
 
 ## 1. Purpose
@@ -50,7 +50,7 @@ Show that the app does what it claims, at three levels, before anyone relies on 
 | U-07 | Match | Flags: work authorization, seniority, Japanese, no known skills | Flags set only when text supports them |
 | U-08 | Match | Demo jobs rank in the order a reader would expect for the resume profile | Expected top and bottom |
 | U-09 | Salary | Job title → NOC 2021 code (8 titles) | Correct NOC |
-| U-10 | Salary | BC figure used only with ≥20 ads, else Canada | Fallback works |
+| U-10 | Salary | BC row for the same NOC used even from few ads; under 30 ads labelled "reference only" and not scored; Canada only when BC has no row | Correct row and label |
 | U-11 | Salary | Builder converts hourly/weekly/monthly to annual, drops bad values, percentiles | Correct numbers |
 | U-12 | Adzuna | URL building with paging clamps; normalisation strips markup and entities; dedupe; HTTP errors | As specified |
 | U-13 | Jobs | Demo vs live mode switch; query defaults and limits; keyword matching; demo data marked fictional | As specified |
@@ -58,6 +58,9 @@ Show that the app does what it claims, at three levels, before anyone relies on 
 | U-20 | Cache | Entries saved and read back; broken or unwritable files never crash; 24-hour freshness; Adzuna calls counted per month | As specified |
 | U-21 | Paste | Pasted text becomes a scorable job; stable id; non-http links dropped; input clipped | As specified |
 | U-22 | Level and pay | Level read from the title; points off for roles above or below the profile level and for missing years; pay against the profile minimum or the market median; parts add up to the score | A co-op role scores >15 points below a role at my level |
+| U-24 | Blockers | Title above level, 2+ years short, co-op/intern, outside Vancouver and not remote in Canada (incl. US-only remote), pay under minimum, citizens/PR only: each takes 40 off; one blocker drops a perfect match below 65 | Each blocker detected; score under 65 |
+| U-25 | Ranking evaluation | 22 fictional postings labelled apply/skip by the rules in docs/ranking-eval.md; labels re-derived from recorded facts; precision@5, NDCG@10 and accuracy at 65 | Labels match rules; metrics at or above the CI floors (0.8 / 0.9 / 0.9) |
+| U-26 | README sync | Weights, blocker penalty, threshold, reliable-sample size and blocker rows in README.md and README.ja.md equal the code | Same numbers |
 | U-23 | Ranking check | Yes/no labels set, switched and cleared; bad storage ignored; share of yes/no pairs in the right order (ties half) | Obvious yes jobs above obvious no jobs for the resume profile |
 | U-14 | Analysis | Demo analysis uses pre-written summary in chosen language; falls back to extractive summary | No API call in demo mode |
 | U-15 | Analysis | Claude request carries job and profile inside data tags; long descriptions clipped; odd output sanitised | Contract holds |
@@ -99,6 +102,7 @@ Show that the app does what it claims, at three levels, before anyone relies on 
 | S-12 | Data-source terms | Adzuna attribution visible on every page |
 | S-13 | Paste a posting on Check a posting, then save it | Score and skills shown, no request leaves the app, job appears in Tracker |
 | S-14 | Live list (API mocked): cached result, Adzuna allowance used up, one board failed; press Refresh | Status line says so; Refresh asks for fresh data once |
+| S-16 | Open the co-op job, then the DevOps job | Co-op lists two blockers (−40 each) and a "Reference only" salary label; DevOps has a reliable range and no blockers |
 | S-15 | Read the score breakdown, label a yes and a no job, open Profile, set a high minimum salary | Parts add up to the score; ranking check shows 100% for 1 yes, 1 no; pay part drops to 0 |
 
 ## 5. Environment
@@ -126,7 +130,7 @@ npm run build && npm run test:e2e      # system (set DEMO_MODE=true for the buil
 |---|---|
 | A paid API is called without the user knowing | U-14, I-02, I-08 – I-10, S-06, S-10, S-14 |
 | Job posting text tries to steer Claude (prompt injection) | U-15 (data tags, system prompt, output sanitised and clipped) |
-| Scores look precise but are wrong | U-04 – U-08, U-22, U-23, S-15 |
+| Scores look precise but are wrong | U-04 – U-08, U-22 – U-26, S-15, S-16 |
 | Salary numbers misread the open data | U-09 – U-11 |
 | Breaking the Adzuna terms (attribution) | S-12 |
 | Phone users cannot read the list | S-07 |

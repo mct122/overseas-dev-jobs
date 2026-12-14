@@ -15,29 +15,55 @@ Reading 30 postings a day in a second language is slow, and most of them are a p
 
 ## What it does
 
-- **Ranked list.** Each posting gets a 0–100 match score from four parts shown in the detail view (see [How the score works](#how-the-score-works)). Flags warn about work-authorization lines, roles above or below my level, pay below market and postings with no recognisable skills.
+- **Ranked list.** Each posting gets a 0–100 match score: four fit parts and a Japanese bonus, minus 40 points for each blocker (title above my level, too many years asked, internship or co-op, outside Vancouver and not remote in Canada, pay under my minimum, citizens or PR only). The detail view shows every part and every blocker (see [How the score works](#how-the-score-works)).
 - **Matched and missing skills** from a dictionary of ~50 skills with aliases and implied skills (Next.js → React, AWS Bedrock → AWS, LLMs).
-- **Salary check.** The posting's range against the 25th–75th percentile for the same NOC 2021 occupation, from the Government of Canada's Job Bank open data (BC when there are at least 20 ads, otherwise Canada). The number of ads is always shown, and a range built from fewer than 30 ads is labelled a rough reference. Job Bank does not record seniority, so the range cannot be split by level.
+- **Salary check.** The posting's range against the 25th–75th percentile of BC Job Bank ads for the same NOC 2021 occupation (Government of Canada open data). A range from fewer than 30 ads is labelled *Reference only* and is not used in the score; when BC has no ads for that occupation, the Canada-wide range is shown and labelled as such. Job Bank postings carry no seniority field, so the range cannot be split by level.
 - **Summary and fit analysis.** With `ANTHROPIC_API_KEY`, Claude returns a structured summary, must-haves, fit, gaps and questions to ask. The posting is passed as data, never as instructions. Without a key, a rule-based analysis is shown and nothing is sent anywhere.
 - **Check a posting.** Paste a posting from LinkedIn, Indeed or anywhere else and get the same score, skills and salary check. Nothing is sent anywhere.
 - **Application tracker** (saved → applied → interview → offer / rejected) with notes, stored in the browser.
 - **Would I apply?** Mark jobs *Yes, I would* or *Not for me*. The Profile page then shows how often the score puts a yes above a no, and names the pairs it gets wrong, so the ranking is checked against my own judgement rather than assumed.
-- **Profile** editor: skills, years, remote preference, and an optional lowest salary worth applying for. The default profile uses only what is on my resume.
+- **Profile** editor: skills, years, remote preference, citizen/PR status and the lowest salary worth applying for. Skills and years in the default profile come from my resume; the default minimum of 80,000 CAD is the Canada-wide lower quartile for software developers in the Job Bank data.
 - **English / 日本語** toggle, remembered per browser. Works on phones.
 
 ## How the score works
 
-All of it is in [`lib/match.ts`](lib/match.ts) and runs in the browser, with no API.
+All of it is in [`lib/match.ts`](lib/match.ts) and runs in the browser, with no API. The score is **fit points (capped at 100) minus 40 per blocker**, floored at 0. A posting at **65 or more** is worth applying to.
+
+**Fit points**
 
 | Part | Points | How |
 |---|---:|---|
 | Skills | 55 | Share of the skills the posting names that the profile has, with implied skills (Next.js → React). Postings that name only one or two skills are pulled toward the middle so one hit does not swing the score. |
 | Location | 15 | Metro Vancouver 15, remote in Canada 13 (6 if I am not open to remote), hybrid elsewhere 5, other 2. |
 | Level | 15 | Junior / mid / senior from the title, against my level from years of experience. Same level 15, one level up 8, one level down 3, two apart 0. Then 3 points off for every year the posting asks beyond mine. |
-| Pay | 15 | Against my minimum salary when I set one (all above 15, partly 8, all below 0); otherwise against the Job Bank median (at or above 15, between p25 and median 9, below p25 2). No salary posted: 8. |
-| Japanese | +5 | When the posting values Japanese and the profile speaks it. The total is capped at 100. |
+| Pay | 15 | Against my minimum salary (all of the range above it 15, partly 8, all below 0). With no minimum set: against the BC Job Bank range, only when it rests on 30+ ads (at or above median 15, between p25 and median 9, below p25 2). No salary posted, or no reliable range: 8. |
+| Japanese | +5 | When the posting values Japanese and the profile speaks it. |
 
-With the default profile (3 years, mid level), the fictional *Forward Deployed Engineer* scores 92 and the *Junior Developer (Co-op)* scores 70: same skills, but the co-op loses on level and pay.
+**Blockers** (−40 each)
+
+| Blocker | When |
+|---|---|
+| Title above my level | The level read from the title (senior, staff, principal, lead, head of, director → senior) is above my level from years (under 2 junior, 2–5 mid, 6+ senior). |
+| Too many years | The posting asks for 2 or more years beyond mine. One year short is only a stretch. |
+| Internship or co-op | Intern, co-op or student title, and I have 2+ years. |
+| Location | Not Metro Vancouver and not remote in Canada (or remote and I am not open to remote). Remote limited to another country counts as elsewhere. |
+| Pay | The top of the posted range is under my minimum (or, with no minimum, under the p25 of a reliable BC range). |
+| Citizenship | Citizens / permanent residents only, or a security clearance, and I am neither. |
+
+A blocker is 40 so that one blocker drops even a perfect 100 below 65. A unit test reads this section and fails if the numbers here differ from the code.
+
+With the default profile, the fictional *Forward Deployed Engineer* scores 92 with no blockers, and the *Junior Developer (Co-op)* scores 0: its fit points are 68, but it has two blockers (co-op role, pay under the minimum).
+
+### Ranking check on a labelled set
+
+[`docs/ranking-eval.md`](docs/ranking-eval.md) defines written apply/skip rules for the default profile and applies them to 22 fictional postings in [`tests/fixtures/ranking-eval.json`](tests/fixtures/ranking-eval.json). A unit test ranks them by score and checks the results against floors in CI.
+
+| Scorer | precision@5 | NDCG@10 | Accuracy at 65 |
+|---|---:|---:|---:|
+| Before blockers | 0.60 | 0.76 | 0.55 |
+| Current | 1.00 | 1.00 | 0.95 (21/22) |
+
+Measured on this fixed labelled set only, not real-world performance: the set is small and the blockers encode most of the label rules directly. Agreement with real decisions is tracked separately (see the [case study](#case-study)).
 
 ## Data sources and terms
 
@@ -90,11 +116,11 @@ Tested at three levels, with a written plan and a report:
 
 | Level | Tests | Tool |
 |---|---:|---|
-| Unit (scoring, skills, salary, job sources, cache, paste, preferences, analysis, i18n, tracker) | 113 | Vitest |
+| Unit (scoring and blockers, ranking evaluation, README sync, skills, salary, job sources, cache, paste, preferences, analysis, i18n, tracker) | 140 | Vitest |
 | Integration (API routes, live search with cache and Adzuna limit, network and Anthropic SDK faked) | 13 | Vitest |
-| System / E2E (production build in Chrome: flows, paste-to-check, ranking check, phone layout, accessibility, error states, no external calls) | 15 | Playwright |
+| System / E2E (production build in Chrome: flows, paste-to-check, ranking check, phone layout, accessibility, error states, no external calls) | 16 | Playwright |
 
-Line coverage 99.3%, branch coverage 93.2% on `lib/` and `app/api/` (CI fails below 90% / 80%).
+Line coverage 99.3%, branch coverage 94.1% on `lib/` and `app/api/` (CI fails below 90% / 80%).
 
 ```bash
 npm run lint && npm run typecheck
@@ -122,13 +148,24 @@ Each of my portfolio apps has its own look on purpose, so they don't read as one
 ## How I built this
 
 - **Scope.** I picked the problem (my own move to Vancouver), the target (Vancouver and Canada-remote developer roles) and the four screens: ranked list, posting detail, profile and application tracker, plus a paste-a-posting check for jobs found elsewhere.
-- **Scoring design.** I chose what a "good fit" means and how much each part weighs: skills 55, location 15, level 15, pay 15, plus 5 for Japanese. Level and pay were added after I saw a junior co-op role scoring almost the same as a senior FDE role.
+- **Scoring design.** I chose what a "good fit" means and how much each part weighs: skills 55, location 15, level 15, pay 15, plus 5 for Japanese, then 40 off per blocker. Level and pay were added after a junior co-op role scored almost the same as a senior FDE role; blockers were added after a labelled set showed that a senior role with a perfect skill match still ranked near the top.
 - **Data choices.** Public company job boards and Job Bank open data, Adzuna only as an option, no scraping, free tiers only (Adzuna's free account allows 25 calls a month, so the app counts them), and nothing personal in the public repo.
-- **Verification.** Every change must pass lint, type checks, 113 unit, 13 integration and 15 browser tests in CI (lines 99.3%, branches 93.2%; details in [docs/TEST_REPORT.md](docs/TEST_REPORT.md)). Each version is also run as a demo build in English and Japanese, with the screenshots in docs/ regenerated from it, and goes through a separate harsh review; the score spread, the salary reference label and the yes/no ranking check came from that review.
+- **Verification.** Every change must pass lint, type checks, 140 unit, 13 integration and 16 browser tests in CI (lines 99.3%, branches 94.1%; details in [docs/TEST_REPORT.md](docs/TEST_REPORT.md)). Each version is also run as a demo build in English and Japanese, with the screenshots in docs/ regenerated from it, and goes through a separate harsh review; the score spread, the salary reference label and the yes/no ranking check came from that review.
 
 ## Case study
 
-Not written yet: I have not used it long enough in my own search to report honest numbers. What I will measure over the next weeks: postings read per day, how many I applied to, time to decide per posting, and the ranking check score on my own yes/no labels.
+**What it does today.** It is a working tool, not yet a habit. The demo runs on 12 fictional postings. Live mode reads the public boards of the 11 companies in `data/companies.json` (plus Adzuna if a key is set), scores every posting against my profile, and lets me track applications and mark postings "Yes, I would" / "Not for me". The ranking is checked on a fixed labelled set ([results above](#ranking-check-on-a-labelled-set)), but I have no usage numbers yet: I have not used it for long enough in my own search to report any.
+
+**What I will measure, and how.** Over the next weeks of my own search:
+
+| Question | Measure | Where it comes from |
+|---|---|---|
+| Does the ranking match my real decisions? | Share of yes/no pairs where the yes scores higher, and the pairs it gets wrong | The ranking check on the Profile page, from my own labels |
+| Does the apply line (65) work for me? | Share of my "yes" labels at 65+ and "no" labels under 65 | Same labels, against the score |
+| Does it save reading time? | Postings I label per session, and time to decide per posting | A plain log I keep while using it, compared with reading postings on the boards directly |
+| Does it lead to applications? | Postings saved → applied → interview | The application tracker |
+
+Results will be added here with the number of postings they are based on. Until then this section has no numbers on purpose.
 
 ## License
 

@@ -1,0 +1,509 @@
+{
+  "note": "Fictional postings (companies and text invented). Labels follow docs/ranking-eval.md for the default profile; facts record how each rule was applied.",
+  "postings": [
+    {
+      "id": "eval-01",
+      "title": "Full-Stack Developer",
+      "company": "Harbourline Software",
+      "location": "Vancouver, BC",
+      "remote": false,
+      "description": "Build customer features end to end with TypeScript, React and Node.js. Data lives in PostgreSQL and the services run on AWS. 2+ years of professional experience.",
+      "salaryMin": 95000,
+      "salaryMax": 120000,
+      "label": "apply",
+      "facts": {
+        "asks": [
+          "TypeScript",
+          "React",
+          "Node.js",
+          "PostgreSQL",
+          "AWS"
+        ],
+        "locationOk": true,
+        "levelOk": true,
+        "minYears": 2,
+        "authOk": true
+      }
+    },
+    {
+      "id": "eval-02",
+      "title": "Software Engineer, Integrations",
+      "company": "Fraser Freight Systems",
+      "location": "Burnaby, BC (hybrid)",
+      "remote": false,
+      "description": "Maintain partner integrations written in Java and Spring. You will work with SQL databases, REST APIs and some legacy SOAP services. 3+ years of experience with Java.",
+      "salaryMin": 100000,
+      "salaryMax": 125000,
+      "label": "apply",
+      "facts": {
+        "asks": [
+          "Java",
+          "Spring",
+          "SQL",
+          "REST APIs",
+          "SOAP"
+        ],
+        "locationOk": true,
+        "levelOk": true,
+        "minYears": 3,
+        "authOk": true
+      }
+    },
+    {
+      "id": "eval-03",
+      "title": "Backend Developer (Python)",
+      "company": "Northshore Analytics",
+      "location": "Remote in Canada",
+      "remote": true,
+      "description": "Own backend services in Python and FastAPI on PostgreSQL, packaged with Docker and deployed to AWS. 3+ years of backend experience. Fully remote within Canada.",
+      "salaryMin": null,
+      "salaryMax": null,
+      "label": "apply",
+      "facts": {
+        "asks": [
+          "Python",
+          "FastAPI",
+          "PostgreSQL",
+          "Docker",
+          "AWS"
+        ],
+        "locationOk": true,
+        "levelOk": true,
+        "minYears": 3,
+        "authOk": true
+      }
+    },
+    {
+      "id": "eval-04",
+      "title": "AI Application Developer",
+      "company": "Cedar AI Labs",
+      "location": "Vancouver, BC",
+      "remote": false,
+      "description": "Ship LLM features for enterprise clients: Python services, RAG pipelines on AWS Bedrock and a TypeScript front end. 2-4 years of software development experience.",
+      "salaryMin": 105000,
+      "salaryMax": 130000,
+      "label": "apply",
+      "facts": {
+        "asks": [
+          "Python",
+          "LLMs",
+          "RAG",
+          "AWS Bedrock",
+          "TypeScript"
+        ],
+        "locationOk": true,
+        "levelOk": true,
+        "minYears": 2,
+        "authOk": true
+      }
+    },
+    {
+      "id": "eval-05",
+      "title": "Frontend Developer",
+      "company": "Tidewater Health",
+      "location": "Remote in Canada",
+      "remote": true,
+      "description": "Build our patient portal with React, TypeScript and Next.js, talking to a GraphQL API. 2+ years of frontend experience. Remote anywhere in Canada.",
+      "salaryMin": 85000,
+      "salaryMax": 105000,
+      "label": "apply",
+      "facts": {
+        "asks": [
+          "React",
+          "TypeScript",
+          "Next.js",
+          "GraphQL"
+        ],
+        "locationOk": true,
+        "levelOk": true,
+        "minYears": 2,
+        "authOk": true
+      }
+    },
+    {
+      "id": "eval-06",
+      "title": "Software Developer, Logistics Platform",
+      "company": "Pacific Gateway Logistics",
+      "location": "Richmond, BC",
+      "remote": false,
+      "description": "Extend our warehouse platform in Java: EDI message handling, SQL reporting and Linux batch jobs. 3 years of experience in software development.",
+      "salaryMin": 88000,
+      "salaryMax": 108000,
+      "label": "apply",
+      "facts": {
+        "asks": [
+          "Java",
+          "EDI",
+          "SQL",
+          "Linux"
+        ],
+        "locationOk": true,
+        "levelOk": true,
+        "minYears": 3,
+        "authOk": true
+      }
+    },
+    {
+      "id": "eval-07",
+      "title": "Solutions Engineer",
+      "company": "Granville Data Co.",
+      "location": "Vancouver, BC (hybrid)",
+      "remote": false,
+      "description": "Work with customers to design integrations. Prototype in Python and JavaScript against our REST APIs and present to client teams. 4+ years of experience in a technical, client-facing role.",
+      "salaryMin": 110000,
+      "salaryMax": 140000,
+      "label": "apply",
+      "facts": {
+        "asks": [
+          "Python",
+          "JavaScript",
+          "REST APIs"
+        ],
+        "locationOk": true,
+        "levelOk": true,
+        "minYears": 4,
+        "authOk": true
+      }
+    },
+    {
+      "id": "eval-08",
+      "title": "Junior Developer",
+      "company": "Surrey Civic Apps",
+      "location": "Surrey, BC",
+      "remote": false,
+      "description": "Help build web tools with JavaScript and React. Git workflow and code reviews. 1+ year of experience.",
+      "salaryMin": 65000,
+      "salaryMax": 75000,
+      "label": "skip",
+      "facts": {
+        "asks": [
+          "JavaScript",
+          "React",
+          "Git"
+        ],
+        "locationOk": true,
+        "levelOk": true,
+        "minYears": 1,
+        "authOk": true
+      }
+    },
+    {
+      "id": "eval-09",
+      "title": "Senior Full-Stack Engineer",
+      "company": "Harbourline Software",
+      "location": "Vancouver, BC",
+      "remote": false,
+      "description": "Lead features across TypeScript, React and Node.js services on AWS with PostgreSQL. 6+ years of professional experience and a track record of mentoring.",
+      "salaryMin": 140000,
+      "salaryMax": 170000,
+      "label": "skip",
+      "facts": {
+        "asks": [
+          "TypeScript",
+          "React",
+          "Node.js",
+          "AWS",
+          "PostgreSQL"
+        ],
+        "locationOk": true,
+        "levelOk": false,
+        "minYears": 6,
+        "authOk": true
+      }
+    },
+    {
+      "id": "eval-10",
+      "title": "Staff Software Engineer, Platform",
+      "company": "Aurora Payments",
+      "location": "Remote in Canada",
+      "remote": true,
+      "description": "Set technical direction for our Java and Spring platform on AWS and Kubernetes. 8+ years of software engineering experience.",
+      "salaryMin": 170000,
+      "salaryMax": 210000,
+      "label": "skip",
+      "facts": {
+        "asks": [
+          "Java",
+          "Spring",
+          "AWS",
+          "Kubernetes"
+        ],
+        "locationOk": true,
+        "levelOk": false,
+        "minYears": 8,
+        "authOk": true
+      }
+    },
+    {
+      "id": "eval-11",
+      "title": "Lead Developer",
+      "company": "Kitsilano Commerce",
+      "location": "Vancouver, BC",
+      "remote": false,
+      "description": "Lead a team of four building our store in TypeScript, React and Node.js. 5+ years of experience, including people leadership.",
+      "salaryMin": 135000,
+      "salaryMax": 155000,
+      "label": "skip",
+      "facts": {
+        "asks": [
+          "TypeScript",
+          "React",
+          "Node.js"
+        ],
+        "locationOk": true,
+        "levelOk": false,
+        "minYears": 5,
+        "authOk": true
+      }
+    },
+    {
+      "id": "eval-12",
+      "title": "Full-Stack Developer",
+      "company": "Lakeshore Digital",
+      "location": "Toronto, ON",
+      "remote": false,
+      "description": "On-site in our Toronto office five days a week. TypeScript, React, Node.js and PostgreSQL. 3+ years of experience.",
+      "salaryMin": 100000,
+      "salaryMax": 120000,
+      "label": "skip",
+      "facts": {
+        "asks": [
+          "TypeScript",
+          "React",
+          "Node.js",
+          "PostgreSQL"
+        ],
+        "locationOk": false,
+        "levelOk": true,
+        "minYears": 3,
+        "authOk": true
+      }
+    },
+    {
+      "id": "eval-13",
+      "title": "Software Engineer",
+      "company": "Brightpath Labs",
+      "location": "Remote (United States)",
+      "remote": true,
+      "description": "Remote role for US residents only. React, TypeScript and AWS. 2+ years of experience.",
+      "salaryMin": null,
+      "salaryMax": null,
+      "label": "skip",
+      "facts": {
+        "asks": [
+          "React",
+          "TypeScript",
+          "AWS"
+        ],
+        "locationOk": false,
+        "levelOk": true,
+        "minYears": 2,
+        "authOk": true
+      }
+    },
+    {
+      "id": "eval-14",
+      "title": "Software Developer",
+      "company": "Coastal Systems Integrators",
+      "location": "Vancouver, BC",
+      "remote": false,
+      "description": "Build case management software in Java, Spring and SQL for a federal client. Candidates must be a Canadian citizen and hold a valid Secret security clearance. 3+ years of experience.",
+      "salaryMin": 95000,
+      "salaryMax": 115000,
+      "label": "skip",
+      "facts": {
+        "asks": [
+          "Java",
+          "Spring",
+          "SQL"
+        ],
+        "locationOk": true,
+        "levelOk": true,
+        "minYears": 3,
+        "authOk": false
+      }
+    },
+    {
+      "id": "eval-15",
+      "title": "Software Developer",
+      "company": "Mainland Retail Group",
+      "location": "Vancouver, BC",
+      "remote": false,
+      "description": "Maintain internal tools in Java with a React front end. 2 years of experience.",
+      "salaryMin": 60000,
+      "salaryMax": 72000,
+      "label": "skip",
+      "facts": {
+        "asks": [
+          "Java",
+          "React"
+        ],
+        "locationOk": true,
+        "levelOk": true,
+        "minYears": 2,
+        "authOk": true
+      }
+    },
+    {
+      "id": "eval-16",
+      "title": "Software Developer Co-op (8 months)",
+      "company": "Cedar AI Labs",
+      "location": "Vancouver, BC",
+      "remote": false,
+      "description": "Co-op term for students enrolled in a computer science program. JavaScript, React and some Python scripting.",
+      "salaryMin": 45000,
+      "salaryMax": 50000,
+      "label": "skip",
+      "facts": {
+        "asks": [
+          "JavaScript",
+          "React",
+          "Python"
+        ],
+        "locationOk": true,
+        "levelOk": false,
+        "minYears": null,
+        "authOk": true
+      }
+    },
+    {
+      "id": "eval-17",
+      "title": "Mobile Developer (iOS)",
+      "company": "Seawall Studios",
+      "location": "Vancouver, BC",
+      "remote": false,
+      "description": "Build our iOS app in Swift and SwiftUI, with an Android version in Kotlin. The API is GraphQL. 3+ years of mobile experience.",
+      "salaryMin": 100000,
+      "salaryMax": 120000,
+      "label": "skip",
+      "facts": {
+        "asks": [
+          "Swift",
+          "Kotlin",
+          "GraphQL"
+        ],
+        "locationOk": true,
+        "levelOk": true,
+        "minYears": 3,
+        "authOk": true
+      }
+    },
+    {
+      "id": "eval-18",
+      "title": "DevOps Engineer",
+      "company": "Burrard Cloud",
+      "location": "Burnaby, BC",
+      "remote": false,
+      "description": "Run our infrastructure on GCP with Kubernetes and Terraform. Tooling in Golang, containers with Docker, hosts on Linux. 3+ years of DevOps experience.",
+      "salaryMin": 105000,
+      "salaryMax": 130000,
+      "label": "skip",
+      "facts": {
+        "asks": [
+          "GCP",
+          "Kubernetes",
+          "Terraform",
+          "Go",
+          "Docker",
+          "Linux"
+        ],
+        "locationOk": true,
+        "levelOk": true,
+        "minYears": 3,
+        "authOk": true
+      }
+    },
+    {
+      "id": "eval-19",
+      "title": "Software Developer (.NET)",
+      "company": "Quayside Insurance",
+      "location": "Vancouver, BC",
+      "remote": false,
+      "description": "Develop policy systems in C# and .NET on Azure, with SQL Server. 3+ years of experience.",
+      "salaryMin": 90000,
+      "salaryMax": 110000,
+      "label": "skip",
+      "facts": {
+        "asks": [
+          "C#",
+          ".NET",
+          "Azure",
+          "SQL"
+        ],
+        "locationOk": true,
+        "levelOk": true,
+        "minYears": 3,
+        "authOk": true
+      }
+    },
+    {
+      "id": "eval-20",
+      "title": "Backend Developer",
+      "company": "Granville Data Co.",
+      "location": "Vancouver, BC (hybrid)",
+      "remote": false,
+      "description": "Build APIs in Java and Kotlin on PostgreSQL, with Redis caching and Docker. 5+ years of backend experience.",
+      "salaryMin": 110000,
+      "salaryMax": 130000,
+      "label": "skip",
+      "facts": {
+        "asks": [
+          "Java",
+          "Kotlin",
+          "PostgreSQL",
+          "Redis",
+          "Docker"
+        ],
+        "locationOk": true,
+        "levelOk": true,
+        "minYears": 5,
+        "authOk": true
+      }
+    },
+    {
+      "id": "eval-21",
+      "title": "Web Developer",
+      "company": "Mount Pleasant Media",
+      "location": "Vancouver, BC",
+      "remote": false,
+      "description": "Build marketing sites and dashboards with JavaScript, TypeScript and Vue on a MySQL back end. 2 years of experience.",
+      "salaryMin": null,
+      "salaryMax": null,
+      "label": "apply",
+      "facts": {
+        "asks": [
+          "JavaScript",
+          "TypeScript",
+          "Vue",
+          "MySQL"
+        ],
+        "locationOk": true,
+        "levelOk": true,
+        "minYears": 2,
+        "authOk": true
+      }
+    },
+    {
+      "id": "eval-22",
+      "title": "Software Engineer",
+      "company": "Island Gov Tech",
+      "location": "Victoria, BC",
+      "remote": false,
+      "description": "On-site in Victoria. Java services with a React front end, deployed on AWS. 3+ years of experience.",
+      "salaryMin": 95000,
+      "salaryMax": 115000,
+      "label": "skip",
+      "facts": {
+        "asks": [
+          "Java",
+          "React",
+          "AWS"
+        ],
+        "locationOk": false,
+        "levelOk": true,
+        "minYears": 3,
+        "authOk": true
+      }
+    }
+  ]
+}
