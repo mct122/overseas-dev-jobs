@@ -3,7 +3,7 @@ import { useLang } from '@/lib/i18n'
 import type { DictKey } from '@/lib/i18n-core'
 import { scoreJob } from '@/lib/match'
 import { rankingAgreement } from '@/lib/preferences'
-import { DEFAULT_PROFILE } from '@/lib/profile'
+import { DEFAULT_PROFILE, minSalaryFromInput } from '@/lib/profile'
 import { SKILLS, type SkillCategory } from '@/lib/skills'
 import { usePrefs, useProfile } from '@/lib/store'
 
@@ -57,10 +57,7 @@ export function ProfileView() {
           step={5000}
           inputMode="numeric"
           value={profile.minSalary ?? ''}
-          onChange={(e) => {
-            const n = Number(e.target.value)
-            setProfile((p) => ({ ...p, minSalary: e.target.value === '' || !(n > 0) ? null : Math.min(500_000, Math.round(n)) }))
-          }}
+          onChange={(e) => setProfile((p) => ({ ...p, minSalary: minSalaryFromInput(e.target.value) }))}
           className="mt-1 w-full max-w-xs rounded-[14px] border border-line-strong/60 bg-panel px-4 py-2.5 focus:border-accent focus:outline-none"
           data-testid="min-salary"
         />

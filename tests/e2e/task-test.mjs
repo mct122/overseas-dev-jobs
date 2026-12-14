@@ -77,7 +77,7 @@ export const TASKS = [
     goal: 'The top job is saved (it is in the Tracker).',
     paths: [
       {
-        name: 'Bookmark on the card',
+        name: 'Save on the card',
         run: async (t) => {
           await skipGuide(t)
           await t.click('[data-testid=job-list] > li:first-child [data-action=save]', 'Save from the card')
@@ -144,6 +144,18 @@ export const TASKS = [
     check: async (page) => (await readStore(page, 'odj.profile'))?.minSalary === 100000,
   },
 ]
+
+/**
+ * Most steps and dead ends allowed per task, desktop and phone: the counts
+ * after the 2026-12-15 fixes. The e2e suite fails if a change needs more.
+ */
+export const CEILINGS = {
+  find: { desktop: [1, 0], phone: [2, 0] },
+  why: { desktop: [2, 0], phone: [3, 0] },
+  save: { desktop: [2, 0], phone: [2, 0] },
+  hide: { desktop: [3, 1], phone: [3, 1] },
+  minpay: { desktop: [3, 0], phone: [3, 0] },
+}
 
 class PathUnavailable extends Error {}
 
@@ -283,7 +295,7 @@ export async function runTaskTest(browser, base) {
         goal: task.goal,
         device,
         best: best && { path: best.path, steps: best.steps, deadEnds: best.deadEnds, pageChanges: best.pageChanges, log: best.log },
-        tried: tried.map(({ log: _log, ...r }) => r),
+        tried: tried.map((r) => Object.fromEntries(Object.entries(r).filter(([k]) => k !== 'log'))),
       })
     }
   }

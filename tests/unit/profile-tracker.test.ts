@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_PROFILE, parseProfile } from '@/lib/profile'
+import { DEFAULT_PROFILE, minSalaryFromInput, parseProfile } from '@/lib/profile'
 import { findSkill } from '@/lib/skills'
 import { parseTracker, pipeline, removeEntry, setNote, setStatus } from '@/lib/tracker'
 
@@ -65,5 +65,14 @@ describe('parseProfile minSalary', () => {
     expect(parseProfile(JSON.stringify({ citizenOrPR: 'yes' })).citizenOrPR).toBe(false)
     expect(parseProfile(JSON.stringify({ openToSenior: false })).openToSenior).toBe(false)
     expect(parseProfile(JSON.stringify({ openToSenior: 'no' })).openToSenior).toBe(true)
+  })
+})
+
+describe('minSalaryFromInput', () => {
+  it('reads a typed minimum salary: empty or not positive is none, rounded and capped', () => {
+    expect(minSalaryFromInput('100000')).toBe(100_000)
+    expect(minSalaryFromInput('95000.6')).toBe(95_001)
+    expect(minSalaryFromInput('9000000')).toBe(500_000)
+    for (const v of ['', ' ', '0', '-5', 'abc']) expect(minSalaryFromInput(v)).toBeNull()
   })
 })

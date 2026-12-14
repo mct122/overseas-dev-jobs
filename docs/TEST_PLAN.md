@@ -1,7 +1,7 @@
 # Test plan
 
 **Product:** Overseas Dev Jobs (job search tool that ranks Vancouver developer postings against my resume)
-**Version under test:** `main` + this pull request · **Author:** mct122 · **Date:** 2026-12-14
+**Version under test:** `main` + this pull request · **Author:** mct122 · **Date:** 2026-12-15
 Japanese version: [TEST_PLAN.ja.md](TEST_PLAN.ja.md) · Results: [TEST_REPORT.md](TEST_REPORT.md)
 
 ## 1. Purpose
@@ -71,7 +71,7 @@ Show that the app does what it claims, at three levels, before anyone relies on 
 | U-23 | Ranking check | Yes/no labels set, switched and cleared; bad storage ignored; share of yes/no pairs in the right order (ties half) | Obvious yes jobs above obvious no jobs for the resume profile |
 | U-14 | Analysis | Demo analysis uses pre-written summary in chosen language; falls back to extractive summary | No API call in demo mode |
 | U-15 | Analysis | Claude request carries job and profile inside data tags; long descriptions clipped; odd output sanitised | Contract holds |
-| U-16 | Profile/Tracker | Bad stored data falls back safely; status history; notes; pipeline counts | As specified |
+| U-16 | Profile/Tracker | Bad stored data falls back safely; status history; notes; pipeline counts; a typed minimum salary (empty or not positive is none, rounded, capped at 500,000) | As specified |
 | U-17 | i18n | English and Japanese have the same keys and placeholders; money/date formats | No missing text |
 | U-18 | Validation | Request bodies validated and clipped; defaults for language and profile | Bad input rejected |
 
@@ -127,6 +127,7 @@ Show that the app does what it claims, at three levels, before anyone relies on 
 | S-31 | Startup work | The Jobs HTML holds all 12 demo cards and no skeleton; on a phone no `/api/jobs`, `/api/config` or `/api/analyze` request and no detail until a job is opened, then the analysis runs |
 | S-32 | Returning visitor with their own filters | The prerendered list is hidden until re-ranked (never shown in the default order), then visible with the stored filters; CLS under 0.01 |
 | S-33 | Design rules on every page | No text in capitals by CSS and no monospace font in the UI; Nunito Sans on body text; job cards 24 px round; search and view buttons fully round; "Yes, I would" outlined; English loads one font file and Noto Sans JP files arrive only after 日本語 is chosen; blockers visible next to the score parts in the warning colour, not behind *Why this score?*; the mode banner shows one short "Demo" badge |
+| S-34 | First-time task test (`tests/e2e/task-test.mjs`): find a good match, see why it scored that, save it, hide a bad one, change the minimum pay; each from a fresh browser with the guide open, at 1440 px and 375 px | Every task reaches its goal within its ceiling of steps and dead ends (icon-only control, needed scroll): 1 / 2 / 2 / 3 / 3 steps on desktop, 2 / 3 / 2 / 3 / 3 on a phone, one dead end at most (the scroll to the lowest job). A scripted path count, not a user study |
 | S-15 | Read the score breakdown, label a yes and a no job, open Profile, set a high minimum salary | Parts add up to the score; ranking check shows 100% for 1 yes, 1 no; pay part drops to 0 |
 
 ## 5. Environment
@@ -160,3 +161,4 @@ npm run build && npm run test:e2e      # system (set DEMO_MODE=true for the buil
 | Phone users cannot read the list | S-07, S-27 |
 | A first-time visitor cannot tell what the score means or whose profile it uses | U-31, U-32, S-20 – S-22 |
 | Filters, saved and hidden jobs are lost on reload | U-29, U-30, S-23, S-24 |
+| A basic task quietly gets slower (a control moves below the fold or loses its label) | S-34 |

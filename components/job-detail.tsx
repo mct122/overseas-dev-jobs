@@ -12,6 +12,7 @@ import { togglePref, type Pref } from '@/lib/preferences'
 import { BLOCKER_PENALTY, WEIGHTS } from '@/lib/match'
 import { chipDelayMs, fillFraction, MOTION, tween } from '@/lib/motion'
 import { benchmarkFor, benchmarkQuality, compareSalary, RELIABLE_COUNT } from '@/lib/salary'
+import { toggleSaved } from '@/lib/marks'
 import { usePrefs } from '@/lib/store'
 import { STATUSES, setStatus, type Tracker } from '@/lib/tracker'
 import type { Job, MatchResult, Profile, TrackerStatus } from '@/lib/types'
@@ -156,6 +157,23 @@ export function JobDetail({ job, match, profile, analysisMode, tracker, onTracke
                   </li>
                 ))}
             </ul>
+          )}
+          {(!status || status === 'saved') && (
+            // Save where the job is read, without scrolling to the status buttons.
+            <button
+              type="button"
+              aria-pressed={status === 'saved'}
+              onClick={() => onTracker(toggleSaved(tracker, job, match.score))}
+              data-testid="detail-save"
+              className={`mt-3 inline-flex h-9 items-center gap-1.5 rounded-full border-2 px-4 text-sm font-bold transition-colors ${
+                status === 'saved' ? 'border-accent bg-accent text-on-accent' : 'border-accent text-accent hover:bg-accent hover:text-on-accent'
+              }`}
+            >
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill={status === 'saved' ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
+                <path d="M6 3h12v18l-6-4-6 4z" />
+              </svg>
+              {t(status === 'saved' ? 'card.savedShort' : 'card.saveShort')}
+            </button>
           )}
         </div>
       </header>

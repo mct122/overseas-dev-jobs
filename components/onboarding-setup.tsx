@@ -1,7 +1,7 @@
 'use client'
 import { useLang } from '@/lib/i18n'
 import type { DictKey } from '@/lib/i18n-core'
-import { DEFAULT_PROFILE } from '@/lib/profile'
+import { DEFAULT_PROFILE, minSalaryFromInput } from '@/lib/profile'
 import { SKILLS, type SkillCategory } from '@/lib/skills'
 import { useProfile } from '@/lib/store'
 
@@ -47,10 +47,7 @@ export default function OnboardingSetup({ step }: { step: number }) {
                 step={5000}
                 inputMode="numeric"
                 value={profile.minSalary ?? ''}
-                onChange={(e) => {
-                  const n = Number(e.target.value)
-                  setProfile((p) => ({ ...p, minSalary: e.target.value === '' || !(n > 0) ? null : Math.min(500_000, Math.round(n)) }))
-                }}
+                onChange={(e) => setProfile((p) => ({ ...p, minSalary: minSalaryFromInput(e.target.value) }))}
                 className={field}
               />
             </label>

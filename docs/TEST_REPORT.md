@@ -8,10 +8,10 @@ CI repeats every run below on each push (see the CI badge in the README).
 | Level | Tests | Passed | Failed | Notes |
 |---|---:|---:|---:|---|
 | Static (ESLint, `tsc --noEmit`) | 2 checks | 2 | 0 | No warnings |
-| Unit | 195 | 195 | 0 | 17 files |
+| Unit | 196 | 196 | 0 | 17 files |
 | Integration (API routes, job sources + cache with faked network) | 13 | 13 | 0 | 3 files |
-| System / E2E (production build, Chromium) | 33 | 33 | 0 | axe: 0 violations of any impact |
-| **Total** | **243** | **243** | **0** | |
+| System / E2E (production build, Chromium) | 34 | 34 | 0 | axe: 0 violations of any impact |
+| **Total** | **245** | **245** | **0** | |
 
 Exit criteria from the plan: **met**.
 
@@ -21,10 +21,10 @@ Run on Windows with Google Chrome (Node 24); CI repeats the run on Linux.
 
 | Metric | Result | Threshold |
 |---|---:|---:|
-| Lines | **99.54%** (659/662) | 90% |
-| Branches | **94.10%** (766/814) | 80% |
-| Functions | 99.01% (202/204) | - |
-| Statements | 98.59% (843/855) | - |
+| Lines | **99.54%** (661/664) | 90% |
+| Branches | **94.13%** (770/818) | 80% |
+| Functions | 99.02% (203/205) | - |
+| Statements | 98.59% (845/857) | - |
 
 Uncovered lines are defensive fallbacks (for example, re-throwing an unexpected error in `app/api/analyze/route.ts:17`, a missing-value guard in `lib/salary.ts`). UI components are covered by the E2E level instead of line coverage.
 
@@ -48,12 +48,12 @@ Uncovered lines are defensive fallbacks (for example, re-throwing an unexpected 
 | U-29 – U-32 List state, saved and hidden, first-visit guide, why this score, list rendered on the server | Pass (21 tests) | `tests/unit/usability.test.ts` |
 | U-33 Analysis mode in the browser | Pass (3 tests) | `tests/unit/modes.test.ts` |
 | U-14 – U-15 Analysis | Pass (10 tests) | `tests/unit/analyze.test.ts` |
-| U-16 Profile/Tracker | Pass (7 tests) | `tests/unit/profile-tracker.test.ts` |
+| U-16 Profile/Tracker | Pass (8 tests) | `tests/unit/profile-tracker.test.ts` |
 | U-17 – U-18 i18n/Validation | Pass (7 tests) | `tests/unit/i18n-validate.test.ts` |
 | I-01 – I-05 | Pass (5 tests) | `tests/unit/api.test.ts` |
 | I-06 – I-07 | Pass (4 tests) | `tests/unit/api-analyze-live.test.ts` |
 | I-08 – I-11 | Pass (4 tests) | `tests/unit/jobs.test.ts` (live, fake network, temporary cache folder) |
-| S-01 – S-33 | Pass (33 tests; run three times in a row, no flaky result) | `tests/e2e/app.test.mjs` |
+| S-01 – S-34 | Pass (34 tests) | `tests/e2e/app.test.mjs` |
 
 Screens checked by eye after the E2E run (demo mode):
 
@@ -71,6 +71,21 @@ Lighthouse 13.8.0, `--preset=desktop`, Jobs page of a local production build in 
 | After | 97.5 (94–99) | 0.87 s | 115 ms | 0 | 100 |
 
 JS loaded by the Jobs page (from the files in the prerendered HTML): 193.6 → 210.9 KB gzip (+17.3 KB; 615.6 → 659.3 KB raw). The animation and layout features are a separate 32.9 KB (gzip) chunk loaded on the first pointer, touch or key input, or after a few idle seconds.
+
+### First-time task test and Lighthouse (task test round)
+
+S-34 runs five first-time tasks from a fresh browser at 1440 px and 375 px and counts steps and dead ends ([docs/ux-review/task-test-2026-12-15.md](ux-review/task-test-2026-12-15.md); a scripted path count, not a user study). Steps before → after, desktop / phone: find a good match 1 / 2 → 1 / 2; why it scored that 2 / 3 → 2 / 3; save it 3 / 3 → 2 / 2; hide a bad one 4 / 4 → 3 / 3; change minimum pay 4 / 4 → 3 / 3. Dead ends 3 → 1 on each size.
+
+Lighthouse, same method as below (`scripts/lighthouse-mobile.mjs`, 13.8.0 phone defaults, pinned to the performance cores, `main` at a5a9b18 and this branch side by side, 7 rounds, median (range); CPU load before each round 15–29%; floor page 100 (100–100)):
+
+| Page | Performance `main` → branch | TBT `main` → branch | LCP `main` → branch | CLS | Accessibility |
+|---|---|---|---|---:|---:|
+| Jobs | 99 (92–100) → 99 (93–100) | 123 → 108 ms | 0.76 → 0.77 s | 0 | 100 |
+| Check a posting | 100 (94–100) → 100 (96–100) | 45 → 44 ms | 0.76 → 0.76 s | 0 | 100 |
+| Tracker | 100 (93–100) → 100 (96–100) | 44 → 47 ms | 0.76 → 0.76 s | 0 | 100 |
+| Profile | 99 (97–100) → 100 (93–100) | 95 → 41 ms | 0.76 → 0.76 s | 0 | 100 |
+
+No page is lower; the differences are within the run-to-run spread. axe: 0 violations on all four pages (S-19).
 
 ### Lighthouse and fonts (friendly design round)
 
