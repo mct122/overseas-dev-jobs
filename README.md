@@ -7,7 +7,7 @@
 
 A job search tool I am building for my own move to Vancouver. It pulls developer postings in Canada for free from the public job boards of Vancouver tech companies (Adzuna is optional), ranks them against my resume with an explainable match score, shows the salary against BC government data, and tracks my applications. Claude summarises each posting in English or Japanese when an API key is set.
 
-![Jobs screen](docs/screenshot-jobs-en.png)
+![Demo: choosing a job fills its score ring, breakdown bars and skill chips; the co-op posting shows two blockers; the list slides when a filter changes](docs/demo-en.webp)
 
 ## Why
 

@@ -13,7 +13,8 @@
     "typecheck": "next typegen && tsc --noEmit",
     "salary:build": "node scripts/build-salary-benchmarks.mjs",
     "screenshots": "node scripts/screenshots.mjs",
-    "labels:agreement": "tsx scripts/label-agreement.ts"
+    "labels:agreement": "tsx scripts/label-agreement.ts",
+    "demo:record": "node scripts/record-demo.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",
