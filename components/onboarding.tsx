@@ -16,8 +16,8 @@ const loadSetup = () => import('./onboarding-setup')
 const Setup = dynamic(loadSetup)
 const BANDS = [
   ['apply', 'bg-accent'],
-  ['stretch', 'bg-[#3f4a63]'],
-  ['skip', 'bg-[#6b655c]'],
+  ['stretch', 'bg-[#3c4466]'],
+  ['skip', 'bg-[#5a6285]'],
 ] as const
 
 /**
@@ -80,7 +80,7 @@ export function Onboarding({ onClose, prerender = false }: { onClose: () => void
         data-onb-ssr={prerender ? '' : undefined}
         aria-labelledby="onb-title"
         data-testid="onboarding"
-        className="fixed inset-0 z-50 m-auto h-fit w-[calc(100%-1.5rem)] max-w-xl rounded-2xl border border-line bg-panel p-0 text-fg shadow-2xl"
+        className="fixed inset-0 z-50 m-auto h-fit w-[calc(100%-1.5rem)] max-w-xl rounded-card bg-panel p-0 text-fg shadow-2xl"
       >
         <m.div
           key={step}
@@ -90,7 +90,7 @@ export function Onboarding({ onClose, prerender = false }: { onClose: () => void
           className="max-h-[85vh] overflow-y-auto p-6"
         >
           <div className="flex items-center justify-between gap-3">
-            <p className="font-mono text-xs uppercase tracking-wider text-dim">
+            <p className="text-sm font-bold text-dim">
               {t('onb.dialog')} · {t('onb.step', { n: step + 1, total: ONBOARDING_STEPS })}
             </p>
             <span className="flex items-center gap-2">
@@ -102,11 +102,11 @@ export function Onboarding({ onClose, prerender = false }: { onClose: () => void
           </div>
           <ol className="mt-3 flex gap-1.5" aria-hidden="true">
             {Array.from({ length: ONBOARDING_STEPS }, (_, i) => (
-              <li key={i} className={`h-1 flex-1 rounded ${i <= step ? 'bg-accent' : 'bg-line'}`} />
+              <li key={i} className={`h-1.5 flex-1 rounded-full ${i <= step ? 'bg-accent' : 'bg-line'}`} />
             ))}
           </ol>
 
-          <h2 id="onb-title" ref={heading} tabIndex={-1} className="mt-5 text-2xl font-bold tracking-tight focus:outline-none">
+          <h2 id="onb-title" ref={heading} tabIndex={-1} className="mt-5 text-2xl font-extrabold focus:outline-none">
             {t(`onb.title${step + 1}` as DictKey)}
           </h2>
 
@@ -116,19 +116,19 @@ export function Onboarding({ onClose, prerender = false }: { onClose: () => void
               <ul className="space-y-2" data-testid="onboarding-bands">
                 {BANDS.map(([band, color]) => (
                   <li key={band} className="flex items-center gap-3">
-                    <span aria-hidden="true" className={`h-3 w-8 rounded ${color}`} />
+                    <span aria-hidden="true" className={`h-3 w-8 rounded-full ${color}`} />
                     <span className="text-fg">{t(`onb.band.${band}` as DictKey)}</span>
                   </li>
                 ))}
               </ul>
-              <p className="rounded-xl bg-raised p-3 text-sm">{t('onb.sample')}</p>
+              <p className="rounded-2xl bg-raised p-3 text-sm">{t('onb.sample')}</p>
             </div>
           )}
 
           {step > 0 && <Setup step={step} />}
 
           <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-            <button type="button" onClick={onClose} className="text-sm text-dim underline hover:text-fg" data-testid="onboarding-skip">
+            <button type="button" onClick={onClose} className="text-sm font-semibold text-dim underline hover:text-fg" data-testid="onboarding-skip">
               {t('onb.skip')}
             </button>
             <div className="flex gap-2">
@@ -136,7 +136,7 @@ export function Onboarding({ onClose, prerender = false }: { onClose: () => void
                 <button
                   type="button"
                   onClick={() => setStep(prevStep(step))}
-                  className="rounded-full border border-line-strong px-4 py-2 text-sm text-soft hover:border-accent hover:text-fg"
+                  className="rounded-full border-2 border-line-strong px-5 py-2 text-sm font-bold text-soft hover:border-accent hover:text-accent"
                 >
                   {t('onb.back')}
                 </button>
@@ -148,7 +148,7 @@ export function Onboarding({ onClose, prerender = false }: { onClose: () => void
                 onPointerDown={() => void loadSetup()}
                 onFocus={() => void loadSetup()}
                 data-testid={next === null ? 'onboarding-finish' : 'onboarding-next'}
-                className="rounded-full bg-accent px-5 py-2 text-sm font-semibold text-on-accent hover:bg-accent-hover"
+                className="rounded-full bg-accent px-6 py-2 text-sm font-bold text-on-accent hover:bg-accent-hover"
               >
                 {next === null ? t('onb.finish') : t('onb.next')}
               </button>

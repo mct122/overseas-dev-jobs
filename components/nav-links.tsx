@@ -16,7 +16,7 @@ export function NavLinks() {
   const { t } = useLang()
   const pathname = usePathname()
   return (
-    <nav className="grid grid-cols-4 gap-1 px-3 md:flex md:flex-col" aria-label="Main">
+    <nav className="grid grid-cols-4 gap-1 px-3 pb-3 md:flex md:flex-col md:pb-0" aria-label="Main">
       {NAV.map((n) => {
         const active = n.href === '/' ? pathname === '/' : pathname.startsWith(n.href)
         return (
@@ -24,8 +24,8 @@ export function NavLinks() {
             key={n.href}
             href={n.href}
             aria-current={active ? 'page' : undefined}
-            className={`flex items-center justify-center rounded-lg border px-1 py-2 text-center text-[13px] leading-tight transition-colors md:block md:px-4 md:text-left md:text-[15px] ${
-              active ? 'border-line bg-panel text-fg shadow-[inset_3px_0_0_#1f4bff]' : 'border-transparent text-soft hover:bg-panel hover:text-fg'
+            className={`flex items-center justify-center rounded-full px-0.5 py-2 text-center text-[12.5px] font-bold leading-tight transition-colors md:justify-start md:px-4 md:py-2.5 md:text-left md:text-[15px] ${
+              active ? 'bg-panel text-accent' : 'text-white hover:bg-white/15'
             }`}
           >
             {t(n.key)}

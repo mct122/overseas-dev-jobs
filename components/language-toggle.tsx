@@ -11,7 +11,7 @@ const OPTIONS: { value: Lang; label: string; title: string }[] = [
 export function LanguageToggle() {
   const { lang, setLang } = useLang()
   return (
-    <div role="radiogroup" aria-label="Language" data-testid="language-toggle" className="inline-flex rounded-full border border-line bg-panel p-0.5 text-sm">
+    <div role="radiogroup" aria-label="Language" data-testid="language-toggle" className="inline-flex rounded-full bg-panel p-1 text-sm shadow-card">
       {OPTIONS.map((o) => {
         const active = lang === o.value
         return (
@@ -24,7 +24,7 @@ export function LanguageToggle() {
             data-lang={o.value}
             lang={o.value}
             onClick={() => setLang(o.value)}
-            className={`whitespace-nowrap rounded-full px-3 py-1 font-medium transition-colors ${active ? 'bg-accent text-on-accent' : 'text-soft hover:text-fg'}`}
+            className={`whitespace-nowrap rounded-full px-3 py-1 font-bold transition-colors ${active ? 'bg-accent text-on-accent' : 'text-soft hover:text-fg'}`}
           >
             {o.label}
           </button>

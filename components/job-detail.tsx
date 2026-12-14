@@ -39,7 +39,7 @@ function Chips({ items, tone, testId, offset = 0 }: { items: string[]; tone: 'on
           initial={reduced ? false : { opacity: 0, y: 4 }}
           animate={{ opacity: 1, y: 0 }}
           transition={tween(MOTION.chipMs, reduced, chipDelayMs(offset + i, reduced))}
-          className={`rounded-full border px-3 py-1 text-sm ${tone === 'on' ? 'border-accent/60 bg-accent/10 text-accent' : 'border-line-strong text-soft'}`}
+          className={`rounded-full px-3 py-1 text-sm font-semibold ${tone === 'on' ? 'bg-accent/10 text-accent' : 'border border-line-strong/60 text-soft'}`}
         >
           {s}
         </m.li>
@@ -53,9 +53,9 @@ function Bar({ value, max }: { value: number; max: number }) {
   const reduced = useStill()
   const f = fillFraction(value, max)
   return (
-    <div className="mt-1 h-1 overflow-hidden rounded bg-line" aria-hidden="true">
+    <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-line" aria-hidden="true">
       <m.div
-        className="h-1 w-full rounded bg-accent"
+        className="h-2 w-full rounded-full bg-accent"
         initial={reduced ? false : { x: '-100%' }}
         animate={{ x: `${(f - 1) * 100}%` }}
         transition={tween(MOTION.barMs, reduced)}
@@ -69,7 +69,7 @@ function Section({ title, items }: { title: string; items: string[] }) {
   if (items.length === 0) return null
   return (
     <div>
-      <h4 className="mb-1 font-mono text-xs uppercase tracking-wider text-dim">{title}</h4>
+      <h4 className="mb-1 text-sm font-bold text-fg">{title}</h4>
       <ul className="list-disc space-y-1 pl-5 text-[15px] text-soft marker:text-accent">
         {items.map((i) => (
           <li key={i}>{i}</li>
@@ -135,13 +135,13 @@ export function JobDetail({ job, match, profile, analysisMode, tracker, onTracke
       <header className="flex items-start gap-5">
         <ScoreRing score={match.score} size={76} label={t('score.aria', { n: match.score })} />
         <div className="min-w-0">
-          <h2 id="detail-title" tabIndex={-1} className="text-2xl font-bold leading-tight focus:outline-none md:text-3xl">
+          <h2 id="detail-title" tabIndex={-1} className="text-2xl font-extrabold leading-tight focus:outline-none md:text-[28px]">
             {job.title}
           </h2>
           <p className="mt-1 text-soft">
             {job.company} · {job.location}
           </p>
-          <p className="mt-1 font-mono text-xs text-dim">
+          <p className="mt-1 text-sm text-dim">
             {t(`job.location.${match.location}` as DictKey)}
             {match.seniority.required ? ` · ${t('job.years', { n: match.seniority.required })}` : ''}
             {job.postedAt ? ` · ${t('job.posted', { date: formatDate(job.postedAt, lang) })}` : ''}
@@ -151,7 +151,7 @@ export function JobDetail({ job, match, profile, analysisMode, tracker, onTracke
               {match.flags
                 .filter((f) => f !== 'noSkills')
                 .map((f) => (
-                  <li key={f} className={`rounded px-2 py-0.5 font-mono text-xs ${f === 'japanese' ? 'bg-accent text-on-accent' : 'border border-warn/50 text-warn'}`}>
+                  <li key={f} className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${f === 'japanese' ? 'bg-accent text-on-accent' : 'bg-warn-bg text-warn'}`}>
                     {t(`flag.${f}` as DictKey)}
                   </li>
                 ))}
@@ -162,10 +162,10 @@ export function JobDetail({ job, match, profile, analysisMode, tracker, onTracke
 
       <ScoreExplainer job={job} match={match} />
 
-      <section className="rounded-2xl border border-line bg-panel p-5" data-testid="breakdown">
+      <section className="rounded-card bg-panel p-5 shadow-card md:p-6" data-testid="breakdown">
         <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-          <h3 className="font-mono text-xs uppercase tracking-wider text-dim">{t('job.breakdown')}</h3>
-          <span className="font-mono text-xs text-dim">{t(`job.level.${match.seniority.level}` as DictKey)}</span>
+          <h3 className="font-bold text-fg">{t('job.breakdown')}</h3>
+          <span className="text-sm text-dim">{t(`job.level.${match.seniority.level}` as DictKey)}</span>
         </div>
         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {(
@@ -177,27 +177,33 @@ export function JobDetail({ job, match, profile, analysisMode, tracker, onTracke
             ] as const
           ).map(([k, max]) => (
             <div key={k}>
-              <dt className="text-xs text-dim">{t(`job.part.${k}` as DictKey)}</dt>
-              <dd className="mt-0.5 font-mono text-sm text-fg" data-part={k}>
+              <dt className="text-sm font-semibold text-soft">{t(`job.part.${k}` as DictKey)}</dt>
+              <dd className="mt-0.5 text-lg font-extrabold tabular-nums text-fg" data-part={k}>
                 {match.breakdown[k]}
-                <span className="text-dim"> / {max}</span>
+                <span className="text-sm font-semibold text-dim"> / {max}</span>
               </dd>
               <Bar value={match.breakdown[k]} max={max} />
             </div>
           ))}
         </dl>
         {match.breakdown.japanese > 0 && (
-          <p className="mt-3 font-mono text-xs text-accent">
+          <p className="mt-4 text-sm font-bold text-accent tabular-nums">
             + {match.breakdown.japanese} {t('job.part.japanese')}
           </p>
         )}
         {match.blockers.length > 0 && (
-          <div className="mt-3" data-testid="blockers">
-            <p className="font-mono text-xs text-warn">{t('job.blockers', { n: BLOCKER_PENALTY })}</p>
-            <ul className="mt-1 space-y-0.5 font-mono text-xs text-warn">
+          <div className="mt-4 rounded-2xl bg-warn-bg p-4 text-warn" data-testid="blockers">
+            <p className="flex items-center gap-2 font-extrabold">
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 3 2.5 20h19z" />
+                <path d="M12 10v4M12 17.2v.1" />
+              </svg>
+              {t('job.blockers', { n: BLOCKER_PENALTY })}
+            </p>
+            <ul className="mt-2 space-y-1 text-sm font-semibold">
               {match.blockers.map((b) => (
-                <li key={b} data-blocker={b}>
-                  − {BLOCKER_PENALTY} {t(`blocker.${b}` as DictKey)}
+                <li key={b} data-blocker={b} className="flex gap-2">
+                  <span className="shrink-0 tabular-nums">− {BLOCKER_PENALTY}</span> <span>{t(`blocker.${b}` as DictKey)}</span>
                 </li>
               ))}
             </ul>
@@ -206,7 +212,7 @@ export function JobDetail({ job, match, profile, analysisMode, tracker, onTracke
       </section>
 
       <section className="flex flex-wrap items-center gap-2" aria-label={t('pref.question')} data-testid="pref">
-        <span className="mr-1 text-sm text-soft">{t('pref.question')}</span>
+        <span className="mr-1 text-sm font-semibold text-soft">{t('pref.question')}</span>
         {(['yes', 'no'] as Pref[]).map((p) => (
           <button
             key={p}
@@ -214,12 +220,12 @@ export function JobDetail({ job, match, profile, analysisMode, tracker, onTracke
             aria-pressed={pref === p}
             data-pref={p}
             onClick={() => setPrefs((prev) => togglePref(prev, job, p))}
-            className={`rounded-full border px-3 py-1 text-sm transition-colors ${
+            className={`rounded-full border-2 px-4 py-1 text-sm font-bold transition-colors ${
               pref === p
                 ? p === 'yes'
                   ? 'border-accent bg-accent text-on-accent'
                   : 'border-warn bg-warn text-on-accent'
-                : 'border-line-strong text-soft hover:border-accent hover:text-fg'
+                : 'border-line-strong bg-panel text-soft hover:border-accent hover:text-accent'
             }`}
           >
             {t(`pref.${p}` as DictKey)}
@@ -227,28 +233,28 @@ export function JobDetail({ job, match, profile, analysisMode, tracker, onTracke
         ))}
       </section>
 
-      <section className="grid gap-4 rounded-2xl border border-line bg-panel p-5 sm:grid-cols-2">
+      <section className="grid gap-4 rounded-card bg-panel p-5 shadow-card sm:grid-cols-2 md:p-6">
         <div>
-          <h3 className="font-mono text-xs uppercase tracking-wider text-dim">{t('job.salary')}</h3>
-          <p className="mt-1 text-lg font-semibold" data-testid="salary">
+          <h3 className="font-bold text-fg">{t('job.salary')}</h3>
+          <p className="mt-1 text-lg font-extrabold tabular-nums" data-testid="salary">
             {salary}
-            {job.salaryPredicted && <span className="ml-2 font-mono text-xs text-dim">({t('job.salaryEstimated')})</span>}
+            {job.salaryPredicted && <span className="ml-2 text-xs font-semibold text-dim">({t('job.salaryEstimated')})</span>}
           </p>
           {cmp && (
-            <p className={`mt-1 inline-block rounded px-2 py-0.5 text-sm ${cmp === 'below' ? 'text-warn' : cmp === 'above' ? 'bg-accent text-on-accent' : 'text-soft'}`}>
+            <p className={`mt-1 inline-block rounded-full px-2.5 py-0.5 text-sm font-bold ${cmp === 'below' ? 'bg-warn-bg text-warn' : cmp === 'above' ? 'bg-accent text-on-accent' : 'bg-raised text-soft'}`}>
               {t(`job.cmp.${cmp}` as DictKey)}
             </p>
           )}
         </div>
         {bench && (
           <div data-testid="benchmark">
-            <h3 className="font-mono text-xs uppercase tracking-wider text-dim">
+            <h3 className="font-bold text-fg">
               {t('job.benchmark', { scope: bench.scope === 'British Columbia' ? 'BC' : 'Canada', occupation: bench.occupation })}
             </h3>
-            <p className="mt-1 text-sm text-soft">
+            <p className="mt-1 text-sm text-soft tabular-nums">
               {t('job.benchmarkRange', { p25: formatCad(bench.p25, lang), p75: formatCad(bench.p75, lang), median: formatCad(bench.median, lang) })}
             </p>
-            <p className={`mt-1 font-mono text-xs ${quality === 'reliable' ? 'text-dim' : 'text-warn'}`} data-testid="benchmark-count" data-quality={quality}>
+            <p className={`mt-1 text-xs font-semibold ${quality === 'reliable' ? 'text-dim' : 'text-warn'}`} data-testid="benchmark-count" data-quality={quality}>
               {quality === 'reliable'
                 ? `Job Bank · n=${bench.count}`
                 : quality === 'reference'
@@ -262,28 +268,28 @@ export function JobDetail({ job, match, profile, analysisMode, tracker, onTracke
       <section className="space-y-4">
         {match.matched.length > 0 && (
           <div>
-            <h3 className="mb-2 font-mono text-xs uppercase tracking-wider text-dim">{t('job.matched')}</h3>
+            <h3 className="mb-2 font-bold text-fg">{t('job.matched')}</h3>
             <Chips items={match.matched} tone="on" testId="matched-skills" />
           </div>
         )}
         {match.missing.length > 0 && (
           <div>
-            <h3 className="mb-2 font-mono text-xs uppercase tracking-wider text-dim">{t('job.missing')}</h3>
+            <h3 className="mb-2 font-bold text-fg">{t('job.missing')}</h3>
             <Chips items={match.missing} tone="off" testId="missing-skills" offset={match.matched.length} />
           </div>
         )}
         {match.flags.includes('noSkills') && <p className="text-sm text-dim">{t('job.noSkills')}</p>}
       </section>
 
-      <section className="rounded-2xl border border-line bg-panel p-5" data-testid="analysis">
+      <section className="rounded-card bg-panel p-5 shadow-card md:p-6" data-testid="analysis">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <h3 className="text-lg font-semibold">{t('analysis.title')}</h3>
+          <h3 className="text-lg font-extrabold">{t('analysis.title')}</h3>
           {analysisMode === 'claude' && !result && (
             <button
               type="button"
               onClick={analyze}
               disabled={loading}
-              className="rounded-full bg-accent px-4 py-1.5 text-sm font-semibold text-on-accent hover:bg-accent-hover disabled:opacity-60"
+              className="rounded-full bg-accent px-4 py-1.5 text-sm font-bold text-on-accent hover:bg-accent-hover disabled:opacity-60"
             >
               {loading ? t('analysis.running') : t('analysis.run')}
             </button>
@@ -303,9 +309,7 @@ export function JobDetail({ job, match, profile, analysisMode, tracker, onTracke
               <Section title={t('analysis.niceToHaves')} items={a.niceToHaves} />
               <Section title={t('analysis.questions')} items={a.questions} />
             </div>
-            <p className="font-mono text-xs text-dim">
-              {result?.mode === 'claude' ? t('analysis.claudeNote', { model: result.model ?? 'Claude' }) : t('analysis.demoNote')}
-            </p>
+            {result?.mode === 'claude' && <p className="text-xs text-dim">{t('analysis.claudeNote', { model: result.model ?? 'Claude' })}</p>}
           </div>
         )}
       </section>
@@ -318,8 +322,8 @@ export function JobDetail({ job, match, profile, analysisMode, tracker, onTracke
             aria-pressed={status === s}
             data-status={s}
             onClick={() => onTracker(setStatus(tracker, job, s, match.score))}
-            className={`rounded-full border px-3 py-1 text-sm transition-colors ${
-              status === s ? 'border-accent bg-accent text-on-accent' : 'border-line-strong text-soft hover:border-accent hover:text-fg'
+            className={`rounded-full border px-3.5 py-1 text-sm font-semibold transition-colors ${
+              status === s ? 'border-accent bg-accent text-on-accent' : 'border-line-strong/60 bg-panel text-soft hover:border-accent hover:text-accent'
             }`}
           >
             {t(`status.${s}` as DictKey)}
@@ -330,7 +334,7 @@ export function JobDetail({ job, match, profile, analysisMode, tracker, onTracke
             href={job.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="ml-auto rounded-full border border-accent px-4 py-1.5 text-sm font-semibold text-accent hover:bg-accent hover:text-on-accent"
+            className="ml-auto rounded-full bg-accent px-5 py-1.5 text-sm font-bold text-on-accent hover:bg-accent-hover"
           >
             {t('job.apply')} ↗
           </a>
@@ -348,8 +352,8 @@ export function JobDetail({ job, match, profile, analysisMode, tracker, onTracke
         </p>
       )}
 
-      <details className="rounded-2xl border border-line p-5 text-sm text-soft">
-        <summary className="cursor-pointer font-mono text-xs uppercase tracking-wider text-dim">{t('job.posting')}</summary>
+      <details className="rounded-card bg-panel p-5 text-sm text-soft shadow-card">
+        <summary className="cursor-pointer font-bold text-fg">{t('job.posting')}</summary>
         <p className="mt-3 whitespace-pre-line leading-relaxed">{job.description}</p>
       </details>
     </article>

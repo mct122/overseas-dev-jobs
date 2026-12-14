@@ -28,9 +28,9 @@ export function ScoreExplainer({ job, match }: { job: Job; match: MatchResult })
   }
 
   return (
-    <section className="rounded-2xl border border-line bg-panel p-5" data-testid="why" aria-labelledby={`${panelId}-h`}>
+    <section className="rounded-card bg-panel p-5 shadow-card md:p-6" data-testid="why" aria-labelledby={`${panelId}-h`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p id={`${panelId}-h`} className="text-[15px] font-semibold" data-testid="verdict" data-verdict={v}>
+        <p id={`${panelId}-h`} className="text-[15px] font-bold" data-testid="verdict" data-verdict={v}>
           {t('why.verdict', { verdict: t(`verdict.${v}` as DictKey), n: match.score, min: APPLY_THRESHOLD })}
         </p>
         <button
@@ -41,7 +41,7 @@ export function ScoreExplainer({ job, match }: { job: Job; match: MatchResult })
           aria-expanded={open}
           aria-controls={panelId}
           data-testid="why-toggle"
-          className="rounded-full border border-line-strong px-3 py-1 text-sm text-soft hover:border-accent hover:text-fg"
+          className="rounded-full border-2 border-accent px-4 py-1 text-sm font-bold text-accent hover:bg-accent hover:text-on-accent"
         >
           {t('why.toggle')} <span aria-hidden="true">{open ? '▴' : '▾'}</span>
         </button>

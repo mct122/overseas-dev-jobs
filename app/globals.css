@@ -1,27 +1,32 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: var(--font-inter-tight), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-dm-mono), ui-monospace, monospace;
-  /* Paper theme: warm off-white, white cards, one cobalt accent, vermilion for warnings */
+  /* Latin text in Nunito Sans; Japanese glyphs fall through to Noto Sans JP (loaded only in Japanese) or the system font. */
+  --font-sans: var(--font-nunito), var(--font-noto-jp, ui-sans-serif), "Hiragino Sans", "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* Friendly theme: cobalt sidebar, pale blue page, white rounded cards with a soft blue shadow */
   --color-accent: #1f4bff;
   --color-accent-hover: #1238d6;
   --color-on-accent: #ffffff;
+  --color-on-rail-soft: #e6ebff;
   --color-field: #ffffff;
-  --color-rail: #ebe8e1;
+  --color-rail: #1f4bff;
   --color-panel: #ffffff;
-  --color-raised: #f7f5f0;
-  --color-line: #d9d4ca;
-  --color-line-strong: #b9b1a3;
-  --color-fg: #111111;
-  --color-soft: #47433c;
-  --color-dim: #645e55;
+  --color-raised: #f3f5ff;
+  --color-line: #dfe5fb;
+  --color-line-strong: #7d89b8;
+  --color-fg: #10183a;
+  --color-soft: #3c4466;
+  --color-dim: #5a6285;
   --color-warn: #c2410c;
+  --color-warn-bg: #fff1ea;
+  --shadow-card: 0 6px 24px rgba(31, 75, 255, 0.08);
+  --radius-card: 24px;
 }
 
 html,
 body {
-  background: #f3f1ec;
+  background: #eef2ff;
   color: var(--color-fg);
 }
 
@@ -45,18 +50,12 @@ html:not([data-onb="todo"]) [data-onb-ssr] {
   outline: none;
 }
 
-.cursor-mark::after {
-  content: "";
-  display: inline-block;
-  width: 0.2em;
-  height: 0.2em;
-  margin-left: 0.06em;
-  border-radius: 999px;
-  background: var(--color-accent);
-  vertical-align: baseline;
-}
-
 /* Returning visitor with their own ranking: the prerendered list waits until it is re-ranked (see app/layout.tsx). */
 html[data-list-wait] [data-testid="job-list"] {
   visibility: hidden;
+}
+
+/* On the blue sidebar the focus ring is white. */
+[data-rail] :focus-visible {
+  outline-color: #fff;
 }
