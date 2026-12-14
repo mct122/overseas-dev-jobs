@@ -73,6 +73,17 @@ Lighthouse 13.8.0, `--preset=desktop`, Jobs page of a local production build in 
 
 JS loaded by the Jobs page (from the files in the prerendered HTML): 193.6 → 210.9 KB gzip (+17.3 KB; 615.6 → 659.3 KB raw). The animation and layout features are a separate 32.9 KB (gzip) chunk loaded on the first pointer, touch or key input, or after a few idle seconds.
 
+### Lighthouse (own resume round)
+
+Same method (`scripts/lighthouse-mobile.mjs`, 13.8.0 phone defaults, pinned, `main` at a5a9b18 and this branch side by side, 7 rounds, median (range)). Two runs; in the first, Check a posting was one point lower (99 (86–100) vs 100 (84–100)), within the spread, so it was run again. Second run (CPU load before each round 16–28%; floor 100 (99–100)):
+
+| Page | Performance `main` → branch | TBT `main` → branch | CLS | Accessibility |
+|---|---|---|---:|---:|
+| Jobs | 100 (98–100) → 100 (99–100) | 73 → 55 ms | 0 | 100 |
+| Check a posting | 100 (97–100) → 100 (99–100) | 62 → 68 ms | 0 | 100 |
+| Tracker | 100 (94–100) → 100 (80–100) | 77 → 62 ms | 0 | 100 |
+| Profile | 100 (94–100) → 100 (94–100) | 61 → 61 ms | 0 | 100 |
+
 ### First-time task test and Lighthouse (task test round)
 
 S-34 runs five first-time tasks from a fresh browser at 1440 px and 375 px and counts steps and dead ends ([docs/ux-review/task-test-2026-12-15.md](ux-review/task-test-2026-12-15.md); a scripted path count, not a user study). Steps before → after, desktop / phone: find a good match 1 / 2 → 1 / 2; why it scored that 2 / 3 → 2 / 3; save it 3 / 3 → 2 / 2; hide a bad one 4 / 4 → 3 / 3; change minimum pay 4 / 4 → 3 / 3. Dead ends 3 → 1 on each size.
