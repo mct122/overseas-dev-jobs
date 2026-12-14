@@ -1,0 +1,106 @@
+import type { Job, MatchResult } from './types'
+
+// Search, filters, sort and view of the Jobs list. Kept in the URL (so a view
+// can be shared or bookmarked) and in localStorage (so it is there next time).
+// The URL wins when it has any list parameter; otherwise the saved state is used.
+
+export const LIST_KEY = 'odj.list'
+
+export type SortKey = 'match' | 'pay' | 'newest'
+export const SORTS: SortKey[] = ['match', 'pay', 'newest']
+export type ListView = 'all' | 'saved' | 'hidden'
+export const VIEWS: ListView[] = ['all', 'saved', 'hidden']
+/** Minimum-score choices; 65 is the apply line (APPLY_THRESHOLD). */
+export const MIN_SCORES = [0, 40, 65, 80] as const
+
+export type ListState = {
+  q: string
+  where: string
+  remote: boolean
+  min: number
+  sort: SortKey
+  view: ListView
+}
+
+export const DEFAULT_LIST: ListState = { q: 'developer', where: 'Vancouver', remote: false, min: 0, sort: 'match', view: 'all' }
+
+const PARAMS = ['q', 'where', 'remote', 'min', 'sort', 'view'] as const
+
+function clean(v: Partial<Record<keyof ListState, unknown>>): ListState {
+  const min = Number(v.min)
+  return {
+    q: typeof v.q === 'string' ? v.q.slice(0, 100) : DEFAULT_LIST.q,
+    where: typeof v.where === 'string' ? v.where.slice(0, 100) : DEFAULT_LIST.where,
+    remote: v.remote === true || v.remote === '1' || v.remote === 'true',
+    min: (MIN_SCORES as readonly number[]).includes(min) ? min : DEFAULT_LIST.min,
+    sort: SORTS.includes(v.sort as SortKey) ? (v.sort as SortKey) : DEFAULT_LIST.sort,
+    view: VIEWS.includes(v.view as ListView) ? (v.view as ListView) : DEFAULT_LIST.view,
+  }
+}
+
+/** State from the URL query when it has any list parameter, else from storage, else the default. */
+export function resolveListState(search: string, stored: string | null): ListState {
+  const params = new URLSearchParams(search)
+  if (PARAMS.some((p) => params.has(p))) {
+    return clean(Object.fromEntries(PARAMS.filter((p) => params.has(p)).map((p) => [p, params.get(p)])))
+  }
+  if (stored) {
+    try {
+      const data = JSON.parse(stored)
+      if (data && typeof data === 'object' && !Array.isArray(data)) return clean(data)
+    } catch {}
+  }
+  return DEFAULT_LIST
+}
+
+/** Query string for a state; parameters at their default are left out. */
+export function toQuery(state: ListState): string {
+  const params = new URLSearchParams()
+  if (state.q !== DEFAULT_LIST.q) params.set('q', state.q)
+  if (state.where !== DEFAULT_LIST.where) params.set('where', state.where)
+  if (state.remote) params.set('remote', '1')
+  if (state.min !== DEFAULT_LIST.min) params.set('min', String(state.min))
+  if (state.sort !== DEFAULT_LIST.sort) params.set('sort', state.sort)
+  if (state.view !== DEFAULT_LIST.view) params.set('view', state.view)
+  const s = params.toString()
+  return s ? `?${s}` : ''
+}
+
+/** True when a filter narrows the list (search terms aside). */
+export function hasFilters(state: ListState): boolean {
+  return state.remote || state.min !== DEFAULT_LIST.min
+}
+
+export type Ranked = { job: Job; match: MatchResult }
+
+function midPay(job: Job): number {
+  const lo = job.salaryMin ?? job.salaryMax
+  const hi = job.salaryMax ?? job.salaryMin
+  return lo === null || hi === null ? -1 : (lo + hi) / 2
+}
+
+/** Ties keep the better match first, then the title, so the order is stable. */
+export function sortRanked(items: Ranked[], sort: SortKey): Ranked[] {
+  const byMatch = (a: Ranked, b: Ranked) => b.match.score - a.match.score || a.job.title.localeCompare(b.job.title)
+  const cmp =
+    sort === 'pay'
+      ? (a: Ranked, b: Ranked) => midPay(b.job) - midPay(a.job) || byMatch(a, b)
+      : sort === 'newest'
+        ? (a: Ranked, b: Ranked) => (b.job.postedAt || '').localeCompare(a.job.postedAt || '') || byMatch(a, b)
+        : byMatch
+  return [...items].sort(cmp)
+}
+
+/**
+ * Apply the view and the sort. Filters narrow the main list only: the saved
+ * and hidden lists always show everything in them, so nothing gets lost there.
+ */
+export function visibleJobs(items: Ranked[], state: ListState, saved: Set<string>, hidden: Set<string>): Ranked[] {
+  const inView =
+    state.view === 'hidden'
+      ? items.filter(({ job }) => hidden.has(job.id))
+      : state.view === 'saved'
+        ? items.filter(({ job }) => saved.has(job.id))
+        : items.filter(({ job, match }) => !hidden.has(job.id) && match.score >= state.min && (!state.remote || job.remote))
+  return sortRanked(inView, state.sort)
+}

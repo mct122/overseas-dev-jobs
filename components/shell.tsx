@@ -15,30 +15,37 @@ const NAV: { href: string; key: DictKey }[] = [
   { href: '/profile', key: 'nav.profile' },
 ]
 
-type Modes = { jobs: 'live' | 'demo'; analysis: 'claude' | 'demo' }
+export type Modes = { jobs: 'live' | 'demo'; analysis: 'claude' | 'demo' }
 
-export function Shell({ children }: { children: ReactNode }) {
+/** `initialModes` comes from the server render, so the banner is there from the first paint (no layout shift). */
+export function Shell({ children, initialModes = null }: { children: ReactNode; initialModes?: Modes | null }) {
   const { t } = useLang()
   const pathname = usePathname()
-  const [modes, setModes] = useState<Modes | null>(null)
+  const [modes, setModes] = useState<Modes | null>(initialModes)
 
   useEffect(() => {
     fetch('/api/config')
       .then((r) => r.json())
       .then(setModes)
-      .catch(() => setModes(null))
+      .catch(() => {})
   }, [])
 
   return (
     <div className="flex min-h-screen flex-col md:flex-row">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-accent focus:px-4 focus:py-2 focus:text-on-accent"
+      >
+        {t('a11y.skip')}
+      </a>
       <aside className="flex shrink-0 flex-col border-line bg-rail md:sticky md:top-0 md:h-screen md:w-64 md:border-r">
-        <div className="px-6 pt-6 pb-4">
+        <div className="px-6 pt-5 pb-3 md:pt-6 md:pb-4">
           <Link href="/" className="text-xl font-extrabold tracking-tight">
             {t('app.name')}
           </Link>
-          <p className="mt-1 text-sm text-dim">{t('app.tagline')}</p>
+          <p className="mt-1 hidden text-sm text-dim sm:block">{t('app.tagline')}</p>
         </div>
-        <nav className="flex flex-wrap gap-1 px-3 md:flex-col" aria-label="Main">
+        <nav className="grid grid-cols-4 gap-1 px-3 md:flex md:flex-col" aria-label="Main">
           {NAV.map((n) => {
             const active = n.href === '/' ? pathname === '/' : pathname.startsWith(n.href)
             return (
@@ -46,7 +53,7 @@ export function Shell({ children }: { children: ReactNode }) {
                 key={n.href}
                 href={n.href}
                 aria-current={active ? 'page' : undefined}
-                className={`rounded-lg border px-4 py-2 text-[15px] transition-colors ${
+                className={`flex items-center justify-center rounded-lg border px-1 py-2 text-center text-[13px] leading-tight transition-colors md:block md:px-4 md:text-left md:text-[15px] ${
                   active ? 'border-line bg-panel text-fg shadow-[inset_3px_0_0_#1f4bff]' : 'border-transparent text-soft hover:bg-panel hover:text-fg'
                 }`}
               >
@@ -69,7 +76,7 @@ export function Shell({ children }: { children: ReactNode }) {
           </p>
         </div>
       </aside>
-      <main className="min-w-0 flex-1">
+      <main id="main" tabIndex={-1} className="min-w-0 flex-1 focus:outline-none">
         <div className="flex items-center justify-between gap-4 px-6 pt-5 md:px-10">
           <p className="font-mono text-xs text-dim" data-testid="mode-banner">
             {modes ? (modes.jobs === 'demo' ? t('demo.banner') : t('live.banner')) : ' '}

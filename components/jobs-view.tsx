@@ -1,34 +1,105 @@
 'use client'
-import { m } from 'motion/react'
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { AnimatePresence, m } from 'motion/react'
+import Link from 'next/link'
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { JobDetail } from './job-detail'
 import { useMotionReady, useStill } from './motion-provider'
+import { Onboarding } from './onboarding'
 import { ScoreRing } from './score-ring'
+import { verdict } from '@/lib/explain'
 import { useLang } from '@/lib/i18n'
 import { formatCad, type DictKey } from '@/lib/i18n-core'
 import type { JobsResponse } from '@/lib/jobs'
+import {
+  DEFAULT_LIST,
+  hasFilters,
+  LIST_KEY,
+  MIN_SCORES,
+  resolveListState,
+  SORTS,
+  toQuery,
+  VIEWS,
+  visibleJobs,
+  type ListState,
+  type Ranked,
+} from '@/lib/list-state'
+import { hideJob, isSaved, toggleSaved, unhideJob } from '@/lib/marks'
 import { scoreJob } from '@/lib/match'
 import { MOTION, tween } from '@/lib/motion'
-import { useProfile, useTracker } from '@/lib/store'
+import { isSampleProfile } from '@/lib/onboarding'
+import { useHidden, useOnboarding, useProfile, useTracker } from '@/lib/store'
 import type { Job } from '@/lib/types'
+
+type Toast = { id: number; text: string; undo?: () => void }
+
+const VERDICT_TONE = { apply: 'text-accent', stretch: 'text-soft', skip: 'text-dim' } as const
+
+function BookmarkIcon({ filled }: { filled: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill={filled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
+      <path d="M6 3h12v18l-6-4-6 4z" />
+    </svg>
+  )
+}
+
+function HideIcon({ undo }: { undo: boolean }) {
+  return undo ? (
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M9 14 4 9l5-5" />
+      <path d="M4 9h11a5 5 0 0 1 0 10h-3" />
+    </svg>
+  ) : (
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+      <path d="M6 6l12 12M18 6 6 18" />
+    </svg>
+  )
+}
+
+/** Grey placeholder with the same size as a job card, shown while jobs load (no layout shift when they arrive). */
+function SkeletonCard() {
+  return (
+    <li aria-hidden="true" className="flex items-center gap-4 rounded-2xl border border-line bg-panel/60 p-4" data-testid="skeleton">
+      <span className="h-14 w-14 shrink-0 rounded-full border-4 border-line" />
+      <span className="min-w-0 flex-1">
+        <span className="flex h-6 items-center">
+          <span className="h-3.5 w-3/4 rounded bg-line" />
+        </span>
+        <span className="flex h-5 items-center">
+          <span className="h-3 w-1/2 rounded bg-line/70" />
+        </span>
+        <span className="mt-1 flex h-4 items-center">
+          <span className="h-2.5 w-1/3 rounded bg-line/70" />
+        </span>
+      </span>
+    </li>
+  )
+}
 
 export function JobsView() {
   const { t, lang } = useLang()
   const [profile] = useProfile()
   const [tracker, setTracker] = useTracker()
-  const [what, setWhat] = useState('developer')
-  const [where, setWhere] = useState('Vancouver')
+  const [hidden, setHidden] = useHidden()
+  const [onboarding, setOnboarding, onboardingLoaded] = useOnboarding()
+  const [state, setState] = useState<ListState>(DEFAULT_LIST)
+  const [ready, setReady] = useState(false)
+  const [what, setWhat] = useState(DEFAULT_LIST.q)
+  const [where, setWhere] = useState(DEFAULT_LIST.where)
   const [data, setData] = useState<JobsResponse | null>(null)
   const [failed, setFailed] = useState(false)
   const [loading, setLoading] = useState(true)
-  const [remoteOnly, setRemoteOnly] = useState(false)
-  const [minScore, setMinScore] = useState(0)
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [mobileDetail, setMobileDetail] = useState(false)
+  const [guideOpen, setGuideOpen] = useState(false)
+  const [toast, setToast] = useState<Toast | null>(null)
   const [analysisMode, setAnalysisMode] = useState<'claude' | 'demo' | null>(null)
   const reduced = useStill()
   const motionReady = useMotionReady()
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const toastSeq = useRef(0)
+  const backFocus = useRef<string | null>(null)
 
-  async function load(w: string, l: string, refresh = false) {
+  const load = useCallback(async (w: string, l: string, refresh = false) => {
     setLoading(true)
     setFailed(false)
     try {
@@ -43,145 +114,390 @@ export function JobsView() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [])
 
+  // Restore search, filters, sort and view from the URL (shared links) or from the last visit.
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- initial fetch on mount
-    void load('developer', 'Vancouver')
+    const initial = resolveListState(window.location.search, window.localStorage.getItem(LIST_KEY))
+    /* eslint-disable react-hooks/set-state-in-effect -- read the URL and storage once after hydration */
+    setState(initial)
+    setWhat(initial.q)
+    setWhere(initial.where)
+    setReady(true)
+    const fromHash = window.location.hash.slice(1)
+    if (fromHash) {
+      setSelectedId(decodeURIComponent(fromHash))
+      if (window.innerWidth < 1024) setMobileDetail(true)
+    }
+    /* eslint-enable react-hooks/set-state-in-effect */
+    void load(initial.q, initial.where)
     fetch('/api/config')
       .then((r) => r.json())
       .then((c) => setAnalysisMode(c.analysis === 'claude' ? 'claude' : 'demo'))
       .catch(() => setAnalysisMode('claude')) // unknown: never auto-run, wait for a click
-    const fromHash = window.location.hash.slice(1)
-    if (fromHash) setSelectedId(decodeURIComponent(fromHash))
-  }, [])
+  }, [load])
 
-  const ranked = useMemo(() => {
-    const jobs: Job[] = data?.jobs ?? []
-    return jobs
-      .map((job) => ({ job, match: scoreJob(job, profile) }))
-      .filter(({ job, match }) => match.score >= minScore && (!remoteOnly || job.remote))
-      .sort((a, b) => b.match.score - a.match.score)
-  }, [data, profile, minScore, remoteOnly])
+  // Keep the URL and storage in step with the list state.
+  useEffect(() => {
+    if (!ready) return
+    window.localStorage.setItem(LIST_KEY, JSON.stringify(state))
+    const url = `${window.location.pathname}${toQuery(state)}${window.location.hash}`
+    if (url !== `${window.location.pathname}${window.location.search}${window.location.hash}`) history.replaceState(history.state, '', url)
+  }, [state, ready])
+
+  useEffect(
+    () => () => {
+      if (toastTimer.current) clearTimeout(toastTimer.current)
+    },
+    [],
+  )
+
+  const scored: Ranked[] = useMemo(() => (data?.jobs ?? []).map((job) => ({ job, match: scoreJob(job, profile) })), [data, profile])
+  const savedIds = useMemo(() => new Set(scored.filter(({ job }) => isSaved(tracker, job.id)).map(({ job }) => job.id)), [scored, tracker])
+  const hiddenIds = useMemo(() => new Set(Object.keys(hidden)), [hidden])
+  const ranked = useMemo(() => visibleJobs(scored, state, savedIds, hiddenIds), [scored, state, savedIds, hiddenIds])
+  const counts = useMemo(
+    () => ({
+      all: visibleJobs(scored, { ...state, view: 'all' }, savedIds, hiddenIds).length,
+      saved: scored.filter(({ job }) => savedIds.has(job.id)).length,
+      hidden: scored.filter(({ job }) => hiddenIds.has(job.id)).length,
+    }),
+    [scored, state, savedIds, hiddenIds],
+  )
+  const unfilteredAll = scored.filter(({ job }) => !hiddenIds.has(job.id)).length
 
   const selected = ranked.find((r) => r.job.id === selectedId) ?? ranked[0]
+  const update = (patch: Partial<ListState>) => setState((s) => ({ ...s, ...patch }))
+
+  function showToast(text: string, undo?: () => void) {
+    if (toastTimer.current) clearTimeout(toastTimer.current)
+    const id = (toastSeq.current += 1)
+    setToast({ id, text, undo })
+    toastTimer.current = setTimeout(() => setToast((cur) => (cur?.id === id ? null : cur)), 7000)
+  }
+
+  function focusCard(id: string | undefined) {
+    requestAnimationFrame(() => {
+      const el = id ? document.querySelector<HTMLElement>(`[data-job-id="${CSS.escape(id)}"]`) : null
+      ;(el ?? document.getElementById('job-list-heading'))?.focus()
+    })
+  }
 
   function select(id: string) {
     setSelectedId(id)
-    history.replaceState(null, '', `#${encodeURIComponent(id)}`)
-    if (window.innerWidth < 1024) document.getElementById('detail')?.scrollIntoView({ behavior: 'smooth' })
+    history.replaceState(history.state, '', `${window.location.pathname}${window.location.search}#${encodeURIComponent(id)}`)
+    if (window.innerWidth < 1024) {
+      setMobileDetail(true)
+      requestAnimationFrame(() => {
+        window.scrollTo({ top: 0 })
+        document.getElementById('detail-title')?.focus()
+      })
+    }
+  }
+
+  function backToList() {
+    backFocus.current = selected?.job.id ?? null
+    setMobileDetail(false)
+  }
+
+  // After "Back to the list" the list is visible again: return focus to the card that was open.
+  useEffect(() => {
+    const id = backFocus.current
+    if (mobileDetail || !id) return
+    backFocus.current = null
+    const el = document.querySelector<HTMLElement>(`[data-job-id="${CSS.escape(id)}"]`)
+    el?.scrollIntoView({ block: 'center' })
+    el?.focus()
+  }, [mobileDetail])
+
+  function onHide(job: Job, index: number) {
+    const wasHidden = job.id in hidden
+    const neighbour = ranked[index + 1]?.job.id ?? ranked[index - 1]?.job.id
+    if (wasHidden) {
+      setHidden((h) => unhideJob(h, job.id))
+      showToast(t('toast.unhidden', { title: job.title }), () => setHidden((h) => hideJob(h, job)))
+    } else {
+      setHidden((h) => hideJob(h, job))
+      showToast(t('toast.hidden', { title: job.title }), () => setHidden((h) => unhideJob(h, job.id)))
+    }
+    if (selected?.job.id === job.id && neighbour) setSelectedId(neighbour)
+    focusCard(neighbour)
+  }
+
+  function onSave(job: Job, score: number) {
+    const was = isSaved(tracker, job.id)
+    setTracker((tr) => toggleSaved(tr, job, score))
+    showToast(was ? t('toast.unsaved', { title: job.title }) : t('toast.saved', { title: job.title }), () => setTracker((tr) => toggleSaved(tr, job, score)))
   }
 
   function submit(e: FormEvent) {
     e.preventDefault()
     setSelectedId(null)
+    update({ q: what, where })
     void load(what, where)
   }
 
+  function resetSearch() {
+    setWhat(DEFAULT_LIST.q)
+    setWhere(DEFAULT_LIST.where)
+    update({ q: DEFAULT_LIST.q, where: DEFAULT_LIST.where })
+    void load(DEFAULT_LIST.q, DEFAULT_LIST.where)
+  }
+
+  function closeGuide() {
+    setOnboarding({ done: true })
+    setGuideOpen(false)
+  }
+
+  const showGuide = guideOpen || (onboardingLoaded && !onboarding.done)
   const input = 'w-full rounded-xl border border-line bg-panel px-4 py-2.5 text-fg placeholder:text-dim focus:border-accent focus:outline-none'
+  const selectCls = 'rounded-xl border border-line bg-panel px-3 py-2 text-sm text-fg focus:border-accent focus:outline-none'
+  const listOnly = mobileDetail ? 'max-lg:hidden' : ''
+  const noJobsAtAll = !loading && !failed && data !== null && scored.length === 0
+  const primary = 'mt-4 rounded-full bg-accent px-4 py-2 text-sm font-semibold text-on-accent hover:bg-accent-hover'
+  const link = 'text-accent underline decoration-accent/40 hover:decoration-accent'
 
   return (
-    <div className="px-6 pb-16 pt-6 md:px-10">
+    <div className="px-6 pb-24 pt-6 md:px-10">
       <h1 className="cursor-mark text-4xl font-extrabold tracking-tighter md:text-6xl">{t('nav.jobs')}</h1>
       <p className="mt-3 font-mono text-sm text-dim">
-        {data ? `${t('list.count', { n: ranked.length })} · ${t('list.sortedBy')} · ${profile.headline}` : t('list.loading')}
+        <span aria-live="polite">{data ? `${t('list.count', { n: ranked.length })} · ${t(`sort.${state.sort}` as DictKey)}` : t('list.loading')}</span>
+      </p>
+      <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-soft" data-testid="ranked-for">
+        <span>{t('list.rankedFor', { who: isSampleProfile(profile) ? t('list.sampleProfile') : t('list.yourProfile') })}</span>
+        <Link href="/profile" className={link}>
+          {t('list.editProfile')}
+        </Link>
+        <button type="button" onClick={() => setGuideOpen(true)} className={link} data-testid="open-guide">
+          {t('list.howScore')}
+        </button>
       </p>
 
-      <form onSubmit={submit} className="mt-6 grid gap-3 md:grid-cols-[2fr_1.3fr_auto]" role="search">
-        <label className="block">
-          <span className="sr-only">{t('search.what')}</span>
-          <input className={input} value={what} onChange={(e) => setWhat(e.target.value)} placeholder={t('search.what')} name="what" />
-        </label>
-        <label className="block">
-          <span className="sr-only">{t('search.where')}</span>
-          <input className={input} value={where} onChange={(e) => setWhere(e.target.value)} placeholder={t('search.where')} name="where" />
-        </label>
-        <button type="submit" className="rounded-xl bg-accent px-6 py-2.5 font-semibold text-on-accent hover:bg-accent-hover">
-          {t('search.submit')}
-        </button>
-      </form>
-      <div className="mt-3 flex flex-wrap items-center gap-5 text-sm text-soft">
-        <label className="flex items-center gap-2">
-          <input type="checkbox" checked={remoteOnly} onChange={(e) => setRemoteOnly(e.target.checked)} className="accent-[#1f4bff]" />
-          {t('search.remoteOnly')}
-        </label>
-        <label className="flex items-center gap-2">
-          {t('search.minScore')}
-          <input type="range" min={0} max={90} step={10} value={minScore} onChange={(e) => setMinScore(Number(e.target.value))} className="accent-[#1f4bff]" />
-          <span className="w-8 font-mono">{minScore}</span>
-        </label>
+      <div className={listOnly}>
+        <form onSubmit={submit} className="mt-6 grid grid-cols-2 gap-2 md:grid-cols-[2fr_1.3fr_auto] md:gap-3" role="search">
+          <label className="block">
+            <span className="sr-only">{t('search.what')}</span>
+            <input className={input} value={what} onChange={(e) => setWhat(e.target.value)} placeholder={t('search.what')} name="what" />
+          </label>
+          <label className="block">
+            <span className="sr-only">{t('search.where')}</span>
+            <input className={input} value={where} onChange={(e) => setWhere(e.target.value)} placeholder={t('search.where')} name="where" />
+          </label>
+          <button type="submit" className="col-span-2 rounded-xl bg-accent px-6 py-2.5 font-semibold text-on-accent hover:bg-accent-hover md:col-span-1">
+            {t('search.submit')}
+          </button>
+        </form>
+
+        <div role="group" aria-label={t('filter.label')} className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm text-soft" data-testid="filters">
+          <label className="flex items-center gap-2">
+            <input type="checkbox" checked={state.remote} onChange={(e) => update({ remote: e.target.checked })} className="accent-[#1f4bff]" name="remote" />
+            {t('search.remoteOnly')}
+          </label>
+          <label className="flex items-center gap-2">
+            {t('search.minScore')}
+            <select value={state.min} onChange={(e) => update({ min: Number(e.target.value) })} className={selectCls} name="min">
+              {MIN_SCORES.map((n) => (
+                <option key={n} value={n}>
+                  {t(`min.${n}` as DictKey)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex items-center gap-2">
+            {t('filter.sort')}
+            <select value={state.sort} onChange={(e) => update({ sort: e.target.value as ListState['sort'] })} className={selectCls} name="sort">
+              {SORTS.map((s) => (
+                <option key={s} value={s}>
+                  {t(`sort.${s}` as DictKey)}
+                </option>
+              ))}
+            </select>
+          </label>
+          {hasFilters(state) && (
+            <button type="button" onClick={() => update({ remote: false, min: 0 })} className={link} data-testid="clear-filters">
+              {t('filter.clear')}
+            </button>
+          )}
+        </div>
+
+        <div role="group" aria-label={t('view.label')} className="mt-4 inline-flex max-w-full flex-wrap rounded-2xl border border-line bg-panel p-0.5 text-sm" data-testid="views">
+          {VIEWS.map((v) => (
+            <button
+              key={v}
+              type="button"
+              aria-pressed={state.view === v}
+              data-view={v}
+              onClick={() => update({ view: v })}
+              className={`whitespace-nowrap rounded-full px-3 py-1 transition-colors ${state.view === v ? 'bg-accent text-on-accent' : 'text-soft hover:text-fg'}`}
+            >
+              {t(`view.${v}` as DictKey, { n: data ? counts[v] : '…' })}
+            </button>
+          ))}
+        </div>
+
+        {data?.mode === 'live' && (
+          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs text-dim" data-testid="fetch-status">
+            {data.fetchedAt && <span>{t('list.updated', { time: new Date(data.fetchedAt).toLocaleString(lang === 'ja' ? 'ja-JP' : 'en-CA') })}</span>}
+            {data.fromCache && <span>· {t('list.cached')}</span>}
+            {data.sources && data.sources.adzuna.status !== 'off' && (
+              <span className={data.sources.adzuna.status === 'quota' ? 'text-warn' : ''}>
+                ·{' '}
+                {data.sources.adzuna.status === 'quota'
+                  ? t('list.adzunaQuota')
+                  : t('list.adzunaUsage', { used: data.sources.adzuna.used, limit: data.sources.adzuna.limit })}
+              </span>
+            )}
+            {data.sources && data.sources.boards.failed.length > 0 && (
+              <span>· {t('list.boardsFailed', { names: data.sources.boards.failed.join(', ') })}</span>
+            )}
+            <button
+              type="button"
+              onClick={() => void load(state.q, state.where, true)}
+              disabled={loading}
+              className="rounded-full border border-line-strong px-3 py-1 text-soft hover:border-accent hover:text-accent disabled:opacity-50"
+            >
+              {t('list.refresh')}
+            </button>
+          </div>
+        )}
       </div>
 
-      {data?.mode === 'live' && (
-        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs text-dim" data-testid="fetch-status">
-          {data.fetchedAt && <span>{t('list.updated', { time: new Date(data.fetchedAt).toLocaleString(lang === 'ja' ? 'ja-JP' : 'en-CA') })}</span>}
-          {data.fromCache && <span>· {t('list.cached')}</span>}
-          {data.sources && data.sources.adzuna.status !== 'off' && (
-            <span className={data.sources.adzuna.status === 'quota' ? 'text-warn' : ''}>
-              ·{' '}
-              {data.sources.adzuna.status === 'quota'
-                ? t('list.adzunaQuota')
-                : t('list.adzunaUsage', { used: data.sources.adzuna.used, limit: data.sources.adzuna.limit })}
-            </span>
-          )}
-          {data.sources && data.sources.boards.failed.length > 0 && (
-            <span>· {t('list.boardsFailed', { names: data.sources.boards.failed.join(', ') })}</span>
-          )}
-          <button
-            type="button"
-            onClick={() => void load(what, where, true)}
-            disabled={loading}
-            className="rounded-full border border-line-strong px-3 py-1 text-soft hover:border-accent hover:text-accent disabled:opacity-50"
-          >
-            {t('list.refresh')}
+      {failed && !loading && (
+        <div role="alert" className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warn/50 p-4 text-warn" data-testid="error">
+          <p>{t('list.error')}</p>
+          <button type="button" onClick={() => void load(state.q, state.where)} className="rounded-full bg-warn px-4 py-1.5 text-sm font-semibold text-on-accent">
+            {t('error.retry')}
           </button>
         </div>
       )}
 
-      {failed && <p className="mt-6 rounded-xl border border-warn/50 p-4 text-warn">{t('list.error')}</p>}
+      <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(320px,1fr)_minmax(0,1.6fr)]">
+        <section className={`min-w-0 ${listOnly}`} aria-labelledby="job-list-heading">
+          <h2 id="job-list-heading" tabIndex={-1} className="sr-only">
+            {t('list.listLabel')}
+          </h2>
+          <ol className="space-y-3" data-testid="job-list" aria-busy={loading}>
+            {loading && Array.from({ length: 5 }, (_, i) => <SkeletonCard key={i} />)}
+            {!loading &&
+              ranked.map(({ job, match }, index) => {
+                const active = selected?.job.id === job.id
+                const entry = tracker[job.id]
+                const st = entry?.status
+                const v = verdict(match.score)
+                const isHidden = job.id in hidden
+                const saveLabel = entry ? t('card.unsave', { title: job.title }) : t('card.save', { title: job.title })
+                const hideLabel = isHidden ? t('card.unhide', { title: job.title }) : t('card.hide', { title: job.title })
+                return (
+                  // Cards slide to their new place when filters or the ranking change
+                  // (transform only, so nothing else on the page shifts).
+                  <m.li
+                    key={job.id}
+                    layout={motionReady ? 'position' : false}
+                    initial={reduced ? false : { opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ ...tween(MOTION.enterMs, reduced), layout: tween(MOTION.layoutMs, reduced) }}
+                    className="relative"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => select(job.id)}
+                      aria-current={active ? 'true' : undefined}
+                      data-job-id={job.id}
+                      className={`flex w-full items-center gap-4 rounded-2xl border p-4 text-left transition ${
+                        active ? 'border-accent bg-panel shadow-[0_6px_24px_-12px_rgba(31,75,255,0.45)]' : 'border-line bg-panel/60 hover:border-line-strong'
+                      }`}
+                    >
+                      <ScoreRing score={match.score} label={t('score.aria', { n: match.score })} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-semibold">{job.title}</span>
+                        <span className="block truncate text-sm text-soft">
+                          {job.company} · {job.location}
+                        </span>
+                        <span className="mt-1 block truncate pr-20 font-mono text-xs text-dim">
+                          <span className={VERDICT_TONE[v]}>{t(`verdict.${v}` as DictKey)}</span>
+                          {' · '}
+                          {job.salaryMin ? formatCad(job.salaryMin, lang) + (job.salaryMax && job.salaryMax !== job.salaryMin ? `–${formatCad(job.salaryMax, lang)}` : '') : t('job.salaryNone')}
+                          {st ? ` · ${t(`status.${st}` as DictKey)}` : ''}
+                        </span>
+                      </span>
+                    </button>
+                    <span className="absolute bottom-2 right-2 flex gap-1">
+                      {entry && st !== 'saved' ? (
+                        <span className="flex h-9 w-9 items-center justify-center text-accent" title={t('card.tracked', { title: job.title, status: t(`status.${st}` as DictKey) })}>
+                          <BookmarkIcon filled />
+                          <span className="sr-only">{t('card.tracked', { title: job.title, status: t(`status.${st}` as DictKey) })}</span>
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => onSave(job, match.score)}
+                          aria-pressed={!!entry}
+                          aria-label={saveLabel}
+                          title={saveLabel}
+                          data-action="save"
+                          className={`flex h-9 w-9 items-center justify-center rounded-full hover:bg-raised ${entry ? 'text-accent' : 'text-dim hover:text-fg'}`}
+                        >
+                          <BookmarkIcon filled={!!entry} />
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => onHide(job, index)}
+                        aria-label={hideLabel}
+                        title={hideLabel}
+                        data-action={isHidden ? 'unhide' : 'hide'}
+                        className="flex h-9 w-9 items-center justify-center rounded-full text-dim hover:bg-raised hover:text-fg"
+                      >
+                        <HideIcon undo={isHidden} />
+                      </button>
+                    </span>
+                  </m.li>
+                )
+              })}
+          </ol>
 
-      <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(320px,1fr)_minmax(0,1.6fr)]">
-        <ol className="min-w-0 space-y-3" data-testid="job-list" aria-busy={loading}>
-          {!loading && ranked.length === 0 && !failed && <li className="text-dim">{t('list.empty')}</li>}
-          {ranked.map(({ job, match }) => {
-            const active = selected?.job.id === job.id
-            const st = tracker[job.id]?.status
-            return (
-              // Cards slide to their new place when filters or the ranking change
-              // (transform only, so nothing else on the page shifts).
-              <m.li
-                key={job.id}
-                layout={motionReady ? 'position' : false}
-                initial={reduced ? false : { opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ ...tween(MOTION.enterMs, reduced), layout: tween(MOTION.layoutMs, reduced) }}
-              >
-                <button
-                  type="button"
-                  onClick={() => select(job.id)}
-                  aria-current={active ? 'true' : undefined}
-                  data-job-id={job.id}
-                  className={`flex w-full items-center gap-4 rounded-2xl border p-4 text-left transition ${
-                    active ? 'border-accent bg-panel shadow-[0_6px_24px_-12px_rgba(31,75,255,0.45)]' : 'border-line bg-panel/60 hover:border-line-strong'
-                  }`}
-                >
-                  <ScoreRing score={match.score} label={t('job.match')} />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-semibold">{job.title}</span>
-                    <span className="block truncate text-sm text-soft">
-                      {job.company} · {job.location}
-                    </span>
-                    <span className="mt-1 block font-mono text-xs text-dim">
-                      {job.salaryMin ? formatCad(job.salaryMin, lang) + (job.salaryMax && job.salaryMax !== job.salaryMin ? `–${formatCad(job.salaryMax, lang)}` : '') : t('job.salaryNone')}
-                      {st ? ` · ${t(`status.${st}` as DictKey)}` : ''}
-                    </span>
-                  </span>
-                </button>
-              </m.li>
-            )
-          })}
-        </ol>
-        <div id="detail" className="min-w-0 lg:sticky lg:top-6 lg:self-start">
+          {!loading && !failed && ranked.length === 0 && (
+            <div className="rounded-2xl border border-dashed border-line-strong p-6 text-soft" data-testid="empty">
+              {noJobsAtAll ? (
+                <>
+                  <p className="font-semibold text-fg">{t('empty.search', { q: state.q, where: state.where })}</p>
+                  <p className="mt-1 text-sm">{t('empty.searchHint')}</p>
+                  <button type="button" onClick={resetSearch} className={primary}>
+                    {t('empty.resetSearch')}
+                  </button>
+                </>
+              ) : state.view !== 'all' ? (
+                <>
+                  <p>{t(state.view === 'saved' ? 'empty.saved' : 'empty.hidden')}</p>
+                  <button type="button" onClick={() => update({ view: 'all' })} className={primary}>
+                    {t('empty.showAll')}
+                  </button>
+                </>
+              ) : (
+                <>
+                  <p className="font-semibold text-fg">{t('list.empty')}</p>
+                  <p className="mt-1 text-sm">{t('empty.filteredHint', { n: unfilteredAll })}</p>
+                  <button type="button" onClick={() => update({ remote: false, min: 0 })} className={primary} data-testid="empty-clear">
+                    {t('filter.clear')}
+                  </button>
+                </>
+              )}
+            </div>
+          )}
+        </section>
+
+        <div id="detail" className={`min-w-0 lg:sticky lg:top-6 lg:self-start ${mobileDetail ? '' : 'max-lg:hidden'}`}>
+          {mobileDetail && (
+            <button
+              type="button"
+              onClick={backToList}
+              className="mb-4 rounded-full border border-line-strong px-4 py-2 text-sm text-soft hover:border-accent hover:text-fg lg:hidden"
+              data-testid="back-to-list"
+            >
+              <span aria-hidden="true">← </span>
+              {t('detail.back')}
+            </button>
+          )}
           {selected && analysisMode ? (
             <JobDetail
               key={selected.job.id}
@@ -192,11 +508,56 @@ export function JobsView() {
               tracker={tracker}
               onTracker={setTracker}
             />
+          ) : loading ? (
+            <div aria-hidden="true" className="space-y-6" data-testid="detail-skeleton">
+              <div className="flex items-start gap-5">
+                <span className="h-[76px] w-[76px] shrink-0 rounded-full border-4 border-line" />
+                <span className="mt-2 block h-7 w-2/3 rounded bg-line" />
+              </div>
+              <div className="h-24 rounded-2xl border border-line bg-panel" />
+              <div className="h-32 rounded-2xl border border-line bg-panel" />
+            </div>
           ) : (
-            !loading && <p className="text-dim">{t('job.select')}</p>
+            ranked.length > 0 && <p className="text-dim">{t('job.select')}</p>
           )}
         </div>
       </div>
+
+      <div className="pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-4" role="status" aria-live="polite">
+        <AnimatePresence>
+          {toast && (
+            <m.div
+              key={toast.id}
+              initial={reduced ? false : { opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={reduced ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, y: 8 }}
+              transition={tween(MOTION.enterMs, reduced)}
+              className="pointer-events-auto flex max-w-md items-center gap-3 rounded-xl bg-fg px-4 py-3 text-sm text-white shadow-lg"
+              data-testid="toast"
+            >
+              <span className="min-w-0 flex-1">{toast.text}</span>
+              {toast.undo && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    toast.undo?.()
+                    setToast(null)
+                  }}
+                  className="rounded-full px-2 py-1 font-semibold text-[#b9c6ff] underline hover:text-white"
+                  data-testid="undo"
+                >
+                  {t('toast.undo')}
+                </button>
+              )}
+              <button type="button" onClick={() => setToast(null)} aria-label={t('toast.dismiss')} className="px-1 text-lg leading-none text-white/80 hover:text-white">
+                ×
+              </button>
+            </m.div>
+          )}
+        </AnimatePresence>
+      </div>
+
+      {showGuide && <Onboarding onClose={closeGuide} />}
     </div>
   )
 }
