@@ -1,0 +1,316 @@
+{
+  "_about": "Labels assigned only from the written rules in docs/ranking-eval.md by a labeller that did not see any match score or the scorer code; these are rule labels, not the owner's judgement. Date 2026-12-15.",
+  "_method": "Read: docs/ranking-eval.md, docs/eval/holdout-2026-12-15b.json (title, location, summary, description) and only the _method key of docs/eval/holdout-2026-12-15-rule-labels.json, whose readings are reused. Profile as written: 3 years, Vancouver, remote in Canada OK; skills Java, TypeScript, JavaScript, Python, SQL, Shell, Spring, React, Next.js, Node.js, AWS, Linux, Git, PostgreSQL, SOAP, EDI, Claude, AWS Bedrock, LLMs (+ implied); min salary 80,000 CAD; not citizen/PR. Open to senior roles is OFF as the rules state, so R3 is literal: senior/staff/lead/principal/head of/director and intern/co-op/student = skip; 'manager' and 'II' are not R3 words. R1 counts technical skills (languages, frameworks, cloud, databases, tools) that the posting asks for in its requirement/qualification lines, required and nice-to-have alike, taken from summary.skillsNamed + otherTechNamed plus tech named in requirementLines; practices (testing, code review, client-facing, mentoring, agile) are not counted; each named technology is one ask even inside 'e.g.'/'or' lists (this is the main judgement; uncertain where an either-or reading flips the label). When a posting asks no specific technical skill, R1 is treated as holding (nothing asked is missing), marked uncertain. REST APIs, Go, Docker, Kubernetes, GCP, MySQL, Kotlin, Swift, Haskell, Redux etc. are not in the profile. R2: location field plus locationSentences; Instacart 'Canada - Remote (ON, AB, BC, or NS Only)' includes BC so passes. R4 uses the highest general minimum in summary.yearsSentences (minYearsStated can miss, e.g. Kabam 3+); ranges use the low end (1-4 -> 1, 3-5 -> 3); company-history years ignored; 'preferred' minimums still counted. R5 uses summary.salarySentences; USD tops taken as at least the same number in CAD (all far above 80,000); unstated currency treated likewise; benefits/funding figures are not salary. R6: visa-sponsorship sentences and 'citizen, PR or valid work permit' are not a citizenship/PR/clearance requirement. Every rule was judged for every posting even after one failed. Text inside postings addressed to AI tools (Chainguard #15) was ignored.",
+  "labels": [
+    {
+      "n": 1,
+      "id": "ashby-ramp-6511d68f-b65d-4499-962f-7e2f75eabe3f",
+      "label": "skip",
+      "rules": {
+        "R1": "pass: asks TypeScript, JavaScript, React, Vite; held 3/4",
+        "R2": "pass: Remote (Canada) listed",
+        "R3": "pass: no level word in title",
+        "R4": "FAIL: \"Minimum of 5 years of frontend engineering experience preferred\" -> 5 > 4",
+        "R5": "pass: no salary posted (Fertility HRA is a benefit, not pay)",
+        "R6": "pass: no citizenship/PR/clearance requirement"
+      },
+      "reason": "Only R4 fails: minimum of 5 years.",
+      "uncertain": true,
+      "uncertainWhy": "The 5 years is worded \"preferred\"; a reader who counts only hard requirements would pass R4 and the label would flip to apply."
+    },
+    {
+      "n": 2,
+      "id": "ashby-render-c7d896f2-20a9-4b44-9f7d-13929a0fe453",
+      "label": "skip",
+      "rules": {
+        "R1": "FAIL: asks TypeScript, Go, React, Kubernetes, Terraform, PostgreSQL, Temporal (all nice-to-have); held 3/7",
+        "R2": "pass: Remote: Canada",
+        "R3": "pass: \"all levels\" is not a senior word",
+        "R4": "FAIL: 6+ years",
+        "R5": "pass: no salary posted (funding figure is not pay)",
+        "R6": "pass: \"not eligible for new visa sponsorship\" is not citizenship/PR/clearance"
+      },
+      "reason": "6+ years and under half the named stack held.",
+      "uncertain": false
+    },
+    {
+      "n": 3,
+      "id": "ashby-render-73de6dd2-1c55-4061-ae71-275e6dead00d",
+      "label": "skip",
+      "rules": {
+        "R1": "FAIL: same stack as #2; held 3/7",
+        "R2": "pass: SF or Remote (US/Canada)",
+        "R3": "pass: no level word",
+        "R4": "FAIL: 6+ years",
+        "R5": "pass: no salary posted",
+        "R6": "pass: visa-sponsorship sentence only"
+      },
+      "reason": "6+ years and under half the named stack held.",
+      "uncertain": false
+    },
+    {
+      "n": 4,
+      "id": "greenhouse-mozilla-8302305",
+      "label": "skip",
+      "rules": {
+        "R1": "FAIL: asks Swift, SwiftUI; held 0/2",
+        "R2": "pass: Remote Canada",
+        "R3": "pass: no level word",
+        "R4": "pass: 2+ years",
+        "R5": "pass: top 110,000 CAD (Tier 1) / 99,000 CAD (Tier 2), both >= 80,000",
+        "R6": "pass: none"
+      },
+      "reason": "Native iOS (Swift) role; profile holds none of the asked skills.",
+      "uncertain": false
+    },
+    {
+      "n": 5,
+      "id": "greenhouse-brex-8641195002",
+      "label": "apply",
+      "rules": {
+        "R1": "pass (judgement): no technical skill is asked (only leadership, product sense, mentoring); with nothing asked, nothing is missing",
+        "R2": "pass: Vancouver office, hybrid 3 days",
+        "R3": "pass: \"Engineering Manager\" - manager is not in the R3 list (same reading as the earlier set)",
+        "R4": "pass: no years stated",
+        "R5": "pass: 240,000-300,000 CAD",
+        "R6": "pass: none"
+      },
+      "reason": "Every rule holds literally: manager is not an R3 word and no skills are asked.",
+      "uncertain": true,
+      "uncertainWhy": "Two readings flip it: R1 with zero asked skills treated as unmet (no evidence of fit), or R3 read as covering management titles (\"staff-engineer-level technical bar\"). It is a people-manager role."
+    },
+    {
+      "n": 6,
+      "id": "ashby-ramp-f564dcf9-9390-4a3f-896f-8047a5086040",
+      "label": "apply",
+      "rules": {
+        "R1": "pass (judgement): asks Kotlin, Compose (required) plus React, TypeScript, Python, Flask, SQL (nice-to-have); held 4/7 (React, TypeScript, Python, SQL)",
+        "R2": "pass: Remote (Canada)",
+        "R3": "pass: no level word",
+        "R4": "pass: minimum 1 year",
+        "R5": "pass: no salary posted",
+        "R6": "pass: none"
+      },
+      "reason": "Counting nice-to-haves, 4 of 7 skills held; 1 year asked.",
+      "uncertain": true,
+      "uncertainWhy": "If R1 counts only the required skills (Kotlin, Compose), 0/2 held and the label flips to skip."
+    },
+    {
+      "n": 7,
+      "id": "ashby-render-af5b6699-2e4a-47de-99f7-664baa738190",
+      "label": "skip",
+      "rules": {
+        "R1": "FAIL: asks Go, Rust, Kubernetes, Docker (containers), Linux, eBPF; held 1/6 (Linux)",
+        "R2": "pass: Remote: Canada",
+        "R3": "pass: no level word",
+        "R4": "FAIL: at least 7 years",
+        "R5": "pass: no salary posted",
+        "R6": "pass: visa-sponsorship sentence only"
+      },
+      "reason": "7 years and an infrastructure stack the profile does not hold.",
+      "uncertain": false
+    },
+    {
+      "n": 8,
+      "id": "lever-kabam-8a406eca-f45c-43d8-bec8-2d841b4e32ac",
+      "label": "skip",
+      "rules": {
+        "R1": "FAIL (judgement): asks Unity, Objective-C, Swift, Java, Git, Perforce, Jenkins, Linux; held 3/8 (Java, Git, Linux)",
+        "R2": "pass: on-site Downtown Vancouver",
+        "R3": "pass: \"(Systems)\" is not a level",
+        "R4": "pass: 3+ years (from yearsSentences; minYearsStated missed it)",
+        "R5": "pass: no salary posted",
+        "R6": "pass: none"
+      },
+      "reason": "Unity/mobile-native stack; under half held.",
+      "uncertain": true,
+      "uncertainWhy": "Counts are close to the line: if Perforce, Jenkins and Objective-C are not counted as asks (or Objective-C/Swift/Java read as one either-or ask), held reaches half and the label flips to apply."
+    },
+    {
+      "n": 9,
+      "id": "ashby-neofinancial-6f4727b7-8d2d-4da5-9591-df66f62d6239",
+      "label": "apply",
+      "rules": {
+        "R1": "pass (judgement): requirement lines name no specific technical skill (AWS/Git/Snowflake are not asked in the requirements); with nothing asked, nothing is missing. Even counting AWS, Git, REST APIs, Snowflake it is 2/4 = half",
+        "R2": "pass: remote, \"candidates must be located within Canada\"",
+        "R3": "pass: \"Technical Product Manager\" - no R3 word",
+        "R4": "pass: no years stated (\"substantial experience\" has no number)",
+        "R5": "pass: no figure posted",
+        "R6": "pass: \"Canadian citizen, Permanent Resident or have a valid work permit\" - a work permit is accepted, so this is eligibility, not a citizenship/PR requirement"
+      },
+      "reason": "Every rule holds literally, though it is a product-management role, not development.",
+      "uncertain": true,
+      "uncertainWhy": "The rules have no \"development role\" test; anyone reading the profile as a developer job search, or R6 as a PR requirement, or R1 with zero asks as unmet, would label skip."
+    },
+    {
+      "n": 10,
+      "id": "greenhouse-mercury-6101145004",
+      "label": "apply",
+      "rules": {
+        "R1": "pass: asks Haskell, React, TypeScript, Redux; held 2/4 = half (Haskell is \"knowledge of or excitement to learn\")",
+        "R2": "pass: Remote within Canada",
+        "R3": "pass: no level word",
+        "R4": "pass: 1-4 years -> minimum 1",
+        "R5": "pass: top 149,700 CAD",
+        "R6": "pass: none"
+      },
+      "reason": "Half the stack held, 1-4 years, remote Canada, pay above floor.",
+      "uncertain": false
+    },
+    {
+      "n": 11,
+      "id": "greenhouse-asana-7962306",
+      "label": "apply",
+      "rules": {
+        "R1": "pass: only technical ask is LLMs (vector databases / agentic frameworks are generic, as curiosity); held 1/1",
+        "R2": "pass: Vancouver office, hybrid",
+        "R3": "pass: no level word",
+        "R4": "pass: 2+ years",
+        "R5": "pass: top 162,000 (currency unstated; >= 80,000 CAD either way)",
+        "R6": "pass: none"
+      },
+      "reason": "2+ years, Vancouver hybrid, LLM work, pay well above floor.",
+      "uncertain": false
+    },
+    {
+      "n": 12,
+      "id": "greenhouse-grafanalabs-6223410004",
+      "label": "skip",
+      "rules": {
+        "R1": "FAIL: asks Go, C++/Rust, SQL, Kubernetes, OpenTelemetry, Prometheus, Grafana; held 1/7 (SQL)",
+        "R2": "pass: Canada (Remote)",
+        "R3": "FAIL: \"Senior\" in title",
+        "R4": "pass: no number of years stated",
+        "R5": "pass: top 204,297 CAD",
+        "R6": "pass: none"
+      },
+      "reason": "Senior title; observability/Go stack not held.",
+      "uncertain": false
+    },
+    {
+      "n": 13,
+      "id": "greenhouse-mercury-6233238004",
+      "label": "apply",
+      "rules": {
+        "R1": "pass: asks Haskell, React, TypeScript, Redux, LLMs; held 3/5",
+        "R2": "pass: Remote within Canada",
+        "R3": "pass: no level word",
+        "R4": "pass: 1-4 years -> minimum 1 (the \"4 digits\"/\"60 years\" sentence is not experience)",
+        "R5": "pass: top 166,399 CAD",
+        "R6": "pass: none"
+      },
+      "reason": "3 of 5 skills held, 1-4 years, remote Canada.",
+      "uncertain": false
+    },
+    {
+      "n": 14,
+      "id": "greenhouse-d2l-260466",
+      "label": "skip",
+      "rules": {
+        "R1": "FAIL (judgement): asks C++, C#, Java; held 1/3 (Java)",
+        "R2": "pass: Vancouver (hybrid) or Canada Remote among locations",
+        "R3": "pass: plain \"Software Developer\"",
+        "R4": "pass: no years asked (25 years is company history)",
+        "R5": "pass: top 105,000 CAD",
+        "R6": "pass: none"
+      },
+      "reason": "Only Java of C++/C#/Java held.",
+      "uncertain": true,
+      "uncertainWhy": "The posting says \"ie: C++, C# or Java\" - an either-or list. Read as one ask satisfied by Java, R1 passes and the label flips to apply."
+    },
+    {
+      "n": 15,
+      "id": "greenhouse-chainguard-4723523006",
+      "label": "skip",
+      "rules": {
+        "R1": "FAIL: asks Go, LLMs, Docker, OCI, Kubernetes (+ nice: Linux, Wolfi, melange/apko); held 1/5 required (LLMs), 2/8 with nice-to-haves",
+        "R2": "pass: Canada - Remote",
+        "R3": "pass: no level word",
+        "R4": "pass: 3-5 years -> minimum 3",
+        "R5": "pass: top 142,000 USD (> 80,000 CAD)",
+        "R6": "pass: FedRAMP/FIPS are compliance knowledge (nice-to-have), not a clearance"
+      },
+      "reason": "Go/container stack; the profile holds only LLMs.",
+      "uncertain": false
+    },
+    {
+      "n": 16,
+      "id": "greenhouse-instacart-8443378",
+      "label": "skip",
+      "rules": {
+        "R1": "FAIL (judgement): counting every named technology (required and preferred) about 9 of ~30 held (Java, Spring, Python, Node.js, TypeScript, React, SQL, PostgreSQL, AWS); required only, 7 of ~22",
+        "R2": "pass: Canada - Remote (ON, AB, BC, or NS Only) includes BC",
+        "R3": "pass: \"Software Engineer II\" is a mid title",
+        "R4": "pass: 3+ years",
+        "R5": "pass: top 153,000 CAD",
+        "R6": "pass: none"
+      },
+      "reason": "Long tech list; well under half held when every named technology counts.",
+      "uncertain": true,
+      "uncertainWhy": "Most lists are \"e.g.\" alternatives (Go, Python/Django, Java/Spring, Node.js; PostgreSQL or MySQL; AWS or GCP). Read as \"one of each group\", the profile covers every group except containers and the label flips to apply."
+    },
+    {
+      "n": 17,
+      "id": "greenhouse-instacart-8435070",
+      "label": "skip",
+      "rules": {
+        "R1": "FAIL (judgement): asks Go, Ruby, Python, AWS, GCP, Kafka (+ REST APIs); held 2/6 (Python, AWS)",
+        "R2": "pass: Canada - Remote (ON, AB, BC, or NS Only) includes BC",
+        "R3": "pass: \"Software Engineer II\" is a mid title",
+        "R4": "pass: 3+ years",
+        "R5": "pass: top 153,000 CAD",
+        "R6": "pass: none"
+      },
+      "reason": "Under half the named stack held.",
+      "uncertain": true,
+      "uncertainWhy": "\"Go, Ruby, or Python\" and \"AWS or GCP\" are either-or; read as groups, Python and AWS satisfy both and only Kafka (preferred) is missing, flipping to apply."
+    },
+    {
+      "n": 18,
+      "id": "greenhouse-mercury-6194248004",
+      "label": "skip",
+      "rules": {
+        "R1": "FAIL: asks SQL, Python, Airflow, dbt, Snowflake, GA4; held 2/6",
+        "R2": "pass: Remote within Canada",
+        "R3": "FAIL: \"Senior\" in title",
+        "R4": "pass: 4+ years",
+        "R5": "pass: top 196,800 CAD",
+        "R6": "pass: none"
+      },
+      "reason": "Senior title; analytics-engineering stack mostly not held.",
+      "uncertain": false
+    },
+    {
+      "n": 19,
+      "id": "ashby-render-a22230e6-803d-4e2e-82f8-ff5f500cdc3d",
+      "label": "apply",
+      "rules": {
+        "R1": "pass (judgement): required asks Go, Python, Linux, Kubernetes; held 2/4 = half. Nice-to-have tool names (NetBox, Nautobot, Ironic/Metal3, Tinkerbell, MAAS, Redfish/IPMI) not counted; \"APIs\" is generic",
+        "R2": "pass: Remote: Canada",
+        "R3": "pass: no level word",
+        "R4": "pass: no years stated",
+        "R5": "pass: no salary posted",
+        "R6": "pass: visa-sponsorship sentence only"
+      },
+      "reason": "Exactly half the required skills held; no years, remote Canada.",
+      "uncertain": true,
+      "uncertainWhy": "Exactly at the R1 line: counting the nice-to-have tooling or REST APIs, or reading \"Go or Python\" as one ask, drops coverage below half and flips to skip. Also a bare-metal fleet role."
+    },
+    {
+      "n": 20,
+      "id": "greenhouse-brex-8815512002",
+      "label": "apply",
+      "rules": {
+        "R1": "pass (judgement): no specific technical skill is asked (\"full-stack applications\", \"client-side code\"); with nothing asked, nothing is missing",
+        "R2": "pass: Vancouver office, hybrid",
+        "R3": "pass: \"Software Engineer II\" is a mid title",
+        "R4": "pass: 4+ years = 4, at most 4",
+        "R5": "pass: top 190,000 CAD",
+        "R6": "pass: none"
+      },
+      "reason": "4 years (the stretch limit), Vancouver hybrid, no stack requirement.",
+      "uncertain": true,
+      "uncertainWhy": "R1 with zero asked skills could be read as unmet, flipping to skip; R4 is exactly at the 4-year limit."
+    }
+  ]
+}
