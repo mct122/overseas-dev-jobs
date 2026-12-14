@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { DM_Mono, Inter_Tight } from 'next/font/google'
 import './globals.css'
+import { MotionProvider } from '@/components/motion-provider'
 import { Shell } from '@/components/shell'
 import { LangProvider } from '@/lib/i18n'
 
@@ -17,7 +18,9 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
     <html lang="en" className={`${sans.variable} ${mono.variable} h-full antialiased`}>
       <body className="min-h-full font-sans">
         <LangProvider>
-          <Shell>{children}</Shell>
+          <MotionProvider>
+            <Shell>{children}</Shell>
+          </MotionProvider>
         </LangProvider>
       </body>
     </html>

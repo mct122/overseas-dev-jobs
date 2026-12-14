@@ -1,4 +1,5 @@
 'use client'
+import { m, useReducedMotion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { AdzunaBadge } from './adzuna-badge'
 import { ScoreRing } from './score-ring'
@@ -7,6 +8,7 @@ import { formatCad, formatDate, type DictKey } from '@/lib/i18n-core'
 import type { Analysis, AnalysisResult } from '@/lib/analyze'
 import { togglePref, type Pref } from '@/lib/preferences'
 import { BLOCKER_PENALTY, WEIGHTS } from '@/lib/match'
+import { chipDelayMs, fillFraction, MOTION, tween } from '@/lib/motion'
 import { benchmarkFor, benchmarkQuality, compareSalary, RELIABLE_COUNT } from '@/lib/salary'
 import { usePrefs } from '@/lib/store'
 import { STATUSES, setStatus, type Tracker } from '@/lib/tracker'
@@ -21,18 +23,40 @@ type Props = {
   onTracker: (next: Tracker) => void
 }
 
-function Chips({ items, tone, testId }: { items: string[]; tone: 'on' | 'off'; testId: string }) {
+/** Skill chips fade in one after another (short stagger, all done within 300 ms). */
+function Chips({ items, tone, testId, offset = 0 }: { items: string[]; tone: 'on' | 'off'; testId: string; offset?: number }) {
+  const reduced = useReducedMotion() ?? false
   return (
     <ul className="flex flex-wrap gap-2" data-testid={testId}>
-      {items.map((s) => (
-        <li
+      {items.map((s, i) => (
+        <m.li
           key={s}
+          initial={reduced ? false : { opacity: 0, y: 4 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={tween(MOTION.chipMs, reduced, chipDelayMs(offset + i, reduced))}
           className={`rounded-full border px-3 py-1 text-sm ${tone === 'on' ? 'border-accent/60 bg-accent/10 text-accent' : 'border-line-strong text-soft'}`}
         >
           {s}
-        </li>
+        </m.li>
       ))}
     </ul>
+  )
+}
+
+/** Score breakdown bar that slides out to its value (a transform inside a clipped track, so no layout shift). */
+function Bar({ value, max }: { value: number; max: number }) {
+  const reduced = useReducedMotion() ?? false
+  const f = fillFraction(value, max)
+  return (
+    <div className="mt-1 h-1 overflow-hidden rounded bg-line" aria-hidden="true">
+      <m.div
+        className="h-1 w-full rounded bg-accent"
+        initial={reduced ? false : { x: '-100%' }}
+        animate={{ x: `${(f - 1) * 100}%` }}
+        transition={tween(MOTION.barMs, reduced)}
+        data-fill={f.toFixed(3)}
+      />
+    </div>
   )
 }
 
@@ -145,9 +169,7 @@ export function JobDetail({ job, match, profile, analysisMode, tracker, onTracke
                 {match.breakdown[k]}
                 <span className="text-dim"> / {max}</span>
               </dd>
-              <div className="mt-1 h-1 rounded bg-line" aria-hidden="true">
-                <div className="h-1 rounded bg-accent" style={{ width: `${(match.breakdown[k] / max) * 100}%` }} />
-              </div>
+              <Bar value={match.breakdown[k]} max={max} />
             </div>
           ))}
         </dl>
@@ -234,7 +256,7 @@ export function JobDetail({ job, match, profile, analysisMode, tracker, onTracke
         {match.missing.length > 0 && (
           <div>
             <h3 className="mb-2 font-mono text-xs uppercase tracking-wider text-dim">{t('job.missing')}</h3>
-            <Chips items={match.missing} tone="off" testId="missing-skills" />
+            <Chips items={match.missing} tone="off" testId="missing-skills" offset={match.matched.length} />
           </div>
         )}
         {match.flags.includes('noSkills') && <p className="text-sm text-dim">{t('job.noSkills')}</p>}
