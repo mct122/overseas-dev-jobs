@@ -67,6 +67,7 @@ Show that the app does what it claims, at three levels, before anyone relies on 
 | U-30 | Saved and hidden | Hide, unhide, bad storage ignored; Save puts a job in the tracker as Saved, saving again removes it, a job already applied to is never removed by Save | As specified |
 | U-31 | First-visit guide | Shown until done, bad storage shows it again; three steps; sample profile told apart from an edited one; the bands in both languages state the code's apply line (65) and stretch floor (40) | As specified |
 | U-32 | Why this score | Verdict from the apply line; plain-language reasons for skills, location, level, years, pay and Japanese; what would raise the score, largest gain first, each gain re-scored with the same scorer; settings suggested only for blockers the visitor controls; blockers about the posting listed apart | As specified; weights and threshold unchanged |
+| U-33 | Analysis mode in the browser | Asked from `/api/config` once per page load and only when a detail is shown; an unreachable server counts as live (nothing sent to Claude without a click) | As specified |
 | U-23 | Ranking check | Yes/no labels set, switched and cleared; bad storage ignored; share of yes/no pairs in the right order (ties half) | Obvious yes jobs above obvious no jobs for the resume profile |
 | U-14 | Analysis | Demo analysis uses pre-written summary in chosen language; falls back to extractive summary | No API call in demo mode |
 | U-15 | Analysis | Claude request carries job and profile inside data tags; long descriptions clipped; odd output sanitised | Contract holds |
@@ -102,12 +103,12 @@ Show that the app does what it claims, at three levels, before anyone relies on 
 | S-06 | Demo mode network | No request to Anthropic or Adzuna |
 | S-07 | 390 px phone width on all 4 pages | No horizontal scroll |
 | S-08 | Accessibility basics | Every control has a name; `main`, `nav[aria-label=Main]`, `form[role=search]`; search works with keyboard only |
-| S-09 | Job API fails (mocked 502) | Error message shown, no crash |
+| S-09 | Job API fails (mocked 502, on a search: the demo list itself is in the HTML) | Error message shown, no crash |
 | S-10 | Live analysis mode (config mocked) | Claude analysis is not requested until the user clicks |
 | S-11 | Filters: remote only, minimum match (select) | List narrows correctly |
 | S-12 | Data-source terms | Adzuna attribution visible on every page |
 | S-13 | Paste a posting on Check a posting, then save it | Score and skills shown, no request leaves the app, job appears in Tracker |
-| S-14 | Live list (API mocked): cached result, Adzuna allowance used up, one board failed; press Refresh | Status line says so; Refresh asks for fresh data once |
+| S-14 | Live list (API mocked, on a search): cached result, Adzuna allowance used up, one board failed; press Refresh | Status line says so; Refresh asks for fresh data once |
 | S-16 | Open the co-op job, then the DevOps job | Co-op lists two blockers (−40 each) and a "Reference only" salary label; DevOps has a reliable range and no blockers |
 | S-17 | Motion on: open a job, change a filter | Ring, bars and chips reach their values within 350 ms; chips are mid-fade two frames after the click; cards slide (transform) after a filter change |
 | S-18 | Motion with `reducedMotion: 'reduce'` | Final values on the first frames; no card transform after a filter change |
@@ -118,11 +119,13 @@ Show that the app does what it claims, at three levels, before anyone relies on 
 | S-23 | Remote only + sort by pay, reload, open again without the query, clear filters | State in the URL; same list after reload and on a new visit (localStorage); clear filters restores 12 jobs |
 | S-24 | Save, hide, undo, reload, hidden list, unhide, saved list, Tracker | Toasts with Undo; hidden stays hidden after reload; hidden and saved lists show the right jobs; Tracker counts the saved job |
 | S-25 | Strict filters; a search with no results; job API fails then recovers | Each state names the cause and offers a next step (Clear filters, Reset search, Try again) that works |
-| S-26 | Slow job API (800 ms) | Card-sized skeletons (height within 2 px of a card); CLS under 0.01 |
+| S-26 | Slow job API (800 ms, on a search) | Card-sized skeletons (height within 2 px of a card); CLS under 0.01 |
 | S-27 | 375 px phone: guide, open a job, back, shared link to a job | Guide inside the screen; detail replaces the list with focus on its title and no axe violation; Back returns focus to the card; no sideways scroll; a #job link opens its detail |
 | S-28 | Keyboard and screen reader | Skip link first and moves focus to main; card actions named "Save …" / "Hide …"; score read as "Match score 92 out of 100"; focus moves to the next card after hiding |
 | S-29 | Japanese | Guide, filters and verdicts in Japanese; no English words left outside job content |
 | S-30 | Page weight | On a phone, Tracker and Profile load no animation code and no Japanese strings; choosing 日本語 loads the Japanese strings and switches the page |
+| S-31 | Startup work | The Jobs HTML holds all 12 demo cards and no skeleton; on a phone no `/api/jobs`, `/api/config` or `/api/analyze` request and no detail until a job is opened, then the analysis runs |
+| S-32 | Returning visitor with their own filters | The prerendered list is hidden until re-ranked (never shown in the default order), then visible with the stored filters; CLS under 0.01 |
 | S-15 | Read the score breakdown, label a yes and a no job, open Profile, set a high minimum salary | Parts add up to the score; ranking check shows 100% for 1 yes, 1 no; pay part drops to 0 |
 
 ## 5. Environment
