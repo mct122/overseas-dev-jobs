@@ -226,6 +226,22 @@ describe('blockers', () => {
     expect(scoreJob(j, { ...profile, citizenOrPR: true }).blockers).not.toContain('citizenship')
   })
 
+  // R6 in docs/ranking-eval.md: citizenship, permanent residence or a clearance required → skip;
+  // a work permit or "eligible to work in Canada" accepted → not citizens-only.
+  it.each([
+    ['- Must be a Canadian citizen, Permanent Resident or have a valid work permit.', false], // holdout #13 (Neo Financial)
+    ['Must be a Canadian citizen or permanent resident, or hold an open work permit.', false],
+    ['Must be a Canadian citizen or permanent resident, or otherwise authorized to work in Canada.', false],
+    ['Must be eligible to work in Canada.', false],
+    ['Must be a Canadian citizen or permanent resident.', true],
+    ['Must be a Canadian citizen.', true],
+    ['Must be a Canadian citizen. A valid work permit is not enough for this contract.\nSecret security clearance required.', true],
+    ['Must be a Canadian citizen.\nWe are happy to support work permit holders on other teams.', true],
+  ] as const)('citizenship blocker for %j: %s', (line, blocked) => {
+    const m = scoreJob({ ...base, description: `TypeScript, React and AWS. ${line}` }, profile)
+    expect(m.blockers.includes('citizenship')).toBe(blocked)
+  })
+
   it('remote roles are blocked only when the profile is not open to remote', () => {
     const j = { ...base, location: 'Remote in Canada', remote: true }
     expect(scoreJob(j, profile).blockers).toEqual([])
