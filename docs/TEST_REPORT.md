@@ -8,10 +8,10 @@ CI repeats every run below on each push (see the CI badge in the README).
 | Level | Tests | Passed | Failed | Notes |
 |---|---:|---:|---:|---|
 | Static (ESLint, `tsc --noEmit`) | 2 checks | 2 | 0 | No warnings |
-| Unit | 183 | 183 | 0 | 17 files |
+| Unit | 187 | 187 | 0 | 17 files |
 | Integration (API routes, job sources + cache with faked network) | 13 | 13 | 0 | 3 files |
-| System / E2E (production build, Chromium) | 30 | 30 | 0 | axe: 0 violations of any impact |
-| **Total** | **226** | **226** | **0** | |
+| System / E2E (production build, Chromium) | 32 | 32 | 0 | axe: 0 violations of any impact |
+| **Total** | **234** | **234** | **0** | |
 
 Exit criteria from the plan: **met**.
 
@@ -21,10 +21,10 @@ Run on Windows with Google Chrome (Node 24); CI repeats the run on Linux.
 
 | Metric | Result | Threshold |
 |---|---:|---:|
-| Lines | **99.53%** (644/647) | 90% |
-| Branches | **94.03%** (757/805) | 80% |
-| Functions | 98.97% (193/195) | - |
-| Statements | 98.56% (825/837) | - |
+| Lines | **99.54%** (655/658) | 90% |
+| Branches | **94.07%** (762/810) | 80% |
+| Functions | 99.00% (200/202) | - |
+| Statements | 98.58% (837/849) | - |
 
 Uncovered lines are defensive fallbacks (for example, re-throwing an unexpected error in `app/api/analyze/route.ts:17`, a missing-value guard in `lib/salary.ts`). UI components are covered by the E2E level instead of line coverage.
 
@@ -45,14 +45,15 @@ Uncovered lines are defensive fallbacks (for example, re-throwing an unexpected 
 | U-26 README sync | Pass (6 tests) | `tests/unit/readme-sync.test.ts` |
 | U-27 Label agreement | Pass (8 tests, fictional example only) | `tests/unit/label-agreement.test.ts` |
 | U-28 Motion timings | Pass (6 tests) | `tests/unit/motion.test.ts` |
-| U-29 – U-32 List state, saved and hidden, first-visit guide, why this score | Pass (20 tests) | `tests/unit/usability.test.ts` |
+| U-29 – U-32 List state, saved and hidden, first-visit guide, why this score, list rendered on the server | Pass (21 tests) | `tests/unit/usability.test.ts` |
+| U-33 Analysis mode in the browser | Pass (3 tests) | `tests/unit/modes.test.ts` |
 | U-14 – U-15 Analysis | Pass (10 tests) | `tests/unit/analyze.test.ts` |
 | U-16 Profile/Tracker | Pass (7 tests) | `tests/unit/profile-tracker.test.ts` |
 | U-17 – U-18 i18n/Validation | Pass (7 tests) | `tests/unit/i18n-validate.test.ts` |
 | I-01 – I-05 | Pass (5 tests) | `tests/unit/api.test.ts` |
 | I-06 – I-07 | Pass (4 tests) | `tests/unit/api-analyze-live.test.ts` |
 | I-08 – I-11 | Pass (4 tests) | `tests/unit/jobs.test.ts` (live, fake network, temporary cache folder) |
-| S-01 – S-30 | Pass (30 tests; run three times in a row, no flaky result) | `tests/e2e/app.test.mjs` |
+| S-01 – S-32 | Pass (32 tests; run three times in a row, no flaky result) | `tests/e2e/app.test.mjs` |
 
 Screens checked by eye after the E2E run (demo mode):
 
@@ -121,6 +122,51 @@ On `main` every page also fetched and ran the 42.7 KB (gzip) animation features 
 
 What blocked the main thread (trace of Tracker on `main`, 4× CPU): hydration of the root layout, which also brought in the motion runtime and both dictionaries; the motion features chunk evaluated and re-rendered right after; a `/api/config` request from the shell and a re-render when it returned. Not fixed here: first layout is long on this machine because the `日本語` toggle label needs a system CJK fallback font (about 70–80 ms unthrottled, before first paint, so it shows in FCP rather than TBT); the remaining hydration cost is mostly React and the Next.js router.
 
+### Lighthouse (Jobs startup round)
+
+**How it was measured.** `scripts/lighthouse-mobile.mjs`: Lighthouse 13.8.0, phone defaults (simulated throttling, CPU slowdown multiplier left at 4, Chrome `--headless=new`, a fresh profile per run, so a first-time visitor with the guide open), local `next build` + `next start` in demo mode. Each round measures a static calibration page (the "floor") and every page of both builds in turn (`main` from a second checkout and this branch), 7 rounds, median (range). The machine's CPU load is sampled before each round (it was 6–14% here; nothing heavy was running). The whole run is pinned to the laptop's performance cores (`start /affinity FFF`).
+
+**Why pinning.** Without it, the same build swung between 71 and 99 on Jobs, and even the static floor page dropped to 96 (TBT 231 ms): Chrome's benchmark index jumped between about 800–1000 and 2400–2900 depending on whether Windows put the renderer on an efficiency core. That, not the app, explains most of the 83–94 spread seen on the public demo. Pinned, the floor scores 100 (100–100) in every round and the index stays at 2500–2900.
+
+| Page | `main` | Branch | TBT `main` → branch | LCP `main` → branch | CLS | Accessibility |
+|---|---:|---:|---|---|---:|---:|
+| Floor (static page) | 100 (100–100) | | 3 ms (0–53) | 0.67 s | 0 | 100 |
+| Jobs | 99 (97–99) | **100 (99–100)** | 147 (105–202) → **55 (50–111) ms** | 0.76 → 0.76 s | 0 | 100 |
+| Check a posting | 100 (100–100) | 99 (99–100) | 48 (43–82) → 102 (86–141) ms | 0.76 → 0.76 s | 0 | 100 |
+| Tracker | 99 (99–99) | 99 (99–100) | 97 (93–116) → 94 (89–127) ms | 0.76 → 0.76 s | 0 | 100 |
+| Profile | 99 (98–100) | 99 (98–100) | 95 (87–162) → 105 (45–153) ms | 0.76 → 0.76 s | 0 | 100 |
+
+The public demo (`main`), measured the same way from the same machine the same day: 100 (100–100) on Jobs, 100 (99–100) on Check a posting, Tracker and Profile (TBT medians 61 / 81 / 84 / 88 ms). The branch's Vercel preview is behind Vercel login, so the hosted branch could not be measured before merge.
+
+Check a posting scores one point lower in the median: Lighthouse's simulation places the same hydration task (145 ms simulated in both builds) before the estimated interactive time in the branch and after it in `main`. The work itself did not grow: in Chrome's own counters (below) Check a posting does slightly less.
+
+**The same comparison on the efficiency cores** (`start /affinity FF000`, benchmark index 1000–2000, 7 rounds): floor 100 (100–100); Jobs 93 (89–100) vs `main` 94 (71–98); Check a posting 98 (85–100) vs 98 (92–100); Tracker 97 (91–99) vs 99 (95–99); Profile 98 (91–99) vs 96 (83–99). On slow cores the spread inside each page (up to 29 points) is larger than any difference between the builds, so these runs neither confirm nor contradict the gain above; they show how much of a single phone score is the machine. In these runs the hydration task of the React chunk was the same length in both builds (216 and 281–301 ms simulated); the branch moved the network wait before it, not the task itself.
+
+**Main-thread work in Chrome** (`scripts/main-thread.mjs`: fresh context, 412 px, CPU slowed 4× by DevTools, no input, 6 s, median of 7 loads, two runs each):
+
+| Page | All tasks `main` → branch | Script `main` → branch | API requests at startup `main` → branch |
+|---|---|---|---|
+| Jobs | 1217 / 1197 → 1095 / 1129 ms | 478 / 443 → 345 / 359 ms | `/api/jobs`, `/api/config`, `/api/analyze` → none |
+| Check a posting | 847 / 840 → 814 / 811 ms | 213 / 209 → 192 / 199 ms | `/api/config` → none |
+| Tracker | 784 / 805 → 803 / 823 ms | 160 / 163 → 163 / 168 ms | none |
+| Profile | 820 / 790 → 831 / 851 ms | 162 / 171 → 168 / 172 ms | none |
+
+**Page weight** (gzip): Jobs HTML 5.5 → 9.3 KB (the 12 cards are now in it; still one TCP window), startup JavaScript 181.8 → 178.3 KB; Check a posting JavaScript 172.7 → 161.0 KB; Tracker 147.9 → 147.3 KB; Profile 151.2 → 150.6 KB.
+
+**What each change bought** (Jobs on a phone unless noted):
+
+| Change | Effect |
+|---|---|
+| Default list rendered on the server in demo mode, with the card fields and sample-profile scores only (`ListItem`, 10 fields, no description or summaries) | No `/api/jobs` request and no skeleton-to-list render after load; the list is painted with the page. A first version that put the full postings in the page made the HTML 15 KB gzip (over one TCP window): FCP went from 0.78 to 0.99 s in a trace, so the payload was cut to the card fields (HTML 9.3 KB) |
+| Full postings fetched only when a detail is shown or the profile is not the sample one | A phone first visit never downloads them; a desktop fetches them once, behind the cards |
+| Detail as its own chunk, rendered only where visible (wide screen, or a phone after a tap) | On a phone: no detail render, no `/api/config`, no `/api/analyze` at startup (before, the hidden detail was rendered and analysed). Together with the two rows above, script time on Jobs fell by about 25% (443–478 → 345–359 ms) and Lighthouse TBT from 147 to 55 ms |
+| Stored state, the restored list state and fetched lists rendered in transitions | Those re-renders are split into short slices instead of one task |
+| Guide steps 2–3 and the Check a posting detail loaded on demand | Check a posting startup JavaScript −11.7 KB gzip; Jobs −3.5 KB overall |
+| Shell rendered on the server; only its strings (`T`), nav and language switch hydrate | No measurable change on Tracker and Profile (within noise); kept because it removes a client tree from every page |
+| Analysis mode asked from `/api/config` once, only when a detail is shown | One request and one re-render fewer on every Jobs and Check a posting load |
+
+**Checked and left as is.** React Compiler: not turned on; the list and scoring are already memoised, and scoring 12 jobs takes well under a millisecond. `optimizePackageImports`: `motion` is not in Next's default list, but the app only imports `m`, `LazyMotion` and hooks, and the startup motion chunk is 8 KB gzip. Fonts: no Japanese web font is loaded; Japanese uses system fonts. The `日本語` label costs about 6 ms of first layout (route-modified HTML, 7 loads); naming Japanese system fonts for it did not change that, so it was not kept. First layout on this machine is about 36 ms even for the floor page. Scoring was not changed.
+
 ## 4. Defects found while testing (all fixed in this pull request)
 
 | # | Found by | Defect | Fix |
@@ -143,6 +189,8 @@ What blocked the main thread (trace of Tracker on `main`, 4× CPU): hydration of
 | 16 | E2E (S-27), one run in three | Back to the list sometimes did not return focus: the card was still hidden when focus was set | Focus is set in an effect after the list is shown again |
 | 17 | Lighthouse, phone (public demo after the usability round) | Total Blocking Time 620–1060 ms on Tracker and Profile: every page hydrated the motion runtime and both dictionaries from the root layout, ran the animation features chunk right after load, and refetched `/api/config` | Motion only on the pages that animate, features on first input, Japanese strings on demand, banner and salary source from the server, *Why this score* panel on first open (see the mobile performance round above) |
 | 18 | CI E2E (S-22), after the panel was split | The *Why this score* button could read `aria-expanded=false` right after the click while the panel chunk loaded, because the wait reached past the button | The panel waits in its own Suspense boundary; pointing at or focusing the button starts the download |
+| 19 | Lighthouse, phone, this round | The same build scored 71–99 on Jobs and the static floor page 96 on this laptop: Windows moved Chrome between performance and efficiency cores, so the benchmark index jumped between about 800 and 2900 | Runs pinned to the performance cores, a floor page in every round and both builds measured in turn (`scripts/lighthouse-mobile.mjs`) |
+| 20 | Trace, this round | The first server-rendered list put the full postings in the page (HTML 15 KB gzip, over one TCP window); FCP went from 0.78 to 0.99 s | The page carries only the card fields (HTML 9.3 KB); full postings load when a detail is shown |
 
 ## 5. Not tested, and residual risk
 

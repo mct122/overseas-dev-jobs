@@ -2,7 +2,7 @@
 // Chrome (no Lighthouse model): fresh browser context, 412 px, CPU slowed 4x by
 // DevTools, no input, 6 s after navigation. Reports the median of N loads.
 //
-//   node scripts/main-thread.mjs <baseUrl> [loads]
+//   node scripts/main-thread.mjs <baseUrl> [loads] [paths, comma-separated]
 //
 // - task: all main-thread tasks (Chrome's TaskDuration counter)
 // - script: JavaScript only (ScriptDuration)
@@ -14,7 +14,7 @@ import { chromium } from 'playwright-core'
 
 const base = (process.argv[2] ?? 'http://localhost:3000').replace(/\/$/, '')
 const LOADS = Number(process.argv[3] ?? 7)
-const PAGES = ['/', '/check', '/tracker', '/profile']
+const PAGES = process.argv[4] ? process.argv[4].split(',') : ['/', '/check', '/tracker', '/profile']
 const median = (xs) => {
   const s = [...xs].sort((a, b) => a - b)
   const m = Math.floor(s.length / 2)
