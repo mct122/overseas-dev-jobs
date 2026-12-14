@@ -31,7 +31,7 @@ import { MOTION, tween } from '@/lib/motion'
 import { isSampleProfile } from '@/lib/onboarding'
 import { minSalaryFromInput } from '@/lib/profile'
 import { fetchAnalysisMode } from '@/lib/modes'
-import { useHidden, useOnboarding, useProfile, useTracker } from '@/lib/store'
+import { useActiveProfile, useHidden, useOnboarding, useTracker } from '@/lib/store'
 
 /** Placeholder with the shape of the job detail, while jobs or the detail code load. */
 function DetailSkeleton() {
@@ -129,7 +129,8 @@ export type InitialList = { query: JobsQuery; items: ListItem[] }
  */
 export function JobsView({ initialList = null }: { initialList?: InitialList | null }) {
   const { t, lang } = useLang()
-  const [profile, setProfile, profileLoaded] = useProfile()
+  // Scores follow the visitor's own profile, or the sample when they switch to it.
+  const { profile, setOwn, hasOwn, scoreFor, setScoreFor, loaded: profileLoaded } = useActiveProfile()
   const [tracker, setTracker] = useTracker()
   const [hidden, setHidden, hiddenLoaded] = useHidden()
   const [onboarding, setOnboarding, onboardingLoaded] = useOnboarding()
@@ -376,7 +377,29 @@ export function JobsView({ initialList = null }: { initialList?: InitialList | n
         <span aria-live="polite" className="font-bold text-fg tabular-nums">
           {listed ? t('list.count', { n: ranked.length }) : t('list.loading')}
         </span>
-        <span>{t('list.rankedFor', { who: isSampleProfile(profile) ? t('list.sampleProfile') : t('list.yourProfile') })}</span>
+        {hasOwn ? (
+          <span role="group" aria-label={t('list.scoreFor')} className="inline-flex rounded-full bg-panel p-0.5 shadow-card" data-testid="score-for">
+            {(['me', 'sample'] as const).map((v) => (
+              <button
+                key={v}
+                type="button"
+                aria-pressed={scoreFor === v}
+                data-score-for={v}
+                onClick={() => setScoreFor(v)}
+                className={`rounded-full px-3 py-0.5 font-semibold transition-colors ${scoreFor === v ? 'bg-accent text-on-accent' : 'text-soft hover:text-fg'}`}
+              >
+                {t(v === 'me' ? 'list.forYou' : 'list.forSample')}
+              </button>
+            ))}
+          </span>
+        ) : (
+          <>
+            <span>{t('list.rankedFor', { who: t('list.sampleProfile') })}</span>
+            <Link href="/profile#resume" className={link} data-testid="use-resume">
+              {t('list.useResume')}
+            </Link>
+          </>
+        )}
         <Link href="/profile" className={link}>
           {t('list.editProfile')}
         </Link>
@@ -392,7 +415,11 @@ export function JobsView({ initialList = null }: { initialList?: InitialList | n
             step={5000}
             inputMode="numeric"
             value={profile.minSalary ?? ''}
-            onChange={(e) => setProfile((p) => ({ ...p, minSalary: minSalaryFromInput(e.target.value) }))}
+            onChange={(e) => {
+              const minSalary = minSalaryFromInput(e.target.value)
+              setOwn((p) => ({ ...p, minSalary }))
+              setScoreFor('me')
+            }}
             className="w-28 rounded-full border border-line-strong/60 bg-panel px-3 py-1 text-sm text-fg tabular-nums focus:border-accent focus:outline-none"
             data-testid="jobs-min-salary"
           />

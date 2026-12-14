@@ -606,7 +606,7 @@ test('first visit: the guide explains the score, sets the profile in 3 steps and
   await page.click('[data-testid=onboarding-finish]')
   await page.waitForSelector('[data-testid=onboarding]', { state: 'detached' })
 
-  assert.match(await page.textContent('[data-testid=ranked-for]'), /your profile/)
+  assert.equal(await page.getAttribute('[data-score-for=me]', 'aria-pressed'), 'true', '"Scored for you" is on')
   const after = await cardIds(page)
   assert.notDeepEqual(after, before, 'the ranking follows the new profile')
   assert.equal(after[0], 'demo-09', 'the DevOps job is now first')
@@ -876,4 +876,89 @@ test('first-time task test: five tasks stay within their step and dead-end ceili
       over.push(`${r.name} (${r.device}): ${r.best.steps} steps / ${r.best.deadEnds} dead ends, ceiling ${maxSteps} / ${maxDead}`)
   }
   assert.deepEqual(over, [])
+})
+
+// A fictional resume: no real person, employer or address.
+const RESUME = `Riley Sample (fictional)
+Platform Engineer — Vancouver, BC
+Platform engineer with 2 years of experience running Kubernetes clusters.
+Quillfeather Systems (fictional), 2024 – Present: services in Go, Terraform, Docker and Linux on-call.`
+
+test('own resume: paste, edit the chips, save, Jobs re-ranked for you, switch to the sample; the text is never sent', async () => {
+  const page = await newPage()
+  const sent = []
+  page.on('request', (r) => sent.push(`${r.url()}\n${r.postData() ?? ''}`))
+  await page.goto(BASE)
+  await page.waitForSelector('[data-job-id]')
+  const sample = await cardIds(page)
+  await page.click('[data-testid=use-resume]')
+  await page.waitForSelector('[data-testid=resume-text]')
+  assert.match(await page.textContent('[data-testid=resume]'), /not saved or sent anywhere/)
+
+  await page.fill('[data-testid=resume-text]', RESUME)
+  await page.click('[data-testid=resume-read]')
+  await page.waitForSelector('[data-testid=resume-found]')
+  const chips = () => page.$$eval('[data-testid=resume-chips] button', (els) => els.map((e) => e.textContent.replace('×', '').trim()))
+  assert.deepEqual((await chips()).sort(), ['Docker', 'Go', 'Kubernetes', 'Linux', 'Terraform'])
+  assert.equal(await page.inputValue('[data-testid=resume-years]'), '2')
+  assert.equal(await page.inputValue('[data-testid=resume-location]'), 'Vancouver, BC')
+  // Chips are editable: remove one, add one from the dictionary.
+  await page.click('[data-testid=resume-chips] button[aria-label="Remove Linux"]')
+  await page.selectOption('[data-testid=resume-add]', 'AWS')
+  assert.deepEqual((await chips()).sort(), ['AWS', 'Docker', 'Go', 'Kubernetes', 'Terraform'])
+  await page.fill('[data-testid=resume-min-salary]', '90000')
+  await page.waitForTimeout(300)
+  assert.deepEqual(await axeAll(page), [], 'no axe violation with the extracted profile open')
+  await page.click('[data-testid=resume-save]')
+  await page.waitForSelector('[data-testid=resume-saved]')
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('odj.profile')))
+  assert.deepEqual([...stored.skills].sort(), ['AWS', 'Docker', 'Go', 'Kubernetes', 'Terraform'])
+  assert.equal(stored.yearsExperience, 2)
+  assert.equal(stored.minSalary, 90000)
+  assert.equal(JSON.stringify(stored).includes('Quillfeather'), false, 'the resume text itself is not stored')
+
+  await page.click('[data-testid=resume-saved] a')
+  await page.waitForSelector('[data-score-for=me][aria-pressed=true]')
+  await page.waitForFunction((first) => document.querySelector('[data-testid=job-list] [data-job-id]')?.getAttribute('data-job-id') !== first, sample[0])
+  const mine = await cardIds(page)
+  assert.equal(mine[0], 'demo-09', 'the DevOps job is first for this resume')
+  await page.click('[data-job-id=demo-09]') // opening a job sends the analysis request
+  await page.waitForSelector('[data-testid=summary]')
+
+  await page.click('[data-score-for=sample]')
+  await page.waitForFunction((first) => document.querySelector('[data-testid=job-list] [data-job-id]')?.getAttribute('data-job-id') === first, sample[0])
+  assert.deepEqual(await cardIds(page), sample, 'back to the sample ranking')
+  await page.reload()
+  await page.waitForSelector('[data-score-for=sample][aria-pressed=true]')
+  await page.click('[data-score-for=me]')
+  await page.waitForFunction(() => document.querySelector('[data-testid=job-list] [data-job-id]')?.getAttribute('data-job-id') === 'demo-09')
+
+  // No request carried the pasted text or any line of it.
+  const lines = RESUME.split('\n').map((l) => l.trim())
+  for (const r of sent) {
+    for (const needle of [RESUME, ...lines, 'Quillfeather', 'Riley Sample']) assert.equal(r.includes(needle), false, `request contains "${needle.slice(0, 30)}"`)
+  }
+  assert.ok(sent.some((r) => r.includes('/api/analyze')), 'the check covered the analysis request')
+
+  // Clear data: back to the sample profile.
+  await page.goto(`${BASE}/profile`)
+  await page.click('[data-testid=clear-data] button')
+  await page.click('[data-testid=clear-yes]')
+  await page.waitForSelector('[data-testid=cleared]')
+  assert.equal(await page.evaluate(() => localStorage.getItem('odj.profile')), null)
+  await page.goto(BASE)
+  await page.waitForSelector('[data-testid=use-resume]')
+  assert.deepEqual(await cardIds(page), sample)
+  await page.context().close()
+})
+
+test('own resume is reachable from the first-visit guide', async () => {
+  const page = await newPage({}, { guideDone: false })
+  await page.goto(BASE)
+  await page.waitForSelector('[data-testid=onboarding][open]')
+  await page.click('[data-testid=onboarding-resume]')
+  await page.waitForSelector('[data-testid=resume-text]')
+  assert.match(page.url(), /\/profile#resume$/)
+  assert.equal(await page.$('[data-testid=onboarding]'), null)
+  await page.context().close()
 })

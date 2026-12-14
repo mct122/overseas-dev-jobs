@@ -28,6 +28,23 @@ export function prevStep(step: number): number {
   return Math.max(0, step - 1)
 }
 
+/** Which profile scores the jobs: the visitor's own, or the bundled sample (a switch on Jobs). */
+export type ScoreFor = 'me' | 'sample'
+export const SCORE_FOR_KEY = 'odj.scoreFor'
+
+export function parseScoreFor(raw: string | null): ScoreFor {
+  try {
+    return JSON.parse(raw ?? 'null') === 'sample' ? 'sample' : 'me'
+  } catch {
+    return 'me'
+  }
+}
+
+/** The profile jobs are scored with: the visitor's own unless they have none or chose the sample. */
+export function activeProfile(own: Profile, scoreFor: ScoreFor): Profile {
+  return scoreFor === 'sample' || isSampleProfile(own) ? DEFAULT_PROFILE : own
+}
+
 /** True while the profile is still the bundled sample (the scores are then the sample's, not the visitor's). */
 export function isSampleProfile(profile: Profile): boolean {
   const sameSkills =

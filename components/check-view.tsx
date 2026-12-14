@@ -4,7 +4,7 @@ import { useMemo, useState, type FormEvent } from 'react'
 import { useLang } from '@/lib/i18n'
 import { fetchAnalysisMode } from '@/lib/modes'
 import { scoreJob } from '@/lib/match'
-import { useProfile, useTracker } from '@/lib/store'
+import { useActiveProfile, useTracker } from '@/lib/store'
 import { jobFromPaste } from '@/lib/paste'
 import type { Job } from '@/lib/types'
 
@@ -15,7 +15,7 @@ const JobDetail = dynamic(() => loadDetail().then((mod) => mod.JobDetail))
 
 export function CheckView() {
   const { t } = useLang()
-  const [profile] = useProfile()
+  const { profile } = useActiveProfile()
   const [tracker, setTracker] = useTracker()
   const [form, setForm] = useState({ title: '', company: '', location: '', url: '', text: '' })
   const [job, setJob] = useState<Job | null>(null)

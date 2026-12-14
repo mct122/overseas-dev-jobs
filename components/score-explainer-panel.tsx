@@ -6,7 +6,7 @@ import { formatCad, type DictKey } from '@/lib/i18n-core'
 import { fixedBlockers, improvements, reasons, type Improvement } from '@/lib/explain'
 import { BLOCKER_PENALTY } from '@/lib/match'
 import { MOTION, tween } from '@/lib/motion'
-import { useProfile } from '@/lib/store'
+import { useActiveProfile } from '@/lib/store'
 import type { Job, MatchResult } from '@/lib/types'
 
 const TONE = { good: 'text-accent', info: 'text-dim', warn: 'text-warn' } as const
@@ -18,7 +18,12 @@ const MARK = { good: '+', info: '·', warn: '−' } as const
  */
 export default function ScoreExplainerPanel({ id, job, match }: { id: string; job: Job; match: MatchResult }) {
   const { t, lang } = useLang()
-  const [profile, setProfile] = useProfile()
+  const { profile, setOwn, setScoreFor } = useActiveProfile()
+  // A fix always goes into the visitor's own profile, which then scores the jobs.
+  const setProfile = (f: (p: typeof profile) => typeof profile) => {
+    setOwn(f)
+    setScoreFor('me')
+  }
   const reduced = useStill()
   const why = reasons(job, match, profile)
   const ups = improvements(job, match, profile)

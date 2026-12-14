@@ -1,6 +1,7 @@
 'use client'
 import { m } from 'motion/react'
 import dynamic from 'next/dynamic'
+import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { LanguageToggle } from './language-toggle'
 import { useStill } from './motion-provider'
@@ -121,7 +122,12 @@ export function Onboarding({ onClose, prerender = false }: { onClose: () => void
                   </li>
                 ))}
               </ul>
-              <p className="rounded-2xl bg-raised p-3 text-sm">{t('onb.sample')}</p>
+              <p className="rounded-2xl bg-raised p-3 text-sm">
+                {t('onb.sample')}{' '}
+                <Link href="/profile#resume" onClick={onClose} className="font-bold text-accent underline" data-testid="onboarding-resume">
+                  {t('onb.resume')}
+                </Link>
+              </p>
             </div>
           )}
 

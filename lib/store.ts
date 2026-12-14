@@ -1,10 +1,11 @@
 'use client'
 import { startTransition, useCallback, useEffect, useState } from 'react'
 import { HIDDEN_KEY, parseHidden, type Hidden } from './marks'
-import { ONBOARDING_KEY, parseOnboarding, type Onboarding } from './onboarding'
+import { activeProfile, isSampleProfile, ONBOARDING_KEY, parseOnboarding, parseScoreFor, SCORE_FOR_KEY, type Onboarding, type ScoreFor } from './onboarding'
 import { DEFAULT_PROFILE, parseProfile, PROFILE_KEY } from './profile'
 import { parsePrefs, PREFS_KEY, type Prefs } from './preferences'
 import { parseTracker, TRACKER_KEY, type Tracker } from './tracker'
+import { LIST_KEY } from './list-state'
 import type { Profile } from './types'
 
 const LOCAL_EVENT = 'odj:store'
@@ -71,4 +72,38 @@ export function useHidden() {
 
 export function useOnboarding() {
   return useStored<Onboarding>(ONBOARDING_KEY, parseOnboarding, { done: true })
+}
+
+export function useScoreFor() {
+  return useStored<ScoreFor>(SCORE_FOR_KEY, parseScoreFor, 'me')
+}
+
+/**
+ * The profile that scores jobs (see activeProfile), with the visitor's own
+ * profile for edits. `hasOwn`: the visitor has set something of their own.
+ */
+export function useActiveProfile() {
+  const [own, setOwn, ownLoaded] = useProfile()
+  const [scoreFor, setScoreFor, forLoaded] = useScoreFor()
+  const hasOwn = !isSampleProfile(own)
+  return {
+    profile: activeProfile(own, scoreFor),
+    own,
+    setOwn,
+    hasOwn,
+    scoreFor: hasOwn ? scoreFor : ('sample' as const),
+    setScoreFor,
+    loaded: ownLoaded && forLoaded,
+  }
+}
+
+/** Everything personal this app keeps in the browser (language and the guide flag stay). */
+export const PERSONAL_KEYS = [PROFILE_KEY, SCORE_FOR_KEY, TRACKER_KEY, HIDDEN_KEY, PREFS_KEY, LIST_KEY]
+
+/** Removes the personal data and tells every open view to reload it. */
+export function clearPersonalData() {
+  for (const key of PERSONAL_KEYS) {
+    window.localStorage.removeItem(key)
+    window.dispatchEvent(new CustomEvent(LOCAL_EVENT, { detail: key }))
+  }
 }
