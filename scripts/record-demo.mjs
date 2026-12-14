@@ -49,7 +49,7 @@ try {
     await cdp.send('Page.startScreencast', { format: 'png', everyNthFrame: 1 })
     await page.reload()
     await page.waitForSelector('[data-testid=summary]')
-    await page.evaluate(() => window.scrollTo(0, 150))
+    await page.evaluate(() => window.scrollTo(0, 190)) // header out of view, search bar at the top: breakdown and blockers fit
     await page.keyboard.press('Shift') // first input loads the motion code
     await page.waitForSelector('html[data-motion=ready]', { state: 'attached' })
     await wait(900)
