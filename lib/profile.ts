@@ -23,6 +23,9 @@ export const DEFAULT_PROFILE: Profile = {
   // (NOC 21232) in the bundled Job Bank data, used as a market floor.
   minSalary: 80_000,
   citizenOrPR: false,
+  // From the owner's labels on 20 real postings (docs/eval): senior IC and
+  // engineering-manager roles in AI and full-stack work were "apply".
+  openToSenior: true,
 }
 
 export const PROFILE_KEY = 'odj.profile'
@@ -50,6 +53,7 @@ export function parseProfile(raw: string | null): Profile {
       openToRemote: typeof p.openToRemote === 'boolean' ? p.openToRemote : DEFAULT_PROFILE.openToRemote,
       minSalary: 'minSalary' in p ? parseSalary(p.minSalary) : DEFAULT_PROFILE.minSalary,
       citizenOrPR: typeof p.citizenOrPR === 'boolean' ? p.citizenOrPR : DEFAULT_PROFILE.citizenOrPR,
+      openToSenior: typeof p.openToSenior === 'boolean' ? p.openToSenior : DEFAULT_PROFILE.openToSenior,
     }
   } catch {
     return DEFAULT_PROFILE

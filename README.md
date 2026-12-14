@@ -7,7 +7,7 @@
 
 A job search tool I am building for my own move to Vancouver. It pulls developer postings in Canada for free from the public job boards of Vancouver tech companies (Adzuna is optional), ranks them against my resume with an explainable match score, shows the salary against BC government data, and tracks my applications. Claude summarises each posting in English or Japanese when an API key is set.
 
-![Jobs screen](docs/screenshot-jobs-en.png)
+![Demo: choosing a job fills its score ring, breakdown bars and skill chips; the co-op posting shows two blockers; the list slides when a filter changes](docs/demo-en.webp)
 
 ## Why
 
@@ -22,7 +22,8 @@ Reading 30 postings a day in a second language is slow, and most of them are a p
 - **Check a posting.** Paste a posting from LinkedIn, Indeed or anywhere else and get the same score, skills and salary check. Nothing is sent anywhere.
 - **Application tracker** (saved → applied → interview → offer / rejected) with notes, stored in the browser.
 - **Would I apply?** Mark jobs *Yes, I would* or *Not for me*. The Profile page then shows how often the score puts a yes above a no, and names the pairs it gets wrong, so the ranking is checked against my own judgement rather than assumed.
-- **Profile** editor: skills, years, remote preference, citizen/PR status and the lowest salary worth applying for. Skills and years in the default profile come from my resume; the default minimum of 80,000 CAD is the Canada-wide lower quartile for software developers in the Job Bank data.
+- **Profile** editor: skills, years, remote preference, citizen/PR status, whether senior roles are worth a try, and the lowest salary worth applying for. Skills and years in the default profile come from my resume; "open to senior roles" is on because my own labels on real postings say so; the default minimum of 80,000 CAD is the Canada-wide lower quartile for software developers in the Job Bank data.
+- **Motion that explains the score.** When you open a job, its score ring and breakdown bars fill to their values and the matched and missing skills fade in one after another; cards slide to their new place when a filter or the ranking changes. Every transition is 300 ms or less and uses only transform and opacity (no layout shift). The first view renders still, and with *reduce motion* set in the OS everything shows its final state at once. Built with [Motion](https://motion.dev) (MIT).
 - **English / 日本語** toggle, remembered per browser. Works on phones.
 
 ## How the score works
@@ -43,12 +44,14 @@ All of it is in [`lib/match.ts`](lib/match.ts) and runs in the browser, with no 
 
 | Blocker | When |
 |---|---|
-| Title above my level | The level read from the title (senior, staff, principal, lead, head of, director → senior) is above my level from years (under 2 junior, 2–5 mid, 6+ senior). |
-| Too many years | The posting asks for 2 or more years beyond mine. One year short is only a stretch. |
+| Title above my level | The level read from the title (senior, staff, principal, lead, head of, director → senior) is above my level from years (under 2 junior, 2–5 mid, 6+ senior). With *open to senior roles* on (the default), only staff, principal, head of, director and VP titles block; a senior title is a stretch that only loses level points. |
+| Too many years | The posting asks for 2 or more years beyond mine. One year short is only a stretch. Off when *open to senior roles* is on (level points still drop 3 per missing year). |
 | Internship or co-op | Intern, co-op or student title, and I have 2+ years. |
 | Location | Not Metro Vancouver and not remote in Canada (or remote and I am not open to remote). Remote limited to another country counts as elsewhere. |
 | Pay | The top of the posted range is under my minimum (or, with no minimum, under the p25 of a reliable BC range). |
 | Citizenship | Citizens / permanent residents only, or a security clearance, and I am neither. |
+| Few required skills | The posting names 3 or more skills I can recognise and I have a quarter of them or fewer (for example 1 of 4). With only 1–2 skills named there is too little to judge. |
+| Not a development role | The title is analysis, data science, finance or payroll, QA/QC, product management, security or compliance, people, sales or marketing, or design. |
 
 A blocker is 40 so that one blocker drops even a perfect 100 below 65. A unit test reads this section and fails if the numbers here differ from the code.
 
@@ -61,9 +64,23 @@ With the default profile, the fictional *Forward Deployed Engineer* scores 92 wi
 | Scorer | precision@5 | NDCG@10 | Accuracy at 65 |
 |---|---:|---:|---:|
 | Before blockers | 0.60 | 0.76 | 0.55 |
-| Current | 1.00 | 1.00 | 0.95 (21/22) |
+| Current | 1.00 | 1.00 | 1.00 (22/22) |
 
-Measured on this fixed labelled set only, not real-world performance: the set is small and the blockers encode most of the label rules directly. Agreement with real decisions is tracked separately (see the [case study](#case-study)).
+Measured on this fixed labelled set only, not real-world performance: the set is small and the blockers encode most of the label rules directly. The rules were written for a profile that is not open to senior roles, so the test runs with that setting off; with the new default (on) the same set gives 1.00 / 0.97 / 0.91, because two fictional senior postings labelled skip now score 80.
+
+### Agreement with my own labels on 20 real postings
+
+20 real postings from the public boards of Vancouver companies (Vancouver or remote in Canada), fetched on 2026-12-14. Each label (apply / skip) was pre-filled from my profile and target roles and then confirmed by me: 5 apply, 15 skip. They are in [`docs/eval/real-labels-2026-12-14.json`](docs/eval/real-labels-2026-12-14.json), reduced to the fields the scorer reads, with a link to each posting. Measured with `npm run labels:agreement` ([how](docs/ranking-eval.md#owner-label-agreement-real-postings)).
+
+| Scorer | AUC | Pairs in the right order | Precision@5 | Precision@6 | Accuracy at 65 |
+|---|---:|---:|---:|---:|---:|
+| Shown when I labelled (5543ec1) | 0.34 | 0.33 (25/75, 1 tied) | 0.20 | 0.17 | 0.45 (9/20) |
+| Round 4 + few-skills blocker, **before any tuning on these 20** | 0.47 | 0.41 (31/75, 9 tied) | 0.40 | 0.33 | 0.75 (15/20) |
+| After tuning on the same 20 | 0.88 | 0.88 (66/75) | 0.60 | 0.50 | 0.85 (17/20) |
+
+What went wrong before tuning: non-development roles scored high (Data Analyst 84, Payroll & Accounting Specialist 66), and three senior or manager roles I would apply to (Senior Full Stack, Senior Software Developer for agentic work, Engineering Manager for AI) were blocked to 0–8 by the "above my level" and "too many years" blockers. My own labels disagree with those two blockers.
+
+The tuning added the "not a development role" blocker and an *open to senior roles* setting (on by default). **The after row was tuned on the same 20 postings, so it is not an independent result.** It still gets 9 pairs wrong: a Senior AI Automation Engineer (64), a Senior Systems Engineer (62) and a Senior Engineering Manager for platform work (51), all skips, score above some of my applies, and the three senior/manager applies stay under 65 because they list tools I do not have. Every miss and pair is in [`docs/eval/`](docs/eval/).
 
 ## Data sources and terms
 
@@ -112,15 +129,15 @@ To rebuild the salary table from a newer Job Bank file: `npm run salary:build --
 
 Tested at three levels, with a written plan and a report:
 
-- **Test plan:** [docs/TEST_PLAN.md](docs/TEST_PLAN.md) · **Results:** [docs/TEST_REPORT.md](docs/TEST_REPORT.md)
+- **Test plan:** [docs/TEST_PLAN.md](docs/TEST_PLAN.md) · **Results:** [docs/TEST_REPORT.md](docs/TEST_REPORT.md) · **What must be true before a change merges:** [DEFINITION_OF_DONE.md](DEFINITION_OF_DONE.md)
 
 | Level | Tests | Tool |
 |---|---:|---|
-| Unit (scoring and blockers, ranking evaluation, README sync, skills, salary, job sources, cache, paste, preferences, analysis, i18n, tracker) | 140 | Vitest |
+| Unit (scoring and blockers, ranking evaluation, label agreement, motion timings, README sync, skills, salary, job sources, cache, paste, preferences, analysis, i18n, tracker) | 163 | Vitest |
 | Integration (API routes, live search with cache and Adzuna limit, network and Anthropic SDK faked) | 13 | Vitest |
-| System / E2E (production build in Chrome: flows, paste-to-check, ranking check, phone layout, accessibility, error states, no external calls) | 16 | Playwright |
+| System / E2E (production build in Chrome: flows, paste-to-check, ranking check, motion and reduced motion, layout shift, axe, phone layout, error states, no external calls) | 19 | Playwright |
 
-Line coverage 99.3%, branch coverage 94.1% on `lib/` and `app/api/` (CI fails below 90% / 80%).
+Line coverage 99.4%, branch coverage 93.7% on `lib/` and `app/api/` (CI fails below 90% / 80%).
 
 ```bash
 npm run lint && npm run typecheck
@@ -150,11 +167,11 @@ Each of my portfolio apps has its own look on purpose, so they don't read as one
 - **Scope.** I picked the problem (my own move to Vancouver), the target (Vancouver and Canada-remote developer roles) and the four screens: ranked list, posting detail, profile and application tracker, plus a paste-a-posting check for jobs found elsewhere.
 - **Scoring design.** I chose what a "good fit" means and how much each part weighs: skills 55, location 15, level 15, pay 15, plus 5 for Japanese, then 40 off per blocker. Level and pay were added after a junior co-op role scored almost the same as a senior FDE role; blockers were added after a labelled set showed that a senior role with a perfect skill match still ranked near the top.
 - **Data choices.** Public company job boards and Job Bank open data, Adzuna only as an option, no scraping, free tiers only (Adzuna's free account allows 25 calls a month, so the app counts them), and nothing personal in the public repo.
-- **Verification.** Every change must pass lint, type checks, 140 unit, 13 integration and 16 browser tests in CI (lines 99.3%, branches 94.1%; details in [docs/TEST_REPORT.md](docs/TEST_REPORT.md)). Each version is also run as a demo build in English and Japanese, with the screenshots in docs/ regenerated from it, and goes through a separate harsh review; the score spread, the salary reference label and the yes/no ranking check came from that review.
+- **Verification.** Every change must pass lint, type checks, 163 unit, 13 integration and 19 browser tests in CI (lines 99.4%, branches 93.7%; details in [docs/TEST_REPORT.md](docs/TEST_REPORT.md)). Each version is also run as a demo build in English and Japanese, with the screenshots in docs/ regenerated from it, and goes through a separate harsh review; the score spread, the salary reference label and the yes/no ranking check came from that review.
 
 ## Case study
 
-**What it does today.** It is a working tool, not yet a habit. The demo runs on 12 fictional postings. Live mode reads the public boards of the 11 companies in `data/companies.json` (plus Adzuna if a key is set), scores every posting against my profile, and lets me track applications and mark postings "Yes, I would" / "Not for me". The ranking is checked on a fixed labelled set ([results above](#ranking-check-on-a-labelled-set)), but I have no usage numbers yet: I have not used it for long enough in my own search to report any.
+**What it does today.** It is a working tool, not yet a habit. The demo runs on 12 fictional postings. Live mode reads the public boards of the 11 companies in `data/companies.json` (plus Adzuna if a key is set), scores every posting against my profile, and lets me track applications and mark postings "Yes, I would" / "Not for me". The ranking is checked on a fixed labelled set ([results above](#ranking-check-on-a-labelled-set)), and against my own labels on 20 real postings ([results above](#agreement-with-my-own-labels-on-20-real-postings)). I have no usage numbers yet: I have not used it for long enough in my own search to report any.
 
 **What I will measure, and how.** Over the next weeks of my own search:
 

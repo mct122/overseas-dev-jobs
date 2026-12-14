@@ -3,6 +3,8 @@
 // Browser: installed Google Chrome, or CHROME_PATH=/path/to/chromium.
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
+import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { after, before, test } from 'node:test'
 import { chromium } from 'playwright-core'
 
@@ -321,5 +323,116 @@ test('score breakdown adds up and "would you apply" labels feed the ranking chec
   await page.goto(BASE)
   await page.waitForSelector('[data-testid=breakdown]')
   assert.equal(await page.textContent('[data-testid=breakdown] [data-part=pay]'), '0 / 15')
+  await page.context().close()
+})
+
+// ---- Motion ----------------------------------------------------------------
+
+const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8')
+
+/** Final-state checks for the ring, bars and chips of the open job. */
+const motionState = (page) =>
+  page.evaluate(() => {
+    const ring = document.querySelector('[data-testid=job-detail] [data-ring-offset]')
+    const track = document.querySelector('[data-testid=breakdown] [data-fill]')
+    const chips = [...document.querySelectorAll('[data-testid=matched-skills] li, [data-testid=missing-skills] li')]
+    const tx = new DOMMatrix(getComputedStyle(track).transform).m41
+    return {
+      ringOffset: Number.parseFloat(getComputedStyle(ring).strokeDashoffset),
+      ringTarget: Number(ring.getAttribute('data-ring-offset')),
+      barX: tx,
+      barTarget: (Number(track.getAttribute('data-fill')) - 1) * track.parentElement.getBoundingClientRect().width,
+      chipOpacity: chips.map((c) => Number(getComputedStyle(c).opacity)),
+    }
+  })
+
+const atFinal = (s) =>
+  Math.abs(s.ringOffset - s.ringTarget) < 0.5 && Math.abs(s.barX - s.barTarget) < 0.5 && s.chipOpacity.length > 0 && s.chipOpacity.every((o) => o === 1)
+
+/** Click a job card and read the chip opacity two frames later (mid-transition). */
+const clickAndSample = (page, id) =>
+  page.evaluate(
+    (jobId) =>
+      new Promise((resolve) => {
+        document.querySelector(`[data-job-id=${jobId}]`).click()
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            const chip = document.querySelector('[data-testid=matched-skills] li')
+            resolve(chip ? Number(getComputedStyle(chip).opacity) : null)
+          }),
+        )
+      }),
+    id,
+  )
+
+/** Toggle "Remote only" and report whether any card is mid-slide one frame later. */
+const filterAndSample = (page) =>
+  page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        const box = [...document.querySelectorAll('input[type=checkbox]')][0]
+        box.click()
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() =>
+            resolve([...document.querySelectorAll('[data-testid=job-list] > li')].some((li) => getComputedStyle(li).transform !== 'none')),
+          ),
+        )
+      }),
+  )
+
+test('motion: rings, bars and chips animate to their values within 300 ms; cards slide on filter', async () => {
+  const page = await newPage()
+  await page.goto(BASE)
+  await page.waitForSelector('[data-testid=summary]')
+  // The first view is still, and the motion code is not loaded before any input.
+  assert.ok(atFinal(await motionState(page)), 'first view shows final values at once')
+  assert.equal(await page.getAttribute('html', 'data-motion'), null)
+  await page.keyboard.press('Shift')
+  await page.waitForSelector('html[data-motion=ready]', { state: 'attached' })
+  const mid = await clickAndSample(page, 'demo-06')
+  assert.ok(mid !== null && mid < 1, `chips fade in (opacity ${mid} two frames after the click)`)
+  await page.waitForTimeout(350)
+  assert.ok(atFinal(await motionState(page)), 'final values reached within 350 ms of the click')
+  await page.click('[data-job-id=demo-12]') // a lower card, so the list changes above and below it
+  await page.check('text=Remote only')
+  await page.uncheck('text=Remote only')
+  await page.waitForTimeout(350)
+  assert.equal(await filterAndSample(page), true, 'cards slide to their new place')
+  await page.context().close()
+})
+
+test('motion: with reduced motion the final state shows at once', async () => {
+  const context = await browser.newContext({ viewport: { width: 1400, height: 1000 }, reducedMotion: 'reduce' })
+  const page = await context.newPage()
+  await page.goto(BASE)
+  await page.waitForSelector('[data-testid=summary]')
+  assert.ok(atFinal(await motionState(page)), 'final values without waiting')
+  const mid = await clickAndSample(page, 'demo-06')
+  assert.equal(mid, 1, 'chips are fully visible on the first frames')
+  assert.ok(atFinal(await motionState(page)))
+  assert.equal(await filterAndSample(page), false, 'cards jump straight to their place')
+  await context.close()
+})
+
+test('motion adds no layout shift and axe finds no serious issues', async () => {
+  const page = await newPage()
+  await page.addInitScript(() => {
+    window.__cls = 0
+    new PerformanceObserver((list) => {
+      for (const e of list.getEntries()) if (!e.hadRecentInput) window.__cls += e.value
+    }).observe({ type: 'layout-shift', buffered: true })
+  })
+  for (const path of ['/', '/check', '/tracker', '/profile']) {
+    await page.goto(BASE + path)
+    await page.waitForLoadState('networkidle')
+    await page.waitForTimeout(400)
+    if (path === '/') assert.ok((await page.evaluate(() => window.__cls)) < 0.01, 'CLS under 0.01 on the jobs page')
+    await page.addScriptTag({ content: AXE })
+    const serious = await page.evaluate(async () => {
+      const r = await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] })
+      return r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => `${v.id} (${v.nodes.length})`)
+    })
+    assert.deepEqual(serious, [], `${path}: ${serious.join(', ')}`)
+  }
   await page.context().close()
 })

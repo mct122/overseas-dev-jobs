@@ -1,11 +1,14 @@
 'use client'
+import { m } from 'motion/react'
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { JobDetail } from './job-detail'
+import { useMotionReady, useStill } from './motion-provider'
 import { ScoreRing } from './score-ring'
 import { useLang } from '@/lib/i18n'
 import { formatCad, type DictKey } from '@/lib/i18n-core'
 import type { JobsResponse } from '@/lib/jobs'
 import { scoreJob } from '@/lib/match'
+import { MOTION, tween } from '@/lib/motion'
 import { useProfile, useTracker } from '@/lib/store'
 import type { Job } from '@/lib/types'
 
@@ -22,6 +25,8 @@ export function JobsView() {
   const [minScore, setMinScore] = useState(0)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [analysisMode, setAnalysisMode] = useState<'claude' | 'demo' | null>(null)
+  const reduced = useStill()
+  const motionReady = useMotionReady()
 
   async function load(w: string, l: string, refresh = false) {
     setLoading(true)
@@ -142,7 +147,15 @@ export function JobsView() {
             const active = selected?.job.id === job.id
             const st = tracker[job.id]?.status
             return (
-              <li key={job.id}>
+              // Cards slide to their new place when filters or the ranking change
+              // (transform only, so nothing else on the page shifts).
+              <m.li
+                key={job.id}
+                layout={motionReady ? 'position' : false}
+                initial={reduced ? false : { opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ ...tween(MOTION.enterMs, reduced), layout: tween(MOTION.layoutMs, reduced) }}
+              >
                 <button
                   type="button"
                   onClick={() => select(job.id)}
@@ -164,7 +177,7 @@ export function JobsView() {
                     </span>
                   </span>
                 </button>
-              </li>
+              </m.li>
             )
           })}
         </ol>

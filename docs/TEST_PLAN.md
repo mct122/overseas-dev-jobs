@@ -58,9 +58,11 @@ Show that the app does what it claims, at three levels, before anyone relies on 
 | U-20 | Cache | Entries saved and read back; broken or unwritable files never crash; 24-hour freshness; Adzuna calls counted per month | As specified |
 | U-21 | Paste | Pasted text becomes a scorable job; stable id; non-http links dropped; input clipped | As specified |
 | U-22 | Level and pay | Level read from the title; points off for roles above or below the profile level and for missing years; pay against the profile minimum or the market median; parts add up to the score | A co-op role scores >15 points below a role at my level |
-| U-24 | Blockers | Title above level, 2+ years short, co-op/intern, outside Vancouver and not remote in Canada (incl. US-only remote), pay under minimum, citizens/PR only: each takes 40 off; one blocker drops a perfect match below 65 | Each blocker detected; score under 65 |
+| U-24 | Blockers | Title above level, 2+ years short, co-op/intern, outside Vancouver and not remote in Canada (incl. US-only remote), pay under minimum, citizens/PR only, 3+ skills asked with a quarter or fewer held, non-development title (analyst, accounting, QA, product, security…): each takes 40 off; one blocker drops a perfect match below 65. With *open to senior roles* on, senior titles and extra years are a stretch, staff and above still block | Each blocker detected; score under 65; software titles never caught as other roles |
 | U-25 | Ranking evaluation | 22 fictional postings labelled apply/skip by the rules in docs/ranking-eval.md; labels re-derived from recorded facts; precision@5, NDCG@10 and accuracy at 65 | Labels match rules; metrics at or above the CI floors (0.8 / 0.9 / 0.9) |
 | U-26 | README sync | Weights, blocker penalty, threshold, reliable-sample size and blocker rows in README.md and README.ja.md equal the code | Same numbers |
+| U-27 | Label agreement | Fictional labelled sample: schema checked, AUC (ties half), pairwise agreement, interest pairs, precision@k, accuracy at 65, misses and wrong pairs with breakdowns in the Markdown report; labelling-time scores mode | As specified; real labels only in docs/eval, not in tests |
+| U-28 | Motion timings | Every transition ≤ 300 ms including the chip stagger; reduced motion gives zero duration and delay; fill and ring offset clamp | As specified |
 | U-23 | Ranking check | Yes/no labels set, switched and cleared; bad storage ignored; share of yes/no pairs in the right order (ties half) | Obvious yes jobs above obvious no jobs for the resume profile |
 | U-14 | Analysis | Demo analysis uses pre-written summary in chosen language; falls back to extractive summary | No API call in demo mode |
 | U-15 | Analysis | Claude request carries job and profile inside data tags; long descriptions clipped; odd output sanitised | Contract holds |
@@ -103,6 +105,9 @@ Show that the app does what it claims, at three levels, before anyone relies on 
 | S-13 | Paste a posting on Check a posting, then save it | Score and skills shown, no request leaves the app, job appears in Tracker |
 | S-14 | Live list (API mocked): cached result, Adzuna allowance used up, one board failed; press Refresh | Status line says so; Refresh asks for fresh data once |
 | S-16 | Open the co-op job, then the DevOps job | Co-op lists two blockers (−40 each) and a "Reference only" salary label; DevOps has a reliable range and no blockers |
+| S-17 | Motion on: open a job, change a filter | Ring, bars and chips reach their values within 350 ms; chips are mid-fade two frames after the click; cards slide (transform) after a filter change |
+| S-18 | Motion with `reducedMotion: 'reduce'` | Final values on the first frames; no card transform after a filter change |
+| S-19 | Layout shift and axe on all 4 pages | CLS under 0.01 on Jobs; axe (WCAG 2.1 A/AA) finds no serious or critical issue |
 | S-15 | Read the score breakdown, label a yes and a no job, open Profile, set a high minimum salary | Parts add up to the score; ranking check shows 100% for 1 yes, 1 no; pay part drops to 0 |
 
 ## 5. Environment
@@ -130,7 +135,7 @@ npm run build && npm run test:e2e      # system (set DEMO_MODE=true for the buil
 |---|---|
 | A paid API is called without the user knowing | U-14, I-02, I-08 – I-10, S-06, S-10, S-14 |
 | Job posting text tries to steer Claude (prompt injection) | U-15 (data tags, system prompt, output sanitised and clipped) |
-| Scores look precise but are wrong | U-04 – U-08, U-22 – U-26, S-15, S-16 |
+| Scores look precise but are wrong | U-04 – U-08, U-22 – U-27, S-15, S-16 |
 | Salary numbers misread the open data | U-09 – U-11 |
 | Breaking the Adzuna terms (attribution) | S-12 |
 | Phone users cannot read the list | S-07 |

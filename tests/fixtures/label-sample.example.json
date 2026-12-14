@@ -1,0 +1,12 @@
+{
+  "_comment": "FICTIONAL example of the label-agreement input. Invented companies, postings and labels; not the owner's data.",
+  "postings": [
+    { "id": "ex-1", "title": "Full-Stack Developer", "company": "Example Harbour Co", "location": "Vancouver, BC", "remote": false, "description": "React, TypeScript and Java on AWS. 3+ years of experience.", "salaryMin": 95000, "salaryMax": 115000, "label": "apply", "interest": 5 },
+    { "id": "ex-2", "title": "Backend Developer", "company": "Example Ferry Ltd", "location": "Burnaby, BC", "remote": false, "description": "Java, Spring and PostgreSQL. 2+ years of experience.", "salaryMin": null, "salaryMax": null, "label": "apply", "interest": 4 },
+    { "id": "ex-3", "title": "Software Developer (.NET)", "company": "Example Tide Inc", "location": "Vancouver, BC", "remote": false, "description": "C#, .NET, Azure and SQL Server. 3+ years of experience.", "salaryMin": 90000, "salaryMax": 110000, "label": "skip", "interest": 2 },
+    { "id": "ex-4", "title": "Senior Platform Engineer", "company": "Example Summit", "location": "Vancouver, BC", "remote": false, "description": "Go, Kubernetes and Terraform. 7+ years of experience.", "salaryMin": 150000, "salaryMax": 180000, "label": "skip", "interest": 3 },
+    { "id": "ex-5", "title": "Frontend Developer", "company": "Example Cedar", "location": "Toronto, ON", "remote": false, "description": "React and TypeScript. 2+ years of experience.", "salaryMin": 90000, "salaryMax": 100000, "label": "apply", "interest": 3, "note": "Would relocate for this one." },
+    { "id": "ex-6", "title": "Junior Developer (Co-op)", "company": "Example Lagoon", "location": "Vancouver, BC", "remote": false, "description": "JavaScript and React for a student co-op term.", "salaryMin": 40000, "salaryMax": 45000, "label": "skip", "interest": 1 },
+    { "id": "ex-7", "title": "Data Analyst", "company": "Example Delta", "location": "Vancouver, BC", "remote": false, "description": "SQL and Python reporting with PostgreSQL. 2+ years of experience.", "salaryMin": 85000, "salaryMax": 95000, "label": "skip", "interest": 2, "note": "Good fit on paper, but not the kind of work wanted." }
+  ]
+}

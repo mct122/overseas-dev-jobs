@@ -63,5 +63,7 @@ describe('parseProfile minSalary', () => {
     expect(parseProfile(JSON.stringify({ minSalary: null })).minSalary).toBeNull()
     expect(parseProfile(JSON.stringify({ citizenOrPR: true })).citizenOrPR).toBe(true)
     expect(parseProfile(JSON.stringify({ citizenOrPR: 'yes' })).citizenOrPR).toBe(false)
+    expect(parseProfile(JSON.stringify({ openToSenior: false })).openToSenior).toBe(false)
+    expect(parseProfile(JSON.stringify({ openToSenior: 'no' })).openToSenior).toBe(true)
   })
 })
