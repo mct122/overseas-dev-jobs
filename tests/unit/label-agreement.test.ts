@@ -1,0 +1,77 @@
+import { describe, expect, it } from 'vitest'
+import example from '../fixtures/label-sample.example.json'
+import { agreementMarkdown, labelAgreement, parseLabelSample, type LabelSample } from '@/lib/label-agreement'
+import { APPLY_THRESHOLD } from '@/lib/match'
+
+// Fictional example only: the owner's real labels are not in the repo.
+const sample = parseLabelSample(example)
+const r = labelAgreement(sample)
+const score = (id: string) => r.scored.find((p) => p.id === id)!.match.score
+
+describe('label agreement (fictional example)', () => {
+  it('parses the documented schema and fills defaults', () => {
+    expect(sample.postings).toHaveLength(7)
+    expect(parseLabelSample({ postings: [{ id: 'a', title: 'Dev', label: 'apply' }, { id: 'b', title: 'Dev', label: 'skip' }] }).postings[0]).toMatchObject({
+      remote: false,
+      salaryMin: null,
+      description: '',
+    })
+  })
+
+  it('rejects bad labels, interest outside 1-5 and too few postings', () => {
+    const p = { id: 'a', title: 'Dev' }
+    expect(() => parseLabelSample({ postings: [{ ...p, label: 'maybe' }, { ...p, label: 'skip' }] })).toThrow()
+    expect(() => parseLabelSample({ postings: [{ ...p, label: 'apply', interest: 6 }, { ...p, label: 'skip' }] })).toThrow()
+    expect(() => parseLabelSample({ postings: [{ ...p, label: 'apply' }] })).toThrow()
+  })
+
+  it('counts apply/skip pairs and AUC from the scores', () => {
+    expect([r.n, r.apply, r.skip]).toEqual([7, 3, 4])
+    expect(r.pairs.total).toBe(12)
+    expect(r.pairs.correct + r.pairs.ties + r.pairs.wrong).toBe(12)
+    expect(r.auc).toBeCloseTo((r.pairs.correct + r.pairs.ties / 2) / 12, 10)
+    // The analyst role fits on paper but was a skip: it outranks the relocation apply.
+    expect(r.wrongPairs.map((w) => `${w.apply.id}<${w.skip.id}`)).toContain('ex-5<ex-7')
+    expect(r.auc!).toBeLessThan(1)
+    // Toronto is a location blocker, so the relocation "apply" falls below the line.
+    expect(score('ex-5')).toBeLessThan(APPLY_THRESHOLD)
+    expect(r.wrongPairs.every((w) => w.apply.match.score <= w.skip.match.score)).toBe(true)
+    expect(r.wrongPairs.map((w) => w.gap)).toEqual([...r.wrongPairs.map((w) => w.gap)].sort((a, b) => b - a))
+    expect(r.misclassified.map((p) => p.id)).toContain('ex-5')
+    expect(r.accuracy).toBeCloseTo((7 - r.misclassified.length) / 7, 10)
+  })
+
+  it('uses interest pairs only when both have different values', () => {
+    expect(r.interestPairs.total).toBe(21 - 2) // ex-4/ex-5 share 3, ex-3/ex-7 share 2
+    const noInterest = labelAgreement({ postings: sample.postings.map(({ interest: _i, ...p }) => p) } as LabelSample)
+    expect(noInterest.interestPairs).toEqual({ total: 0, correct: 0, agreement: null })
+  })
+
+  it('handles ties and a single class', () => {
+    const p = (id: string, label: 'apply' | 'skip') => ({ ...sample.postings[0], id, label })
+    const tied = labelAgreement({ postings: [p('a', 'apply'), p('b', 'skip')] })
+    expect(tied.pairs).toMatchObject({ total: 1, ties: 1, correct: 0, agreement: 0 })
+    expect(tied.auc).toBe(0.5)
+    const one = labelAgreement({ postings: [p('a', 'apply'), p('b', 'apply')] })
+    expect(one.auc).toBeNull()
+    expect(one.pairs.agreement).toBeNull()
+  })
+
+  it('applies a profile override', () => {
+    const relocate = labelAgreement({ ...sample, profile: { openToRemote: true, yearsExperience: 8 } })
+    expect(relocate.scored.find((p) => p.id === 'ex-4')!.match.blockers).not.toContain('aboveLevel')
+  })
+
+  it('writes a markdown report with metrics, misclassified postings and breakdowns', () => {
+    const md = agreementMarkdown(r, { source: 'tests/fixtures/label-sample.example.json', date: '2026-12-14', maxPairs: 1 })
+    expect(md).toMatch(/^# Owner label agreement/)
+    expect(md).toContain('| AUC')
+    expect(md).toContain('Interest pairs')
+    expect(md).toMatch(/ex-5: Frontend Developer \| apply \| \d+ \| skills \d+, location \d+, level \d+, pay \d+; blockers: location/)
+    if (r.wrongPairs.length > 1) expect(md).toContain(`${r.wrongPairs.length - 1} more not listed.`)
+    const clean = agreementMarkdown(labelAgreement({ postings: [sample.postings[0], sample.postings[5]] }), { source: 'x', date: 'd' })
+    expect(clean).toContain('None.')
+    const noInterest = agreementMarkdown(labelAgreement({ postings: [{ ...sample.postings[0], interest: undefined }, sample.postings[5]] }), { source: 'x', date: 'd' })
+    expect(noInterest).not.toContain('Interest pairs ordered')
+  })
+})
