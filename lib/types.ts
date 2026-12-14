@@ -58,8 +58,8 @@ export type MatchResult = {
 export type JobLevel = 'junior' | 'mid' | 'senior'
 
 /** Hard mismatches with the profile. */
-export type MatchBlocker = 'aboveLevel' | 'yearsGap' | 'studentRole' | 'location' | 'pay' | 'citizenship'
-export const MATCH_BLOCKERS: MatchBlocker[] = ['aboveLevel', 'yearsGap', 'studentRole', 'location', 'pay', 'citizenship']
+export type MatchBlocker = 'aboveLevel' | 'yearsGap' | 'studentRole' | 'location' | 'pay' | 'citizenship' | 'fewSkills'
+export const MATCH_BLOCKERS: MatchBlocker[] = ['aboveLevel', 'yearsGap', 'studentRole', 'location', 'pay', 'citizenship', 'fewSkills']
 
 export type MatchFlag = 'workAuth' | 'senior' | 'underLevel' | 'lowPay' | 'japanese' | 'noSkills'
 

@@ -49,6 +49,7 @@ All of it is in [`lib/match.ts`](lib/match.ts) and runs in the browser, with no 
 | Location | Not Metro Vancouver and not remote in Canada (or remote and I am not open to remote). Remote limited to another country counts as elsewhere. |
 | Pay | The top of the posted range is under my minimum (or, with no minimum, under the p25 of a reliable BC range). |
 | Citizenship | Citizens / permanent residents only, or a security clearance, and I am neither. |
+| Few required skills | The posting names 3 or more skills I can recognise and I have a quarter of them or fewer (for example 1 of 4). With only 1–2 skills named there is too little to judge. |
 
 A blocker is 40 so that one blocker drops even a perfect 100 below 65. A unit test reads this section and fails if the numbers here differ from the code.
 
@@ -61,7 +62,7 @@ With the default profile, the fictional *Forward Deployed Engineer* scores 92 wi
 | Scorer | precision@5 | NDCG@10 | Accuracy at 65 |
 |---|---:|---:|---:|
 | Before blockers | 0.60 | 0.76 | 0.55 |
-| Current | 1.00 | 1.00 | 0.95 (21/22) |
+| Current | 1.00 | 1.00 | 1.00 (22/22) |
 
 Measured on this fixed labelled set only, not real-world performance: the set is small and the blockers encode most of the label rules directly. Agreement with real decisions is tracked separately (see the [case study](#case-study)).
 

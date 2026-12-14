@@ -52,13 +52,21 @@ Measured on this fixed set with the default profile (December 2026):
 | Scorer | precision@5 | NDCG@10 | Accuracy (score ≥ 65) |
 |---|---:|---:|---:|
 | Before blockers (fit points only, `main` at 5543ec1) | 0.60 | 0.76 | 0.55 (12/22) |
-| With blockers (this version) | 1.00 | 1.00 | 0.95 (21/22) |
+| With blockers (round 4, 1ab4cd0) | 1.00 | 1.00 | 0.95 (21/22) |
+| With the few-skills blocker (this version) | 1.00 | 1.00 | 1.00 (22/22) |
 
-The one error: a .NET posting (eval-19, C#/.NET/Azure/SQL) scores exactly 65.
-It matches only 1 of 4 skills, but the skill part still gives it 20 of 55
-(small samples are pulled toward the middle), and full location, level and pay
-points add 45. By R1 it is a skip. Skill coverage is not a blocker, so a weak
-skill match alone cannot push a posting far below the line.
+Round 4 had one error: a .NET posting (eval-19, C#/.NET/Azure/SQL) scored
+exactly 65. It matches only 1 of 4 skills, but the skill part still gave it 20
+of 55 (small samples are pulled toward the middle), and full location, level
+and pay points added 45. By R1 it is a skip. A weak skill match is now a
+blocker too: 3 or more recognised skills asked and a quarter or fewer held. It
+is stricter than R1's "at least half" on purpose, so a posting with 2 of 5
+skills only loses fit points. eval-19 now scores 25. The lowest apply posting
+(eval-21) scores 67 and the highest skip posting (eval-14) 51.
+
+This blocker was added after seeing eval-19 fail, so the 22/22 is partly fitted
+to this set; treat it as a regression floor, not as evidence the scorer
+generalises.
 
 The "before" row is the scorer on `main` before this change, with its own
 default profile (no minimum salary); same postings, same labels, same threshold.
@@ -75,3 +83,65 @@ The CI floors are precision@5 ≥ 0.8, NDCG@10 ≥ 0.9 and accuracy ≥ 0.9.
   Skill coverage (R1) is the only part the scorer has to estimate from text.
 - Real-world agreement is measured separately, from the owner's own
   "Would I apply?" labels on the Profile page (see the README case study).
+
+## Owner label agreement (real postings)
+
+The fixed set above checks the scorer against its own rules. Agreement with a
+person's real decisions needs real postings labelled by that person. The
+script below is ready for that; **no real labels are in the repo yet, so no
+results are reported.**
+
+```sh
+npm run labels:agreement -- sample20.json --out docs/label-agreement.md
+```
+
+Code: [`lib/label-agreement.ts`](../lib/label-agreement.ts), CLI
+[`scripts/label-agreement.ts`](../scripts/label-agreement.ts), tests
+[`tests/unit/label-agreement.test.ts`](../tests/unit/label-agreement.test.ts)
+(run on the fictional
+[`tests/fixtures/label-sample.example.json`](../tests/fixtures/label-sample.example.json)
+only).
+
+### Input schema
+
+```jsonc
+{
+  // Optional: only the fields that differ from the default profile above
+  // (yearsExperience, skills, languages, openToRemote, minSalary, citizenOrPR).
+  "profile": { "openToRemote": true },
+  "postings": [              // at least 2
+    {
+      "id": "p-01",            // required, unique
+      "title": "Full-Stack Developer", // required
+      "company": "…", "location": "Vancouver, BC", "remote": false,
+      "description": "full posting text",  // the skills and years are read from here
+      "url": "…",
+      "salaryMin": 95000, "salaryMax": 115000,  // CAD per year, or null
+      "label": "apply",        // required: "apply" or "skip"
+      "interest": 4,           // optional: 1 (not interested) to 5 (very)
+      "note": "…"              // optional, not scored
+    }
+  ]
+}
+```
+
+Missing optional fields default to an empty string, `false` or `null`. Unknown
+keys are ignored.
+
+### Output
+
+Each posting is scored with the current scorer and profile. The report lists:
+
+- **AUC**: the chance that a random apply posting scores higher than a random
+  skip posting (ties count half). 0.5 is chance, 1.0 is perfect.
+- **Pairwise agreement**: share of apply/skip pairs where the apply posting
+  scores strictly higher. Same as AUC when no pair is tied; ties are shown.
+- **Accuracy at 65**: share of postings where "score ≥ 65" matches the label.
+- **Interest pairs** (only when `interest` is given): share of pairs with
+  different interest where the more interesting posting scores higher.
+- Every misclassified posting and every wrongly ordered apply/skip pair (first
+  20 listed), each with its score breakdown and blockers, so each error can be
+  traced to a part of the score.
+
+With about 20 postings these numbers are rough: one posting moves accuracy by
+5 points. Report them with the sample size.

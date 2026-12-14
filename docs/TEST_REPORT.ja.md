@@ -41,7 +41,7 @@ Windows（Google Chrome、Node 24）で実行し、CI が Linux で同じ実行�
 | U-20 キャッシュ | 成功（6件） | `tests/unit/cache.test.ts` |
 | U-21 貼り付け | 成功（3件） | `tests/unit/paste.test.ts` |
 | U-23 並び検証 | 成功（7件） | `tests/unit/preferences.test.ts` |
-| U-25 並びの評価 | 成功（5件）: precision@5 1.00、NDCG@10 1.00、正解率 0.95（21/22） | `tests/unit/ranking-eval.test.ts` |
+| U-25 並びの評価 | 成功（5件）: precision@5 1.00、NDCG@10 1.00、正解率 1.00（22/22） | `tests/unit/ranking-eval.test.ts` |
 | U-26 README の同期 | 成功（6件） | `tests/unit/readme-sync.test.ts` |
 | U-14〜U-15 分析 | 成功（10件） | `tests/unit/analyze.test.ts` |
 | U-16 プロフィール/トラッカー | 成功（7件） | `tests/unit/profile-tracker.test.ts` |

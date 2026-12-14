@@ -16,13 +16,18 @@ import type { Job, JobLevel, MatchBlocker, MatchFlag, MatchResult, Profile } fro
 //           Job Bank range for the occupation (only when that range is reliable)
 //   +5      when the posting values Japanese and the profile speaks it
 // 2. Blockers: each one takes BLOCKER_PENALTY points off. A single blocker
-//    is enough to drop a perfect 100 below APPLY_THRESHOLD.
+//    is enough to drop a perfect 100 below APPLY_THRESHOLD. One of them is a
+//    weak skill match: 3+ recognised skills asked and at most a quarter held.
 // ============================================================
 
 export const WEIGHTS = { skills: 55, location: 15, level: 15, pay: 15, japanese: 5 } as const
 export const BLOCKER_PENALTY = 40
 /** Score at or above which a posting is worth applying to. */
 export const APPLY_THRESHOLD = 65
+/** Few required skills: the posting names at least this many recognised skills... */
+export const FEW_SKILLS_MIN_ASKED = 3
+/** ...and the profile holds at most this share of them. */
+export const FEW_SKILLS_MAX_SHARE = 0.25
 
 // Metro Vancouver only: Victoria or Kelowna are in BC but not commutable.
 const LOCAL = /vancouver|burnaby|richmond|surrey|coquitlam|new westminster|delta|langley|port moody/i
@@ -151,6 +156,7 @@ export function scoreJob(job: Job, profile: Profile): MatchResult {
   if (loc === 'other' || (loc === 'remote' && !profile.openToRemote)) blockers.push('location')
   if (payBelowFloor(job, profile.minSalary)) blockers.push('pay')
   if (CITIZEN_ONLY.test(text) && !profile.citizenOrPR) blockers.push('citizenship')
+  if (jobSkills.length >= FEW_SKILLS_MIN_ASKED && matched.length / jobSkills.length <= FEW_SKILLS_MAX_SHARE) blockers.push('fewSkills')
 
   const japanesePts = flags.includes('japanese') ? WEIGHTS.japanese : 0
   const fit = Math.min(100, skillPts + locPts + lvlPts + payPts + japanesePts)

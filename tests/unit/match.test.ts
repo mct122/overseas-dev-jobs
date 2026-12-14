@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { APPLY_THRESHOLD, BLOCKER_PENALTY, jobLevel, levelPoints, locationFit, payBelowFloor, payPoints, profileLevel, requiredYears, scoreBand, scoreJob, WEIGHTS } from '@/lib/match'
+import { APPLY_THRESHOLD, BLOCKER_PENALTY, FEW_SKILLS_MAX_SHARE, FEW_SKILLS_MIN_ASKED, jobLevel, levelPoints, locationFit, payBelowFloor, payPoints, profileLevel, requiredYears, scoreBand, scoreJob, WEIGHTS } from '@/lib/match'
 import { DEFAULT_PROFILE } from '@/lib/profile'
 import { DEMO_JOBS } from '@/lib/sources/demo'
 import type { Job, Profile } from '@/lib/types'
@@ -188,6 +188,7 @@ describe('blockers', () => {
     ['pay', { salaryMin: 60_000, salaryMax: 70_000 }],
     ['citizenship', { description: 'TypeScript, React and AWS. Must be a Canadian citizen. 2+ years of experience.' }],
     ['citizenship', { description: 'TypeScript, React and AWS. Secret security clearance required.' }],
+    ['fewSkills', { description: 'C#, .NET, Azure and React. 2+ years of experience.' }],
   ] as const)('%s drops an otherwise strong match below the apply line', (blocker, over) => {
     const m = scoreJob({ ...base, ...over }, { ...profile, minSalary: 80_000 })
     expect(m.blockers).toContain(blocker)
@@ -209,6 +210,16 @@ describe('blockers', () => {
     const j = { ...base, location: 'Remote in Canada', remote: true }
     expect(scoreJob(j, profile).blockers).toEqual([])
     expect(scoreJob(j, { ...profile, openToRemote: false }).blockers).toContain('location')
+  })
+
+  it('few skills: needs 3+ skills asked and at most a quarter held', () => {
+    const asked = (d: string) => scoreJob({ ...base, description: d }, profile).blockers
+    expect(asked('C#, .NET, Azure and React.')).toContain('fewSkills') // 1 of 4
+    expect(asked('C#, .NET and Azure.')).toContain('fewSkills') // 0 of 3
+    expect(asked('C#, .NET, Azure and TypeScript, React.')).not.toContain('fewSkills') // 2 of 5
+    expect(asked('C# and .NET.')).not.toContain('fewSkills') // only 2 asked: too few to judge
+    expect(FEW_SKILLS_MIN_ASKED).toBe(3)
+    expect(FEW_SKILLS_MAX_SHARE).toBe(0.25)
   })
 
   it('a single blocker is enough to fall below the apply line from a perfect 100', () => {

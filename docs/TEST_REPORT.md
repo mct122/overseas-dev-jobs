@@ -41,7 +41,7 @@ Uncovered lines are defensive fallbacks (for example, re-throwing an unexpected 
 | U-20 Cache | Pass (6 tests) | `tests/unit/cache.test.ts` |
 | U-21 Paste | Pass (3 tests) | `tests/unit/paste.test.ts` |
 | U-23 Ranking check | Pass (7 tests) | `tests/unit/preferences.test.ts` |
-| U-25 Ranking evaluation | Pass (5 tests): precision@5 1.00, NDCG@10 1.00, accuracy 0.95 (21/22) | `tests/unit/ranking-eval.test.ts` |
+| U-25 Ranking evaluation | Pass (5 tests): precision@5 1.00, NDCG@10 1.00, accuracy 1.00 (22/22) | `tests/unit/ranking-eval.test.ts` |
 | U-26 README sync | Pass (6 tests) | `tests/unit/readme-sync.test.ts` |
 | U-14 – U-15 Analysis | Pass (10 tests) | `tests/unit/analyze.test.ts` |
 | U-16 Profile/Tracker | Pass (7 tests) | `tests/unit/profile-tracker.test.ts` |
