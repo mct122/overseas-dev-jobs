@@ -96,6 +96,10 @@ The tuning added the "not a development role" blocker and an *open to senior rol
 
 **2026-12-15:** citizenship blocker no longer fires when a work permit is accepted. Posting #13 of this holdout ("Canadian citizen, Permanent Resident or have a valid work permit") was blocked as citizens/PR only; rule R6 passes it. The fix came after the holdout was scored: #13 now scores 30 instead of 0 (still skip, as a staff role), and no other score in the three evaluation sets changed, so the numbers above stay the same.
 
+### Holdout 2, rule labels, untuned (mid-level roles)
+
+Because the first holdout was all skip, a second set of 20 new postings was picked by title and location only (16 mid-level developer titles, 4 other roles; no scores seen), labelled the same way from the written rules, labels committed before one untuned run. **Rule labels, not my judgement**, and the labeller marked 10 of 20 as uncertain. Result with *open to senior roles* off, as the rules assume: **AUC 0.90**, accuracy at 65 0.75 (all-skip baseline 0.60), P@5 5/5. Shipped default: AUC 0.83, accuracy 0.70. Details and each disagreement: [`docs/eval/holdout-2026-12-15b-results.md`](docs/eval/holdout-2026-12-15b-results.md).
+
 Neither label set is blind: the 22 fictional labels were written by me after the scoring rules existed, and the 20 real labels started as a pre-filled list that I reviewed and confirmed, with the score on screen.
 
 Write-up of this evaluation: [My job-matching score looked perfect on my test set. On 20 real postings it was worse than a coin flip.](https://dev.to/matt_cheegyuu/my-job-matching-score-looked-perfect-on-my-test-set-on-20-real-postings-it-was-worse-than-a-coin-34bb) (DEV)
