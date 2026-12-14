@@ -33,12 +33,13 @@ export function Shell({ children, initialModes = null }: { children: ReactNode; 
   return (
     <div className="flex min-h-screen flex-col md:flex-row">
       <a
+        data-modal-inert=""
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-accent focus:px-4 focus:py-2 focus:text-on-accent"
       >
         {t('a11y.skip')}
       </a>
-      <aside className="flex shrink-0 flex-col border-line bg-rail md:sticky md:top-0 md:h-screen md:w-64 md:border-r">
+      <aside data-modal-inert="" className="flex shrink-0 flex-col border-line bg-rail md:sticky md:top-0 md:h-screen md:w-64 md:border-r">
         <div className="px-6 pt-5 pb-3 md:pt-6 md:pb-4">
           <Link href="/" className="text-xl font-extrabold tracking-tight">
             {t('app.name')}
@@ -77,7 +78,7 @@ export function Shell({ children, initialModes = null }: { children: ReactNode; 
         </div>
       </aside>
       <main id="main" tabIndex={-1} className="min-w-0 flex-1 focus:outline-none">
-        <div className="flex items-center justify-between gap-4 px-6 pt-5 md:px-10">
+        <div data-modal-inert="" className="flex items-center justify-between gap-4 px-6 pt-5 md:px-10">
           <p className="font-mono text-xs text-dim" data-testid="mode-banner">
             {modes ? (modes.jobs === 'demo' ? t('demo.banner') : t('live.banner')) : ' '}
           </p>

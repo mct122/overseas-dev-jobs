@@ -24,6 +24,7 @@ Reading 30 postings a day in a second language is slow, and most of them are a p
 - **Would I apply?** Mark jobs *Yes, I would* or *Not for me*. The Profile page then shows how often the score puts a yes above a no, and names the pairs it gets wrong, so the ranking is checked against my own judgement rather than assumed.
 - **Profile** editor: skills, years, remote preference, citizen/PR status, whether senior roles are worth a try, and the lowest salary worth applying for. Skills and years in the default profile come from my resume; "open to senior roles" is on because my own labels on real postings say so; the default minimum of 80,000 CAD is the Canada-wide lower quartile for software developers in the Job Bank data.
 - **Motion that explains the score.** When you open a job, its score ring and breakdown bars fill to their values and the matched and missing skills fade in one after another; cards slide to their new place when a filter or the ranking changes. Every transition is 300 ms or less and uses only transform and opacity (no layout shift). The first view renders still, and with *reduce motion* set in the OS everything shows its final state at once. Built with [Motion](https://motion.dev) (MIT).
+- **Easy to start.** A first visit opens a short guide: what the 0–100 score means, then your years and skills in two steps (skippable, never shown again, reopened from *How the score works*). Each job says in plain words why it scored what it did and what would raise it (for example a missing skill, with a button to add it). Filters and sort live in the URL and are remembered; jobs can be saved or hidden with undo; on a phone the detail replaces the list with a way back. Loading shows card-sized placeholders, and empty, no-results and error states each offer a next step. Review with before/after screenshots: [docs/ux-review/2026-12-15.md](docs/ux-review/2026-12-15.md).
 - **English / 日本語** toggle, remembered per browser. Works on phones.
 
 ## How the score works
@@ -133,11 +134,11 @@ Tested at three levels, with a written plan and a report:
 
 | Level | Tests | Tool |
 |---|---:|---|
-| Unit (scoring and blockers, ranking evaluation, label agreement, motion timings, README sync, skills, salary, job sources, cache, paste, preferences, analysis, i18n, tracker) | 163 | Vitest |
+| Unit (scoring and blockers, ranking evaluation, label agreement, motion timings, README sync, skills, salary, job sources, cache, paste, preferences, analysis, i18n, tracker, list state, saved and hidden jobs, first-visit guide, why this score) | 183 | Vitest |
 | Integration (API routes, live search with cache and Adzuna limit, network and Anthropic SDK faked) | 13 | Vitest |
-| System / E2E (production build in Chrome: flows, paste-to-check, ranking check, motion and reduced motion, layout shift, axe, phone layout, error states, no external calls) | 19 | Playwright |
+| System / E2E (production build in Chrome: flows, first-visit guide, why this score, filters kept after reload, save/hide/undo, empty and error states, skeletons, paste-to-check, ranking check, motion and reduced motion, layout shift, axe, phone layout, keyboard, no external calls) | 29 | Playwright |
 
-Line coverage 99.4%, branch coverage 93.7% on `lib/` and `app/api/` (CI fails below 90% / 80%).
+Line coverage 99.5%, branch coverage 94.0% on `lib/` and `app/api/` (CI fails below 90% / 80%).
 
 ```bash
 npm run lint && npm run typecheck
@@ -167,7 +168,7 @@ Each of my portfolio apps has its own look on purpose, so they don't read as one
 - **Scope.** I picked the problem (my own move to Vancouver), the target (Vancouver and Canada-remote developer roles) and the four screens: ranked list, posting detail, profile and application tracker, plus a paste-a-posting check for jobs found elsewhere.
 - **Scoring design.** I chose what a "good fit" means and how much each part weighs: skills 55, location 15, level 15, pay 15, plus 5 for Japanese, then 40 off per blocker. Level and pay were added after a junior co-op role scored almost the same as a senior FDE role; blockers were added after a labelled set showed that a senior role with a perfect skill match still ranked near the top.
 - **Data choices.** Public company job boards and Job Bank open data, Adzuna only as an option, no scraping, free tiers only (Adzuna's free account allows 25 calls a month, so the app counts them), and nothing personal in the public repo.
-- **Verification.** Every change must pass lint, type checks, 163 unit, 13 integration and 19 browser tests in CI (lines 99.4%, branches 93.7%; details in [docs/TEST_REPORT.md](docs/TEST_REPORT.md)). Each version is also run as a demo build in English and Japanese, with the screenshots in docs/ regenerated from it, and goes through a separate harsh review; the score spread, the salary reference label and the yes/no ranking check came from that review.
+- **Verification.** Every change must pass lint, type checks, 183 unit, 13 integration and 29 browser tests in CI (lines 99.5%, branches 94.0%; details in [docs/TEST_REPORT.md](docs/TEST_REPORT.md)). Each version is also run as a demo build in English and Japanese, with the screenshots in docs/ regenerated from it, and goes through a separate harsh review; the score spread, the salary reference label and the yes/no ranking check came from that review.
 
 ## Case study
 

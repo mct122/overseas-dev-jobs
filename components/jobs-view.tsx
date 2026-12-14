@@ -557,7 +557,7 @@ export function JobsView() {
         </AnimatePresence>
       </div>
 
-      {showGuide && <Onboarding onClose={closeGuide} />}
+      {(showGuide || !onboardingLoaded) && <Onboarding onClose={closeGuide} prerender={!onboardingLoaded} />}
     </div>
   )
 }
