@@ -48,6 +48,17 @@ async function newPage(options, flags) {
   return (await newContext(options, flags)).newPage()
 }
 
+/**
+ * In demo mode the default list is in the HTML, so nothing is fetched at
+ * startup. Cases about fetching (errors, skeletons, live data) run a search:
+ * the same request and states a live-mode page load goes through.
+ */
+async function searchAgain(page, what = 'developer') {
+  await page.waitForSelector('[data-job-id]')
+  await page.fill('input[name=what]', what)
+  await page.press('input[name=what]', 'Enter')
+}
+
 const scores = (page) =>
   page.$$eval('[data-testid=job-list] [data-testid=score]', (els) => els.map((e) => Number(e.textContent)))
 
@@ -143,6 +154,49 @@ test('page weight: Tracker and Profile start without motion code, and Japanese s
   await page.context().close()
 })
 
+test('startup work: the Jobs list is in the HTML; a phone fetches no job, detail or analysis until a job is opened', async () => {
+  const html = await (await fetch(BASE)).text()
+  assert.equal((html.match(/data-job-id="/g) ?? []).length, 12, 'all 12 demo cards are server-rendered')
+  assert.doesNotMatch(html, /data-testid="skeleton"/, 'no skeletons when the list is already there')
+
+  const page = await newPage({ viewport: { width: 412, height: 823 }, isMobile: true, hasTouch: true })
+  const requests = []
+  page.on('request', (r) => requests.push(new URL(r.url()).pathname))
+  await page.goto(BASE)
+  await page.waitForLoadState('networkidle')
+  for (const path of ['/api/jobs', '/api/config', '/api/analyze']) assert.equal(requests.includes(path), false, `no ${path} at startup on a phone`)
+  assert.equal(await page.$('[data-testid=job-detail]'), null, 'the hidden detail is not rendered on a phone')
+  await page.click('[data-job-id=demo-01]')
+  await page.waitForSelector('[data-testid=summary]')
+  assert.ok(requests.includes('/api/analyze'), 'the analysis runs once a job is opened')
+  await page.context().close()
+})
+
+test('returning visitor with their own filters: the prerendered list is hidden until re-ranked, with no layout shift', async () => {
+  const context = await newContext()
+  await context.addInitScript(() => localStorage.setItem('odj.list', JSON.stringify({ q: 'developer', where: 'Vancouver', remote: true, min: 0, sort: 'match', view: 'all' })))
+  const page = await context.newPage()
+  await page.addInitScript(() => {
+    window.__cls = 0
+    window.__hiddenAtStart = null
+    new PerformanceObserver((list) => {
+      for (const e of list.getEntries()) if (!e.hadRecentInput) window.__cls += e.value
+    }).observe({ type: 'layout-shift', buffered: true })
+    document.addEventListener('DOMContentLoaded', () => {
+      const list = document.querySelector('[data-testid=job-list]')
+      window.__hiddenAtStart = list ? getComputedStyle(list).visibility : null
+    })
+  })
+  await page.goto(BASE)
+  await page.waitForFunction(() => !('listWait' in document.documentElement.dataset))
+  assert.equal(await page.evaluate(() => window.__hiddenAtStart), 'hidden', 'the default ranking is never shown')
+  assert.equal(await page.isChecked('input[name=remote]'), true)
+  assert.equal(await page.isVisible('[data-testid=job-list]'), true)
+  await page.waitForTimeout(300)
+  assert.ok((await page.evaluate(() => window.__cls)) < 0.01, 'no layout shift while re-ranking')
+  await context.close()
+})
+
 test('saving a job puts it in the tracker', async () => {
   const page = await newPage()
   await page.goto(BASE)
@@ -226,6 +280,7 @@ test('shows an error message when the job API fails', async () => {
     route.fulfill({ status: 502, contentType: 'application/json', body: JSON.stringify({ mode: 'live', jobs: [], total: 0, error: 'upstream' }) }),
   )
   await page.goto(BASE)
+  await searchAgain(page)
   await page.waitForSelector('text=Could not load jobs')
   await page.context().close()
 })
@@ -326,6 +381,7 @@ test('live list shows when it was fetched, the cache and the Adzuna allowance', 
     })
   })
   await page.goto(BASE)
+  await searchAgain(page)
   await page.waitForSelector('[data-testid=fetch-status]')
   const status = await page.textContent('[data-testid=fetch-status]')
   assert.match(status, /saved copy, no API call/)
@@ -334,7 +390,9 @@ test('live list shows when it was fetched, the cache and the Adzuna allowance', 
   assert.match(await page.textContent('[data-testid=job-source]'), /Greenhouse/)
   await page.click('text=Refresh')
   await page.waitForTimeout(300)
-  assert.deepEqual(jobsCalls, [null, '1'])
+  // (On a wide screen the full postings behind the prerendered cards are fetched once at startup too.)
+  assert.deepEqual(jobsCalls.slice(-2), [null, '1'], 'the search, then one refresh')
+  assert.equal(jobsCalls.filter((c) => c === '1').length, 1)
   await page.context().close()
 })
 
@@ -657,6 +715,7 @@ test('no-results, empty search and error states each offer a next step', async (
     fail ? route.fulfill({ status: 502, contentType: 'application/json', body: JSON.stringify({ mode: 'live', jobs: [], total: 0, error: 'upstream' }) }) : route.continue(),
   )
   await err.goto(BASE)
+  await searchAgain(err)
   await err.waitForSelector('[data-testid=error][role=alert]')
   fail = false
   await err.click('[data-testid=error] button:has-text("Try again")')
@@ -678,6 +737,7 @@ test('loading shows card-sized skeletons, then the list without layout shift', a
     await route.continue()
   })
   await page.goto(BASE)
+  await searchAgain(page)
   await page.waitForSelector('[data-testid=skeleton]')
   const skeletonH = await page.$eval('[data-testid=skeleton]', (e) => e.getBoundingClientRect().height)
   await page.waitForSelector('[data-job-id]')

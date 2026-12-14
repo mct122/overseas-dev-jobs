@@ -73,20 +73,31 @@ export function hasFilters(state: ListState): boolean {
 
 export type Ranked = { job: Job; match: MatchResult }
 
-function midPay(job: Job): number {
+/** What a job card needs: no description, no summaries. */
+export type ListJob = Pick<Job, 'id' | 'source' | 'title' | 'company' | 'location' | 'remote' | 'url' | 'salaryMin' | 'salaryMax' | 'postedAt'>
+/** A card in the list: the job's list fields and its score. Every `Ranked` is one. */
+export type ListItem = { job: ListJob; match: Pick<MatchResult, 'score'> }
+
+/** The list fields of a scored job, for the list rendered on the server. */
+export function toListItem({ job, match }: Ranked): ListItem {
+  const { id, source, title, company, location, remote, url, salaryMin, salaryMax, postedAt } = job
+  return { job: { id, source, title, company, location, remote, url, salaryMin, salaryMax, postedAt }, match: { score: match.score } }
+}
+
+function midPay(job: ListJob): number {
   const lo = job.salaryMin ?? job.salaryMax
   const hi = job.salaryMax ?? job.salaryMin
   return lo === null || hi === null ? -1 : (lo + hi) / 2
 }
 
 /** Ties keep the better match first, then the title, so the order is stable. */
-export function sortRanked(items: Ranked[], sort: SortKey): Ranked[] {
-  const byMatch = (a: Ranked, b: Ranked) => b.match.score - a.match.score || a.job.title.localeCompare(b.job.title)
+export function sortRanked<T extends ListItem>(items: T[], sort: SortKey): T[] {
+  const byMatch = (a: T, b: T) => b.match.score - a.match.score || a.job.title.localeCompare(b.job.title)
   const cmp =
     sort === 'pay'
-      ? (a: Ranked, b: Ranked) => midPay(b.job) - midPay(a.job) || byMatch(a, b)
+      ? (a: T, b: T) => midPay(b.job) - midPay(a.job) || byMatch(a, b)
       : sort === 'newest'
-        ? (a: Ranked, b: Ranked) => (b.job.postedAt || '').localeCompare(a.job.postedAt || '') || byMatch(a, b)
+        ? (a: T, b: T) => (b.job.postedAt || '').localeCompare(a.job.postedAt || '') || byMatch(a, b)
         : byMatch
   return [...items].sort(cmp)
 }
@@ -95,7 +106,7 @@ export function sortRanked(items: Ranked[], sort: SortKey): Ranked[] {
  * Apply the view and the sort. Filters narrow the main list only: the saved
  * and hidden lists always show everything in them, so nothing gets lost there.
  */
-export function visibleJobs(items: Ranked[], state: ListState, saved: Set<string>, hidden: Set<string>): Ranked[] {
+export function visibleJobs<T extends ListItem>(items: T[], state: ListState, saved: Set<string>, hidden: Set<string>): T[] {
   const inView =
     state.view === 'hidden'
       ? items.filter(({ job }) => hidden.has(job.id))

@@ -1,5 +1,5 @@
 'use client'
-import { useCallback, useEffect, useState } from 'react'
+import { startTransition, useCallback, useEffect, useState } from 'react'
 import { HIDDEN_KEY, parseHidden, type Hidden } from './marks'
 import { ONBOARDING_KEY, parseOnboarding, type Onboarding } from './onboarding'
 import { DEFAULT_PROFILE, parseProfile, PROFILE_KEY } from './profile'
@@ -15,9 +15,12 @@ function useStored<T>(key: string, parse: (raw: string | null) => T, initial: T)
   const [loaded, setLoaded] = useState(false)
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- read storage once after hydration
-    setValue(parse(window.localStorage.getItem(key)))
-    setLoaded(true)
+    // Read storage once after hydration. A transition: the re-render it causes
+    // is split into short slices, so it never blocks input for long.
+    startTransition(() => {
+      setValue(parse(window.localStorage.getItem(key)))
+      setLoaded(true)
+    })
     const onStorage = (e: StorageEvent) => {
       if (e.key === key) setValue(parse(e.newValue))
     }

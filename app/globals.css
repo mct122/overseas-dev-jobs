@@ -55,3 +55,8 @@ html:not([data-onb="todo"]) [data-onb-ssr] {
   background: var(--color-accent);
   vertical-align: baseline;
 }
+
+/* Returning visitor with their own ranking: the prerendered list waits until it is re-ranked (see app/layout.tsx). */
+html[data-list-wait] [data-testid="job-list"] {
+  visibility: hidden;
+}

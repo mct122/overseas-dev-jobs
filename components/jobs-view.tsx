@@ -1,15 +1,15 @@
 'use client'
 import { AnimatePresence, m } from 'motion/react'
+import dynamic from 'next/dynamic'
 import Link from 'next/link'
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import { JobDetail } from './job-detail'
+import { startTransition, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from 'react'
 import { useMotionReady, useStill } from './motion-provider'
 import { Onboarding } from './onboarding'
 import { ScoreRing } from './score-ring'
 import { verdict } from '@/lib/explain'
 import { useLang } from '@/lib/i18n'
 import { formatCad, type DictKey } from '@/lib/i18n-core'
-import type { JobsResponse } from '@/lib/jobs'
+import type { JobsQuery, JobsResponse } from '@/lib/jobs'
 import {
   DEFAULT_LIST,
   hasFilters,
@@ -20,6 +20,8 @@ import {
   toQuery,
   VIEWS,
   visibleJobs,
+  type ListItem,
+  type ListJob,
   type ListState,
   type Ranked,
 } from '@/lib/list-state'
@@ -27,8 +29,37 @@ import { hideJob, isSaved, toggleSaved, unhideJob } from '@/lib/marks'
 import { scoreJob } from '@/lib/match'
 import { MOTION, tween } from '@/lib/motion'
 import { isSampleProfile } from '@/lib/onboarding'
+import { fetchAnalysisMode } from '@/lib/modes'
 import { useHidden, useOnboarding, useProfile, useTracker } from '@/lib/store'
-import type { Job } from '@/lib/types'
+
+/** Placeholder with the shape of the job detail, while jobs or the detail code load. */
+function DetailSkeleton() {
+  return (
+    <div aria-hidden="true" className="space-y-6" data-testid="detail-skeleton">
+      <div className="flex items-start gap-5">
+        <span className="h-[76px] w-[76px] shrink-0 rounded-full border-4 border-line" />
+        <span className="mt-2 block h-7 w-2/3 rounded bg-line" />
+      </div>
+      <div className="h-24 rounded-2xl border border-line bg-panel" />
+      <div className="h-32 rounded-2xl border border-line bg-panel" />
+    </div>
+  )
+}
+
+// The detail is its own chunk: on a phone it is needed only once a job is
+// opened, so it stays out of the startup JavaScript. Touching a card starts the
+// download a moment before the tap ends.
+const loadDetail = () => import('./job-detail')
+const JobDetail = dynamic(() => loadDetail().then((mod) => mod.JobDetail), { loading: DetailSkeleton })
+
+// Two columns (list and detail side by side) from Tailwind's `lg` breakpoint.
+const WIDE = '(min-width: 1024px)'
+const subscribeWide = (cb: () => void) => {
+  const mq = window.matchMedia(WIDE)
+  mq.addEventListener('change', cb)
+  return () => mq.removeEventListener('change', cb)
+}
+const isWide = () => window.matchMedia(WIDE).matches
 
 type Toast = { id: number; text: string; undo?: () => void }
 
@@ -75,11 +106,22 @@ function SkeletonCard() {
   )
 }
 
-export function JobsView() {
+/** The default search as rendered on the server: the card fields and the scores for the sample profile. */
+export type InitialList = { query: JobsQuery; items: ListItem[] }
+
+/**
+ * `initialList` (demo mode): the default search rendered on the server, so the
+ * list is in the HTML, ranked for the sample profile as a first visitor sees
+ * it, and the page carries only what the cards show. The full postings (for
+ * the detail and for re-scoring) are fetched when first needed: a job is
+ * shown in detail, or the profile is not the sample one. Without it (live
+ * data) the list is fetched after hydration, behind card-sized skeletons.
+ */
+export function JobsView({ initialList = null }: { initialList?: InitialList | null }) {
   const { t, lang } = useLang()
-  const [profile] = useProfile()
+  const [profile, , profileLoaded] = useProfile()
   const [tracker, setTracker] = useTracker()
-  const [hidden, setHidden] = useHidden()
+  const [hidden, setHidden, hiddenLoaded] = useHidden()
   const [onboarding, setOnboarding, onboardingLoaded] = useOnboarding()
   const [state, setState] = useState<ListState>(DEFAULT_LIST)
   const [ready, setReady] = useState(false)
@@ -87,12 +129,18 @@ export function JobsView() {
   const [where, setWhere] = useState(DEFAULT_LIST.where)
   const [data, setData] = useState<JobsResponse | null>(null)
   const [failed, setFailed] = useState(false)
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(!initialList)
+  const fullRequested = useRef(false)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [mobileDetail, setMobileDetail] = useState(false)
   const [guideOpen, setGuideOpen] = useState(false)
   const [toast, setToast] = useState<Toast | null>(null)
   const [analysisMode, setAnalysisMode] = useState<'claude' | 'demo' | null>(null)
+  // The detail column is only rendered where it is visible: always on a wide
+  // screen, on a phone once a job is opened (no hidden detail work at startup).
+  const wide = useSyncExternalStore(subscribeWide, isWide, () => false)
+  const showDetail = wide || mobileDetail
+  const focusDetail = useRef(false)
   const reduced = useStill()
   const motionReady = useMotionReady()
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -107,11 +155,14 @@ export function JobsView() {
       if (refresh) params.set('refresh', '1')
       const res = await fetch(`/api/jobs?${params}`)
       const json = (await res.json()) as JobsResponse
-      setData(json)
-      setFailed(Boolean(json.error))
+      // Rendering the list is a transition: split into short slices, never one long task.
+      startTransition(() => {
+        setData(json)
+        setFailed(Boolean(json.error))
+        setLoading(false)
+      })
     } catch {
       setFailed(true)
-    } finally {
       setLoading(false)
     }
   }, [])
@@ -119,23 +170,72 @@ export function JobsView() {
   // Restore search, filters, sort and view from the URL (shared links) or from the last visit.
   useEffect(() => {
     const initial = resolveListState(window.location.search, window.localStorage.getItem(LIST_KEY))
-    /* eslint-disable react-hooks/set-state-in-effect -- read the URL and storage once after hydration */
-    setState(initial)
-    setWhat(initial.q)
-    setWhere(initial.where)
-    setReady(true)
     const fromHash = window.location.hash.slice(1)
-    if (fromHash) {
-      setSelectedId(decodeURIComponent(fromHash))
-      if (window.innerWidth < 1024) setMobileDetail(true)
+    startTransition(() => {
+      setState(initial)
+      setWhat(initial.q)
+      setWhere(initial.where)
+      setReady(true)
+      if (fromHash) {
+        setSelectedId(decodeURIComponent(fromHash))
+        if (!isWide()) setMobileDetail(true)
+      }
+    })
+    // The list in the HTML is the default search; fetch only when another one was asked for (or with live data).
+    const sameSearch = initialList && initial.q === initialList.query.what && initial.where === initialList.query.where
+    if (!sameSearch) {
+      fullRequested.current = true
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- start the request once after hydration
+      void load(initial.q, initial.where)
     }
-    /* eslint-enable react-hooks/set-state-in-effect */
-    void load(initial.q, initial.where)
-    fetch('/api/config')
-      .then((r) => r.json())
-      .then((c) => setAnalysisMode(c.analysis === 'claude' ? 'claude' : 'demo'))
-      .catch(() => setAnalysisMode('claude')) // unknown: never auto-run, wait for a click
-  }, [load])
+  }, [load, initialList])
+
+  // The full postings behind the server-rendered cards: fetched once, when a
+  // detail is shown or the scores must follow a profile other than the sample.
+  // The cards stay on screen meanwhile (no skeletons).
+  const needFull = showDetail || (profileLoaded && !isSampleProfile(profile))
+  useEffect(() => {
+    if (!initialList || !needFull || fullRequested.current) return
+    fullRequested.current = true
+    const params = new URLSearchParams({ what: initialList.query.what, where: initialList.query.where })
+    fetch(`/api/jobs?${params}`)
+      .then((res) => res.json() as Promise<JobsResponse>)
+      .then((json) =>
+        startTransition(() => {
+          setData(json)
+          setFailed(Boolean(json.error))
+        }),
+      )
+      .catch(() => setFailed(true))
+  }, [initialList, needFull])
+
+  // A returning visitor with their own profile, filters or hidden jobs: the head
+  // script hid the server-rendered list (see app/layout.tsx); show it once it is
+  // ranked their way, so it never visibly reorders.
+  useEffect(() => {
+    const theirWay = data !== null || failed || isSampleProfile(profile)
+    if (ready && profileLoaded && hiddenLoaded && theirWay) delete document.documentElement.dataset.listWait
+  }, [ready, profileLoaded, hiddenLoaded, data, failed, profile])
+
+  // The analysis mode is only needed by the detail, so it is asked for when the detail is first shown.
+  useEffect(() => {
+    if (!showDetail || analysisMode) return
+    let alive = true
+    void fetchAnalysisMode().then((mode) => {
+      if (alive) setAnalysisMode(mode)
+    })
+    return () => {
+      alive = false
+    }
+  }, [showDetail, analysisMode])
+
+  // On a phone, once the opened job's detail is on screen: start at the top, focus its title.
+  const onDetailShown = useCallback(() => {
+    if (!focusDetail.current) return
+    focusDetail.current = false
+    window.scrollTo({ top: 0 })
+    document.getElementById('detail-title')?.focus()
+  }, [])
 
   // Keep the URL and storage in step with the list state.
   useEffect(() => {
@@ -153,20 +253,24 @@ export function JobsView() {
   )
 
   const scored: Ranked[] = useMemo(() => (data?.jobs ?? []).map((job) => ({ job, match: scoreJob(job, profile) })), [data, profile])
-  const savedIds = useMemo(() => new Set(scored.filter(({ job }) => isSaved(tracker, job.id)).map(({ job }) => job.id)), [scored, tracker])
+  // The cards: the full postings once fetched, else the server-rendered list.
+  const items: ListItem[] = useMemo(() => (data ? scored : (initialList?.items ?? [])), [data, scored, initialList])
+  const listed = data !== null || initialList !== null
+  const savedIds = useMemo(() => new Set(items.filter(({ job }) => isSaved(tracker, job.id)).map(({ job }) => job.id)), [items, tracker])
   const hiddenIds = useMemo(() => new Set(Object.keys(hidden)), [hidden])
-  const ranked = useMemo(() => visibleJobs(scored, state, savedIds, hiddenIds), [scored, state, savedIds, hiddenIds])
+  const ranked = useMemo(() => visibleJobs(items, state, savedIds, hiddenIds), [items, state, savedIds, hiddenIds])
   const counts = useMemo(
     () => ({
-      all: visibleJobs(scored, { ...state, view: 'all' }, savedIds, hiddenIds).length,
-      saved: scored.filter(({ job }) => savedIds.has(job.id)).length,
-      hidden: scored.filter(({ job }) => hiddenIds.has(job.id)).length,
+      all: visibleJobs(items, { ...state, view: 'all' }, savedIds, hiddenIds).length,
+      saved: items.filter(({ job }) => savedIds.has(job.id)).length,
+      hidden: items.filter(({ job }) => hiddenIds.has(job.id)).length,
     }),
-    [scored, state, savedIds, hiddenIds],
+    [items, state, savedIds, hiddenIds],
   )
-  const unfilteredAll = scored.filter(({ job }) => !hiddenIds.has(job.id)).length
+  const unfilteredAll = items.filter(({ job }) => !hiddenIds.has(job.id)).length
 
   const selected = ranked.find((r) => r.job.id === selectedId) ?? ranked[0]
+  const selectedFull = selected && scored.find((r) => r.job.id === selected.job.id)
   const update = (patch: Partial<ListState>) => setState((s) => ({ ...s, ...patch }))
 
   function showToast(text: string, undo?: () => void) {
@@ -186,12 +290,10 @@ export function JobsView() {
   function select(id: string) {
     setSelectedId(id)
     history.replaceState(history.state, '', `${window.location.pathname}${window.location.search}#${encodeURIComponent(id)}`)
-    if (window.innerWidth < 1024) {
+    if (!isWide()) {
+      void loadDetail()
+      focusDetail.current = true
       setMobileDetail(true)
-      requestAnimationFrame(() => {
-        window.scrollTo({ top: 0 })
-        document.getElementById('detail-title')?.focus()
-      })
     }
   }
 
@@ -210,7 +312,7 @@ export function JobsView() {
     el?.focus()
   }, [mobileDetail])
 
-  function onHide(job: Job, index: number) {
+  function onHide(job: ListJob, index: number) {
     const wasHidden = job.id in hidden
     const neighbour = ranked[index + 1]?.job.id ?? ranked[index - 1]?.job.id
     if (wasHidden) {
@@ -224,7 +326,7 @@ export function JobsView() {
     focusCard(neighbour)
   }
 
-  function onSave(job: Job, score: number) {
+  function onSave(job: ListJob, score: number) {
     const was = isSaved(tracker, job.id)
     setTracker((tr) => toggleSaved(tr, job, score))
     showToast(was ? t('toast.unsaved', { title: job.title }) : t('toast.saved', { title: job.title }), () => setTracker((tr) => toggleSaved(tr, job, score)))
@@ -253,7 +355,7 @@ export function JobsView() {
   const input = 'w-full rounded-xl border border-line bg-panel px-4 py-2.5 text-fg placeholder:text-dim focus:border-accent focus:outline-none'
   const selectCls = 'rounded-xl border border-line bg-panel px-3 py-2 text-sm text-fg focus:border-accent focus:outline-none'
   const listOnly = mobileDetail ? 'max-lg:hidden' : ''
-  const noJobsAtAll = !loading && !failed && data !== null && scored.length === 0
+  const noJobsAtAll = !loading && !failed && listed && items.length === 0
   const primary = 'mt-4 rounded-full bg-accent px-4 py-2 text-sm font-semibold text-on-accent hover:bg-accent-hover'
   const link = 'text-accent underline decoration-accent/40 hover:decoration-accent'
 
@@ -261,7 +363,7 @@ export function JobsView() {
     <div className="px-6 pb-24 pt-6 md:px-10">
       <h1 className="cursor-mark text-4xl font-extrabold tracking-tighter md:text-6xl">{t('nav.jobs')}</h1>
       <p className="mt-3 font-mono text-sm text-dim">
-        <span aria-live="polite">{data ? `${t('list.count', { n: ranked.length })} · ${t(`sort.${state.sort}` as DictKey)}` : t('list.loading')}</span>
+        <span aria-live="polite">{listed ? `${t('list.count', { n: ranked.length })} · ${t(`sort.${state.sort}` as DictKey)}` : t('list.loading')}</span>
       </p>
       <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-soft" data-testid="ranked-for">
         <span>{t('list.rankedFor', { who: isSampleProfile(profile) ? t('list.sampleProfile') : t('list.yourProfile') })}</span>
@@ -330,7 +432,7 @@ export function JobsView() {
               onClick={() => update({ view: v })}
               className={`whitespace-nowrap rounded-full px-3 py-1 transition-colors ${state.view === v ? 'bg-accent text-on-accent' : 'text-soft hover:text-fg'}`}
             >
-              {t(`view.${v}` as DictKey, { n: data ? counts[v] : '…' })}
+              {t(`view.${v}` as DictKey, { n: listed ? counts[v] : '…' })}
             </button>
           ))}
         </div>
@@ -401,6 +503,7 @@ export function JobsView() {
                     <button
                       type="button"
                       onClick={() => select(job.id)}
+                      onPointerDown={() => void loadDetail()}
                       aria-current={active ? 'true' : undefined}
                       data-job-id={job.id}
                       className={`flex w-full items-center gap-4 rounded-2xl border p-4 text-left transition ${
@@ -498,25 +601,19 @@ export function JobsView() {
               {t('detail.back')}
             </button>
           )}
-          {selected && analysisMode ? (
+          {!showDetail ? null : selectedFull ? (
             <JobDetail
-              key={selected.job.id}
-              job={selected.job}
-              match={selected.match}
+              key={selectedFull.job.id}
+              job={selectedFull.job}
+              match={selectedFull.match}
               profile={profile}
               analysisMode={analysisMode}
               tracker={tracker}
               onTracker={setTracker}
+              onShown={onDetailShown}
             />
-          ) : loading ? (
-            <div aria-hidden="true" className="space-y-6" data-testid="detail-skeleton">
-              <div className="flex items-start gap-5">
-                <span className="h-[76px] w-[76px] shrink-0 rounded-full border-4 border-line" />
-                <span className="mt-2 block h-7 w-2/3 rounded bg-line" />
-              </div>
-              <div className="h-24 rounded-2xl border border-line bg-panel" />
-              <div className="h-32 rounded-2xl border border-line bg-panel" />
-            </div>
+          ) : loading || (selected && !failed) ? (
+            <DetailSkeleton />
           ) : (
             ranked.length > 0 && <p className="text-dim">{t('job.select')}</p>
           )}

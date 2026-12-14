@@ -64,13 +64,15 @@ const dedupe = (jobs: Job[]) => {
 
 type Options = { env?: Env; fetchImpl?: typeof fetch; boards?: Board[]; now?: Date }
 
+/** The demo answer: a fixed Vancouver sample, so "where" is not applied. Synchronous, so pages can render it at build time. */
+export function demoJobs(query: JobsQuery): JobsResponse {
+  const jobs = searchDemo(query.what.toLowerCase() === 'developer' ? '' : query.what)
+  return { mode: 'demo', query, jobs, total: jobs.length }
+}
+
 export async function getJobs(query: JobsQuery, options: Options = {}): Promise<JobsResponse> {
+  if (jobsMode(options.env ?? process.env) === 'demo') return demoJobs(query)
   const { env = process.env, fetchImpl = fetch, boards = BOARDS, now = new Date() } = options
-  if (jobsMode(env) === 'demo') {
-    // Demo data is a fixed Vancouver sample, so "where" is not applied.
-    const jobs = searchDemo(query.what.toLowerCase() === 'developer' ? '' : query.what)
-    return { mode: 'demo', query, jobs, total: jobs.length }
-  }
 
   const dir = cacheDir(env)
   const key = `jobs-${query.what}-${query.where}`

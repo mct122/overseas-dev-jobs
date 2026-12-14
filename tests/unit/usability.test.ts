@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { fixedBlockers, improvements, reasons, STRETCH_FLOOR, verdict } from '@/lib/explain'
 import { DICT } from '@/lib/i18n-dict'
-import { DEFAULT_LIST, hasFilters, resolveListState, sortRanked, toQuery, visibleJobs, type Ranked } from '@/lib/list-state'
+import { DEFAULT_LIST, hasFilters, resolveListState, sortRanked, toListItem, toQuery, visibleJobs, type Ranked } from '@/lib/list-state'
 import { hideJob, isSaved, parseHidden, toggleSaved, unhideJob } from '@/lib/marks'
 import { APPLY_THRESHOLD, scoreJob } from '@/lib/match'
 import { isSampleProfile, nextStep, ONBOARDING_STEPS, parseOnboarding, prevStep } from '@/lib/onboarding'
@@ -80,6 +80,23 @@ describe('sorting and views', () => {
     // demo-05 scores under 65 but stays in the saved list whatever the filters.
     expect(visibleJobs(ranked, { ...DEFAULT_LIST, min: 80, view: 'saved' }, saved, hidden).map((r) => r.job.id)).toEqual(['demo-05'])
     expect(visibleJobs(ranked, { ...DEFAULT_LIST, remote: true, view: 'hidden' }, saved, hidden).map((r) => r.job.id)).toEqual(['demo-01'])
+  })
+})
+
+describe('list rendered on the server', () => {
+  it('keeps only the card fields and the score, and ranks the same as the full postings', () => {
+    const items = ranked.map(toListItem)
+    for (const item of items) {
+      expect(Object.keys(item.job).sort()).toEqual(['company', 'id', 'location', 'postedAt', 'remote', 'salaryMax', 'salaryMin', 'source', 'title', 'url'])
+      expect(item.job).not.toHaveProperty('description')
+      expect(item.job).not.toHaveProperty('summary')
+    }
+    expect(JSON.stringify(items).length).toBeLessThan(JSON.stringify(ranked.map((r) => r.job)).length / 3)
+    for (const sort of ['match', 'pay', 'newest'] as const) {
+      const state = { ...DEFAULT_LIST, sort, remote: true }
+      const ids = (list: { job: { id: string } }[]) => list.map((r) => r.job.id)
+      expect(ids(visibleJobs(items, state, new Set(), new Set(['demo-02'])))).toEqual(ids(visibleJobs(ranked, state, new Set(), new Set(['demo-02']))))
+    }
   })
 })
 
