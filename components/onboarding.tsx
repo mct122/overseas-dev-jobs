@@ -1,5 +1,6 @@
 'use client'
 import { m } from 'motion/react'
+import dynamic from 'next/dynamic'
 import { useEffect, useRef, useState } from 'react'
 import { LanguageToggle } from './language-toggle'
 import { useStill } from './motion-provider'
@@ -7,18 +8,17 @@ import { useLang } from '@/lib/i18n'
 import type { DictKey } from '@/lib/i18n-core'
 import { MOTION, tween } from '@/lib/motion'
 import { nextStep, ONBOARDING_STEPS, prevStep } from '@/lib/onboarding'
-import { DEFAULT_PROFILE } from '@/lib/profile'
-import { SKILLS, type SkillCategory } from '@/lib/skills'
-import { useProfile } from '@/lib/store'
 
-const CATEGORIES: SkillCategory[] = ['language', 'framework', 'cloud', 'data', 'ai', 'practice']
+// Steps 2 and 3 (profile fields and the skill list) are a separate chunk:
+// the first paint only needs step 1. Pointing at or focusing "Next" starts the
+// download early.
+const loadSetup = () => import('./onboarding-setup')
+const Setup = dynamic(loadSetup)
 const BANDS = [
   ['apply', 'bg-accent'],
   ['stretch', 'bg-[#3f4a63]'],
   ['skip', 'bg-[#6b655c]'],
 ] as const
-
-const field = 'mt-1 w-full rounded-xl border border-line bg-panel px-4 py-2.5 focus:border-accent focus:outline-none'
 
 /**
  * First-visit guide in a modal dialog: what the score means, then experience
@@ -35,7 +35,6 @@ const field = 'mt-1 w-full rounded-xl border border-line bg-panel px-4 py-2.5 fo
  */
 export function Onboarding({ onClose, prerender = false }: { onClose: () => void; prerender?: boolean }) {
   const { t } = useLang()
-  const [profile, setProfile] = useProfile()
   const [step, setStep] = useState(0)
   const ref = useRef<HTMLDialogElement>(null)
   const onCloseRef = useRef(onClose)
@@ -44,7 +43,6 @@ export function Onboarding({ onClose, prerender = false }: { onClose: () => void
   })
   const heading = useRef<HTMLHeadingElement>(null)
   const reduced = useStill()
-  const has = new Set(profile.skills)
 
   useEffect(() => {
     const d = ref.current
@@ -71,8 +69,6 @@ export function Onboarding({ onClose, prerender = false }: { onClose: () => void
   }, [step, prerender])
 
   const next = nextStep(step)
-  const toggleSkill = (name: string) =>
-    setProfile((p) => ({ ...p, skills: p.skills.includes(name) ? p.skills.filter((s) => s !== name) : [...p.skills, name] }))
 
   return (
     <>
@@ -129,98 +125,7 @@ export function Onboarding({ onClose, prerender = false }: { onClose: () => void
             </div>
           )}
 
-          {step === 1 && (
-            <div className="mt-3 space-y-4">
-              <p className="text-[15px] text-soft">{t('onb.body2')}</p>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <label className="block text-sm text-soft">
-                  {t('profile.years')}
-                  <input
-                    type="number"
-                    min={0}
-                    max={40}
-                    inputMode="numeric"
-                    value={profile.yearsExperience}
-                    onChange={(e) => setProfile((p) => ({ ...p, yearsExperience: Math.max(0, Math.min(40, Number(e.target.value) || 0)) }))}
-                    className={field}
-                    data-testid="onb-years"
-                  />
-                </label>
-                <label className="block text-sm text-soft">
-                  {t('profile.minSalary')}
-                  <input
-                    type="number"
-                    min={0}
-                    step={5000}
-                    inputMode="numeric"
-                    value={profile.minSalary ?? ''}
-                    onChange={(e) => {
-                      const n = Number(e.target.value)
-                      setProfile((p) => ({ ...p, minSalary: e.target.value === '' || !(n > 0) ? null : Math.min(500_000, Math.round(n)) }))
-                    }}
-                    className={field}
-                  />
-                </label>
-              </div>
-              {(
-                [
-                  ['openToRemote', 'profile.remote'],
-                  ['openToSenior', 'profile.openToSenior'],
-                  ['citizenOrPR', 'profile.citizen'],
-                ] as const
-              ).map(([k, label]) => (
-                <label key={k} className="flex items-start gap-2 text-sm text-soft">
-                  <input
-                    type="checkbox"
-                    checked={profile[k]}
-                    onChange={(e) => setProfile((p) => ({ ...p, [k]: e.target.checked }))}
-                    className="mt-0.5 accent-[#1f4bff]"
-                  />
-                  {t(label)}
-                </label>
-              ))}
-            </div>
-          )}
-
-          {step === 2 && (
-            <div className="mt-3 space-y-4">
-              <p className="text-[15px] text-soft">{t('onb.body3')}</p>
-              <div className="flex flex-wrap items-center gap-3 text-sm">
-                <span className="font-mono text-dim" aria-live="polite">
-                  {t('onb.selected', { n: profile.skills.length })}
-                </span>
-                <button type="button" onClick={() => setProfile((p) => ({ ...p, skills: [] }))} className="text-soft underline hover:text-fg">
-                  {t('onb.clearSkills')}
-                </button>
-                <button type="button" onClick={() => setProfile((p) => ({ ...p, skills: DEFAULT_PROFILE.skills }))} className="text-soft underline hover:text-fg">
-                  {t('onb.sampleSkills')}
-                </button>
-              </div>
-              <div className="space-y-3" data-testid="onb-skills">
-                {CATEGORIES.map((cat) => (
-                  <fieldset key={cat}>
-                    <legend className="mb-1.5 font-mono text-xs uppercase tracking-wider text-dim">{t(`cat.${cat}` as DictKey)}</legend>
-                    <div className="flex flex-wrap gap-1.5">
-                      {SKILLS.filter((s) => s.category === cat).map((s) => {
-                        const on = has.has(s.name)
-                        return (
-                          <button
-                            key={s.name}
-                            type="button"
-                            aria-pressed={on}
-                            onClick={() => toggleSkill(s.name)}
-                            className={`rounded-full border px-2.5 py-0.5 text-sm transition-colors ${on ? 'border-accent bg-accent text-on-accent' : 'border-line-strong text-soft hover:border-accent'}`}
-                          >
-                            {s.name}
-                          </button>
-                        )
-                      })}
-                    </div>
-                  </fieldset>
-                ))}
-              </div>
-            </div>
-          )}
+          {step > 0 && <Setup step={step} />}
 
           <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
             <button type="button" onClick={onClose} className="text-sm text-dim underline hover:text-fg" data-testid="onboarding-skip">
@@ -239,6 +144,9 @@ export function Onboarding({ onClose, prerender = false }: { onClose: () => void
               <button
                 type="button"
                 onClick={() => (next === null ? onClose() : setStep(next))}
+                onPointerEnter={() => void loadSetup()}
+                onPointerDown={() => void loadSetup()}
+                onFocus={() => void loadSetup()}
                 data-testid={next === null ? 'onboarding-finish' : 'onboarding-next'}
                 className="rounded-full bg-accent px-5 py-2 text-sm font-semibold text-on-accent hover:bg-accent-hover"
               >

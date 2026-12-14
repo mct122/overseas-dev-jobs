@@ -1,11 +1,17 @@
 'use client'
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
-import { JobDetail } from './job-detail'
+import dynamic from 'next/dynamic'
+import { useMemo, useState, type FormEvent } from 'react'
 import { useLang } from '@/lib/i18n'
+import { fetchAnalysisMode } from '@/lib/modes'
 import { scoreJob } from '@/lib/match'
 import { useProfile, useTracker } from '@/lib/store'
 import { jobFromPaste } from '@/lib/paste'
 import type { Job } from '@/lib/types'
+
+// The detail appears only after a posting is checked, so its code is loaded
+// then (starting as soon as the form is touched), not at startup.
+const loadDetail = () => import('./job-detail')
+const JobDetail = dynamic(() => loadDetail().then((mod) => mod.JobDetail))
 
 export function CheckView() {
   const { t } = useLang()
@@ -16,12 +22,12 @@ export function CheckView() {
   const [missing, setMissing] = useState(false)
   const [analysisMode, setAnalysisMode] = useState<'claude' | 'demo' | null>(null)
 
-  useEffect(() => {
-    fetch('/api/config')
-      .then((r) => r.json())
-      .then((c) => setAnalysisMode(c.analysis === 'claude' ? 'claude' : 'demo'))
-      .catch(() => setAnalysisMode('claude')) // unknown: never auto-run, wait for a click
-  }, [])
+  // The first edit fetches the detail code and the analysis mode, ready for the check.
+  function prepare() {
+    if (analysisMode) return
+    void loadDetail()
+    void fetchAnalysisMode().then(setAnalysisMode)
+  }
 
   const match = useMemo(() => (job ? scoreJob(job, profile) : null), [job, profile])
 
@@ -32,6 +38,7 @@ export function CheckView() {
       return
     }
     setMissing(false)
+    prepare()
     setJob(jobFromPaste(form))
   }
 
@@ -45,7 +52,7 @@ export function CheckView() {
       <p className="mt-3 max-w-3xl text-soft">{t('check.subtitle')}</p>
 
       <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(320px,1fr)_minmax(0,1.6fr)]">
-        <form onSubmit={submit} className="min-w-0 space-y-4" aria-label={t('check.title')}>
+        <form onSubmit={submit} onFocus={prepare} className="min-w-0 space-y-4" aria-label={t('check.title')}>
           <label className="block">
             <span className={label}>{t('check.jobTitle')}</span>
             <input className={input} value={form.title} onChange={set('title')} name="title" />
@@ -74,7 +81,7 @@ export function CheckView() {
           </button>
         </form>
         <div className="min-w-0 lg:sticky lg:top-6 lg:self-start">
-          {job && match && analysisMode && (
+          {job && match && (
             <JobDetail
               key={`${job.id}-${job.description.length}`}
               job={job}

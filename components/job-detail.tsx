@@ -20,9 +20,12 @@ type Props = {
   job: Job
   match: MatchResult
   profile: Profile
-  analysisMode: 'claude' | 'demo'
+  /** null until known: then nothing runs by itself and no button is offered yet. */
+  analysisMode: 'claude' | 'demo' | null
   tracker: Tracker
   onTracker: (next: Tracker) => void
+  /** Called once after the detail is first on screen. */
+  onShown?: () => void
 }
 
 /** Skill chips fade in one after another (short stagger, all done within 300 ms). */
@@ -76,8 +79,12 @@ function Section({ title, items }: { title: string; items: string[] }) {
   )
 }
 
-export function JobDetail({ job, match, profile, analysisMode, tracker, onTracker }: Props) {
+export function JobDetail({ job, match, profile, analysisMode, tracker, onTracker, onShown }: Props) {
   const { t, lang } = useLang()
+  useEffect(() => {
+    onShown?.()
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per mounted job
+  }, [])
   const [result, setResult] = useState<AnalysisResult | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(false)
