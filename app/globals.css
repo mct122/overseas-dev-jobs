@@ -1,0 +1,50 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-space-mono), ui-monospace, monospace;
+  /* Neon lime theme: pure black + one lime accent */
+  --color-neon: #c6ff00;
+  --color-neon-hover: #d7ff4d;
+  --color-ink: #000000;
+  --color-rail: #050505;
+  --color-panel: #0d0d0d;
+  --color-raised: #151515;
+  --color-line: #262626;
+  --color-line-strong: #333333;
+  --color-fg: #f2f2f2;
+  --color-soft: #b8b8b8;
+  --color-dim: #8f8f8f;
+  --color-warn: #ffb347;
+}
+
+html,
+body {
+  background: #000;
+  color: var(--color-fg);
+}
+
+body {
+  background-image: radial-gradient(1200px 600px at 100% 0%, rgba(198, 255, 0, 0.06), transparent 60%);
+  background-attachment: fixed;
+}
+
+::selection {
+  background: var(--color-neon);
+  color: #000;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-neon);
+  outline-offset: 2px;
+}
+
+.cursor-mark::after {
+  content: "";
+  display: inline-block;
+  width: 0.55em;
+  height: 0.12em;
+  margin-left: 0.08em;
+  background: var(--color-neon);
+  vertical-align: baseline;
+}

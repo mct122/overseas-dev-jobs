@@ -1,0 +1,172 @@
+{
+  "source": "Job Bank open data: Job Postings Advertised on Canada's National Job Bank Website",
+  "sourceUrl": "https://open.canada.ca/data/en/dataset/ea639e28-c0fc-48bf-b5dd-b8899bd43072",
+  "licence": "Open Government Licence - Canada",
+  "licenceUrl": "https://open.canada.ca/en/open-government-licence-canada",
+  "period": "November 2026",
+  "note": "Annual CAD, midpoint of each posted range. Hourly pay is converted at 2,080 hours a year. Postings without a salary are skipped, and an ad listed for several locations counts once.",
+  "benchmarks": [
+    {
+      "scope": "British Columbia",
+      "noc": "20012",
+      "occupation": "Computer and information systems managers",
+      "count": 11,
+      "p25": 109120,
+      "median": 124467,
+      "p75": 135587
+    },
+    {
+      "scope": "British Columbia",
+      "noc": "21220",
+      "occupation": "Cybersecurity specialists",
+      "count": 5,
+      "p25": 90000,
+      "median": 97500,
+      "p75": 110240
+    },
+    {
+      "scope": "British Columbia",
+      "noc": "21222",
+      "occupation": "Information systems specialists",
+      "count": 59,
+      "p25": 65000,
+      "median": 95867,
+      "p75": 104000
+    },
+    {
+      "scope": "British Columbia",
+      "noc": "21231",
+      "occupation": "Software engineers and designers",
+      "count": 11,
+      "p25": 55320,
+      "median": 105040,
+      "p75": 128935
+    },
+    {
+      "scope": "British Columbia",
+      "noc": "21232",
+      "occupation": "Software developers and programmers",
+      "count": 28,
+      "p25": 102500,
+      "median": 116283,
+      "p75": 151840
+    },
+    {
+      "scope": "British Columbia",
+      "noc": "22220",
+      "occupation": "Computer network and web technicians",
+      "count": 6,
+      "p25": 80184,
+      "median": 83564,
+      "p75": 94947
+    },
+    {
+      "scope": "Canada",
+      "noc": "20012",
+      "occupation": "Computer and information systems managers",
+      "count": 53,
+      "p25": 82500,
+      "median": 110240,
+      "p75": 138674
+    },
+    {
+      "scope": "Canada",
+      "noc": "21211",
+      "occupation": "Data scientists",
+      "count": 37,
+      "p25": 83200,
+      "median": 103730,
+      "p75": 120000
+    },
+    {
+      "scope": "Canada",
+      "noc": "21220",
+      "occupation": "Cybersecurity specialists",
+      "count": 42,
+      "p25": 60000,
+      "median": 91800,
+      "p75": 106205
+    },
+    {
+      "scope": "Canada",
+      "noc": "21221",
+      "occupation": "Business systems specialists",
+      "count": 52,
+      "p25": 70750,
+      "median": 90396,
+      "p75": 101153
+    },
+    {
+      "scope": "Canada",
+      "noc": "21222",
+      "occupation": "Information systems specialists",
+      "count": 219,
+      "p25": 62392,
+      "median": 85000,
+      "p75": 104000
+    },
+    {
+      "scope": "Canada",
+      "noc": "21223",
+      "occupation": "Database analysts and data administrators",
+      "count": 26,
+      "p25": 75578,
+      "median": 89471,
+      "p75": 102500
+    },
+    {
+      "scope": "Canada",
+      "noc": "21230",
+      "occupation": "Computer systems developers and programmers",
+      "count": 12,
+      "p25": 74996,
+      "median": 77864,
+      "p75": 83204
+    },
+    {
+      "scope": "Canada",
+      "noc": "21231",
+      "occupation": "Software engineers and designers",
+      "count": 64,
+      "p25": 72280,
+      "median": 114500,
+      "p75": 131404
+    },
+    {
+      "scope": "Canada",
+      "noc": "21232",
+      "occupation": "Software developers and programmers",
+      "count": 101,
+      "p25": 80000,
+      "median": 109000,
+      "p75": 130350
+    },
+    {
+      "scope": "Canada",
+      "noc": "21233",
+      "occupation": "Web designers",
+      "count": 11,
+      "p25": 61672,
+      "median": 72010,
+      "p75": 77168
+    },
+    {
+      "scope": "Canada",
+      "noc": "21234",
+      "occupation": "Web developers and programmers",
+      "count": 41,
+      "p25": 74450,
+      "median": 84365,
+      "p75": 102000
+    },
+    {
+      "scope": "Canada",
+      "noc": "22220",
+      "occupation": "Computer network and web technicians",
+      "count": 51,
+      "p25": 72616,
+      "median": 79040,
+      "p75": 95550
+    }
+  ]
+}

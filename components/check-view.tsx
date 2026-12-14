@@ -1,0 +1,92 @@
+'use client'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { JobDetail } from './job-detail'
+import { useLang } from '@/lib/i18n'
+import { scoreJob } from '@/lib/match'
+import { useProfile, useTracker } from '@/lib/store'
+import { jobFromPaste } from '@/lib/paste'
+import type { Job } from '@/lib/types'
+
+export function CheckView() {
+  const { t } = useLang()
+  const [profile] = useProfile()
+  const [tracker, setTracker] = useTracker()
+  const [form, setForm] = useState({ title: '', company: '', location: '', url: '', text: '' })
+  const [job, setJob] = useState<Job | null>(null)
+  const [missing, setMissing] = useState(false)
+  const [analysisMode, setAnalysisMode] = useState<'claude' | 'demo' | null>(null)
+
+  useEffect(() => {
+    fetch('/api/config')
+      .then((r) => r.json())
+      .then((c) => setAnalysisMode(c.analysis === 'claude' ? 'claude' : 'demo'))
+      .catch(() => setAnalysisMode('claude')) // unknown: never auto-run, wait for a click
+  }, [])
+
+  const match = useMemo(() => (job ? scoreJob(job, profile) : null), [job, profile])
+
+  function submit(e: FormEvent) {
+    e.preventDefault()
+    if (!form.title.trim() || !form.text.trim()) {
+      setMissing(true)
+      return
+    }
+    setMissing(false)
+    setJob(jobFromPaste(form))
+  }
+
+  const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [k]: e.target.value })
+  const input = 'w-full rounded-xl border border-line bg-panel px-4 py-2.5 text-fg placeholder:text-dim focus:border-neon focus:outline-none'
+  const label = 'mb-1 block font-mono text-xs uppercase tracking-wider text-dim'
+
+  return (
+    <div className="px-6 pb-16 pt-6 md:px-10">
+      <h1 className="cursor-mark text-4xl font-bold tracking-tight md:text-6xl">{t('check.title')}</h1>
+      <p className="mt-3 max-w-3xl text-soft">{t('check.subtitle')}</p>
+
+      <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(320px,1fr)_minmax(0,1.6fr)]">
+        <form onSubmit={submit} className="min-w-0 space-y-4" aria-label={t('check.title')}>
+          <label className="block">
+            <span className={label}>{t('check.jobTitle')}</span>
+            <input className={input} value={form.title} onChange={set('title')} name="title" />
+          </label>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="block">
+              <span className={label}>{t('check.company')}</span>
+              <input className={input} value={form.company} onChange={set('company')} name="company" />
+            </label>
+            <label className="block">
+              <span className={label}>{t('check.location')}</span>
+              <input className={input} value={form.location} onChange={set('location')} name="location" placeholder="Vancouver, BC" />
+            </label>
+          </div>
+          <label className="block">
+            <span className={label}>{t('check.url')}</span>
+            <input className={input} value={form.url} onChange={set('url')} name="url" type="url" placeholder="https://" />
+          </label>
+          <label className="block">
+            <span className={label}>{t('check.text')}</span>
+            <textarea className={`${input} min-h-64`} value={form.text} onChange={set('text')} name="text" placeholder={t('check.textPlaceholder')} />
+          </label>
+          {missing && <p className="text-sm text-warn">{t('check.needText')}</p>}
+          <button type="submit" className="rounded-xl bg-neon px-6 py-2.5 font-semibold text-ink hover:bg-neon-hover">
+            {t('check.submit')}
+          </button>
+        </form>
+        <div className="min-w-0 lg:sticky lg:top-6 lg:self-start">
+          {job && match && analysisMode && (
+            <JobDetail
+              key={`${job.id}-${job.description.length}`}
+              job={job}
+              match={match}
+              profile={profile}
+              analysisMode={analysisMode}
+              tracker={tracker}
+              onTracker={setTracker}
+            />
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}

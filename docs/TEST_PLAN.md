@@ -1,0 +1,129 @@
+# Test plan
+
+**Product:** Overseas Dev Jobs (job search tool that ranks Vancouver developer postings against my resume)
+**Version under test:** `main` + this pull request · **Author:** Matt (mct122) · **Date:** 2026-12-14
+Japanese version: [TEST_PLAN.ja.md](TEST_PLAN.ja.md) · Results: [TEST_REPORT.md](TEST_REPORT.md)
+
+## 1. Purpose
+
+Show that the app does what it claims, at three levels, before anyone relies on it for a real job search:
+
+- the ranking and salary numbers are computed correctly and explainably,
+- the app never calls a paid or external API unless it is configured to, and never leaks keys,
+- the screens work for a reader on desktop and phone, in English and Japanese.
+
+## 2. Scope
+
+| In scope | Out of scope (and why) |
+|---|---|
+| Matching and scoring (`lib/match.ts`, `lib/skills.ts`) | Real Claude output quality: needs paid API calls, so only the request/response contract is tested with a fake client |
+| Job sources: company boards (Greenhouse, Lever, Ashby), Adzuna client, demo data (`lib/sources/*`, `lib/jobs.ts`) | The live services themselves: tested against fakes shaped like their documented APIs, not the network |
+| Cost control: 24-hour cache and the Adzuna monthly call limit (`lib/cache.ts`) | |
+| Pasted postings (`lib/paste.ts`, Check a posting screen) | |
+| Salary benchmarks and the Job Bank builder (`lib/salary.ts`, `scripts/salary-lib.mjs`) | Load and performance testing: single-user tool, no server state |
+| Claude analysis contract, demo analysis, input validation (`lib/analyze.ts`, `lib/validate.ts`) | Cross-browser matrix beyond Chromium/Chrome |
+| API routes `/api/jobs`, `/api/analyze`, `/api/config` | |
+| Profile, tracker, i18n logic (`lib/profile.ts`, `lib/tracker.ts`, `lib/i18n-core.ts`) | |
+| Screens: Jobs, Check a posting, Tracker, Profile; language toggle; mobile layout; accessibility basics | |
+
+## 3. Test levels and perspectives
+
+| Level | What it proves | Perspectives covered | Tool | Where |
+|---|---|---|---|---|
+| **Unit** | Each function gives the right answer, including edge and bad input | Backend logic, frontend logic (i18n, profile, tracker, paste), data | Vitest 5 | `tests/unit/{skills,match,salary,adzuna,boards,cache,jobs,analyze,paste,profile-tracker,i18n-validate}.test.ts` |
+| **Integration** | Route handlers + libraries + upstream clients + file cache work together; HTTP status codes and error mapping | Backend API, external services (faked boards and Adzuna via a `fetch` stub, faked Anthropic SDK via module mock), cost control, security (no secrets in responses) | Vitest 5 | `tests/unit/api.test.ts`, `tests/unit/api-analyze-live.test.ts`, live part of `tests/unit/jobs.test.ts` |
+| **System (E2E)** | The built app, served by `next start`, works for a user in a real browser | UI/screens, user flows, persistence, i18n, responsive layout, accessibility, error states, network isolation, data-source attribution | Playwright (playwright-core) + `node:test`, Chrome/Chromium | `tests/e2e/app.test.mjs` |
+| **Static** | Code is type-safe and lint-clean | Code quality | TypeScript `tsc --noEmit`, ESLint 10 | CI |
+
+## 4. Test cases
+
+### 4.1 Unit
+
+| ID | Area | Case | Expected |
+|---|---|---|---|
+| U-01 | Skills | Aliases map to canonical skills (e.g. "ReactJS" → React) | Canonical names returned |
+| U-02 | Skills | Java vs JavaScript, React vs React Native, symbols (C#, C++, .NET) | No false matches |
+| U-03 | Skills | Implied skills (Next.js → React, Bedrock → AWS, LLMs) | Expanded set |
+| U-04 | Match | Years of experience parsed from "3+ years", "5-7 years", "2 years' experience", several numbers | Smallest required number, or none |
+| U-05 | Match | Location: Metro Vancouver is local, Victoria is not, remote detected | Correct fit |
+| U-06 | Match | Strong local match scores above weak remote one; score stays 0-100 | Ordering and bounds hold |
+| U-07 | Match | Flags: work authorization, seniority, Japanese, no known skills | Flags set only when text supports them |
+| U-08 | Match | Demo jobs rank in the order a reader would expect for the resume profile | Expected top and bottom |
+| U-09 | Salary | Job title → NOC 2021 code (8 titles) | Correct NOC |
+| U-10 | Salary | BC figure used only with ≥20 ads, else Canada | Fallback works |
+| U-11 | Salary | Builder converts hourly/weekly/monthly to annual, drops bad values, percentiles | Correct numbers |
+| U-12 | Adzuna | URL building with paging clamps; normalisation strips markup and entities; dedupe; HTTP errors | As specified |
+| U-13 | Jobs | Demo vs live mode switch; query defaults and limits; keyword matching; demo data marked fictional | As specified |
+| U-19 | Company boards | Greenhouse / Lever / Ashby replies normalised; escaped HTML turned into safe text; only software roles in Canada kept; one failing board does not stop the rest | As specified |
+| U-20 | Cache | Entries saved and read back; broken or unwritable files never crash; 24-hour freshness; Adzuna calls counted per month | As specified |
+| U-21 | Paste | Pasted text becomes a scorable job; stable id; non-http links dropped; input clipped | As specified |
+| U-14 | Analysis | Demo analysis uses pre-written summary in chosen language; falls back to extractive summary | No API call in demo mode |
+| U-15 | Analysis | Claude request carries job and profile inside data tags; long descriptions clipped; odd output sanitised | Contract holds |
+| U-16 | Profile/Tracker | Bad stored data falls back safely; status history; notes; pipeline counts | As specified |
+| U-17 | i18n | English and Japanese have the same keys and placeholders; money/date formats | No missing text |
+| U-18 | Validation | Request bodies validated and clipped; defaults for language and profile | Bad input rejected |
+
+### 4.2 Integration
+
+| ID | Case | Expected |
+|---|---|---|
+| I-01 | `GET /api/jobs` in demo mode | 200, `mode: demo`, jobs returned |
+| I-02 | `GET /api/config` with a key set | Reports modes only; key never appears in body |
+| I-03 | `POST /api/analyze` in demo mode, then with broken JSON and empty body | 200, then 400 `badBody` twice |
+| I-04 | `GET /api/jobs` in live mode with Adzuna faked | Query passed through, reply normalised to `adzuna-*` jobs |
+| I-05 | `GET /api/jobs` when Adzuna answers 503 | 502 |
+| I-06 | `POST /api/analyze` in live mode with the Anthropic SDK faked | 200, structured analysis, model name, data tags in prompt |
+| I-07 | Same, SDK throws / refuses / returns nothing parseable | 502 `apiError` / 422 `refusal` / 502 `unparseable` |
+| I-08 | Live search with no key | Company boards only, Adzuna never called |
+| I-09 | Same search again within 24 hours; after 24 hours; with Refresh | Served from cache with no network call; fetched again; fetched again |
+| I-10 | Adzuna with a limit of 2 calls, three searches, then a new month | Third search makes no Adzuna call, keeps the last Adzuna jobs; allowance resets next month |
+| I-11 | Every source down, then one board down, then all down again | 502 when nothing is cached; partial list with the failed company named; last good list served from cache |
+
+### 4.3 System (E2E, production build in demo mode)
+
+| ID | Case | Expected |
+|---|---|---|
+| S-01 | Open Jobs | Jobs ranked by match (descending), summary shown |
+| S-02 | Select a job | Detail opens; job id kept in URL hash |
+| S-03 | Switch to 日本語, reload | Japanese UI persists |
+| S-04 | Save a job | It appears in Tracker with the right count |
+| S-05 | Remove skills in Profile | Scores on Jobs change |
+| S-06 | Demo mode network | No request to Anthropic or Adzuna |
+| S-07 | 390 px phone width on all 4 pages | No horizontal scroll |
+| S-08 | Accessibility basics | Every control has a name; `main`, `nav[aria-label=Main]`, `form[role=search]`; search works with keyboard only |
+| S-09 | Job API fails (mocked 502) | Error message shown, no crash |
+| S-10 | Live analysis mode (config mocked) | Claude analysis is not requested until the user clicks |
+| S-11 | Filters: remote only, minimum match | List narrows correctly |
+| S-12 | Data-source terms | Adzuna attribution visible on every page |
+| S-13 | Paste a posting on Check a posting, then save it | Score and skills shown, no request leaves the app, job appears in Tracker |
+| S-14 | Live list (API mocked): cached result, Adzuna allowance used up, one board failed; press Refresh | Status line says so; Refresh asks for fresh data once |
+
+## 5. Environment
+
+- Node.js 24 (CI) / 22 (local), Next.js 16.5, React 19.3
+- `DEMO_MODE=true` for E2E: fictional jobs, no keys. Unit and integration tests run with no keys and fake every upstream.
+- Browser: Google Chrome on GitHub Actions `ubuntu-latest`; Chromium locally (`CHROME_PATH`).
+
+## 6. Entry and exit criteria
+
+- **Entry:** code builds; dependencies installed with `npm ci`.
+- **Exit:** all unit, integration and E2E tests pass; lint and type check clean; line coverage ≥ 90% and branch coverage ≥ 80% on `lib/` and `app/api/` (enforced by Vitest thresholds in CI).
+
+## 7. Commands
+
+```bash
+npm run lint && npm run typecheck
+npm run test:coverage                  # unit + integration
+npm run build && npm run test:e2e      # system (set DEMO_MODE=true for the build)
+```
+
+## 8. Risks and how the plan answers them
+
+| Risk | Covered by |
+|---|---|
+| A paid API is called without the user knowing | U-14, I-02, I-08 – I-10, S-06, S-10, S-14 |
+| Job posting text tries to steer Claude (prompt injection) | U-15 (data tags, system prompt, output sanitised and clipped) |
+| Scores look precise but are wrong | U-04 – U-08 |
+| Salary numbers misread the open data | U-09 – U-11 |
+| Breaking the Adzuna terms (attribution) | S-12 |
+| Phone users cannot read the list | S-07 |

@@ -1,0 +1,218 @@
+[
+  {
+    "id": "demo-01",
+    "title": "Forward Deployed Engineer, Generative AI",
+    "company": "Granville AI (fictional)",
+    "location": "Vancouver, BC (hybrid)",
+    "remote": false,
+    "description": "Granville AI builds LLM assistants for insurance and logistics companies. As a Forward Deployed Engineer you sit with customer teams, turn messy workflows into working software, and ship it to production. You will build TypeScript and Python services, integrate Claude and other LLMs through AWS Bedrock, design retrieval (RAG) pipelines, and run discovery workshops with client stakeholders. We look for 3+ years of software development experience, strong React or Next.js skills, experience with AWS, and comfort in client-facing work. Experience leading small teams or mentoring developers is a plus. Hybrid: 2 days a week in our Gastown office.",
+    "url": "https://example.com/jobs/granville-ai-fde",
+    "salaryMin": 115000,
+    "salaryMax": 145000,
+    "salaryPredicted": false,
+    "contractType": "full_time",
+    "postedAt": "2026-12-11T17:00:00Z",
+    "summary": {
+      "en": "Client-facing engineer who builds LLM features (Claude via AWS Bedrock, RAG) for enterprise customers. TypeScript/Python, React or Next.js, AWS. 3+ years; hybrid in Gastown.",
+      "ja": "企業顧客の現場に入り、LLM機能（AWS Bedrock経由のClaude、RAG）を作って本番に届ける顧客対応型エンジニア。TypeScript/Python、React/Next.js、AWS。経験3年以上、Gastownでハイブリッド勤務。"
+    }
+  },
+  {
+    "id": "demo-02",
+    "title": "Full-Stack Developer (Java / React)",
+    "company": "Lumen Insurance Tech (fictional)",
+    "location": "Burnaby, BC",
+    "remote": false,
+    "description": "Join the team modernising our policy and claims portal. You will build features end to end with Java and Spring Boot on the back end and React with TypeScript on the front end, integrate with partner SOAP and REST APIs, and write unit and integration tests. Our stack runs on AWS (EC2, RDS, S3) with PostgreSQL. Requirements: 2+ years of professional experience with Java and Spring, React, SQL, Git. Insurance or financial services experience is an asset. Must be legally entitled to work in Canada.",
+    "url": "https://example.com/jobs/lumen-fullstack",
+    "salaryMin": 90000,
+    "salaryMax": 115000,
+    "salaryPredicted": false,
+    "contractType": "full_time",
+    "postedAt": "2026-12-10T19:30:00Z",
+    "summary": {
+      "en": "Build an insurance policy and claims portal end to end: Java/Spring Boot, React/TypeScript, SOAP and REST integrations, AWS and PostgreSQL. 2+ years; work authorization required.",
+      "ja": "保険の契約・請求ポータルを一気通貫で開発。Java/Spring Boot、React/TypeScript、SOAPとRESTの連携、AWSとPostgreSQL。経験2年以上、カナダでの就労資格が必要。"
+    }
+  },
+  {
+    "id": "demo-03",
+    "title": "Technical Project Manager, AI Products",
+    "company": "Seawall Analytics (fictional)",
+    "location": "Vancouver, BC",
+    "remote": false,
+    "description": "We are hiring a Technical Project Manager to run delivery for our AI analytics products. You will own scope, schedule and budget for several concurrent client projects, translate customer needs into technical requirements, and work daily with engineers on Python and React code bases. Familiarity with LLMs, prompt design and evaluation is important. You have 3+ years in software delivery or project management, have run Agile teams, and can explain technical trade-offs to executives. A developer background is a strong plus.",
+    "url": "https://example.com/jobs/seawall-tpm",
+    "salaryMin": 105000,
+    "salaryMax": 130000,
+    "salaryPredicted": false,
+    "contractType": "full_time",
+    "postedAt": "2026-12-09T16:00:00Z",
+    "summary": {
+      "en": "Run delivery (scope, schedule, budget) for several AI analytics client projects and turn customer needs into requirements. LLM familiarity, Agile, 3+ years; developer background preferred.",
+      "ja": "AI分析プロダクトの複数顧客案件で、範囲・日程・予算を管理しデリバリーを回す役割。顧客要望を要件に落とす。LLMの知識、アジャイル、経験3年以上。開発経験者を優遇。"
+    }
+  },
+  {
+    "id": "demo-04",
+    "title": "Junior Software Developer (Co-op, 8 months)",
+    "company": "Cedar & Tide Logistics (fictional)",
+    "location": "Richmond, BC",
+    "remote": false,
+    "description": "8-month co-op starting January. Help our small engineering team improve the shipment tracking platform. You will fix bugs and add features in a Node.js and React application, write SQL queries against PostgreSQL, work with EDI messages from carriers, and add automated tests. Open to students currently enrolled in a post-secondary or college program in BC. No prior professional experience required; personal projects on GitHub are welcome.",
+    "url": "https://example.com/jobs/cedar-tide-coop",
+    "salaryMin": 45000,
+    "salaryMax": 52000,
+    "salaryPredicted": false,
+    "contractType": "contract",
+    "postedAt": "2026-12-12T21:00:00Z",
+    "summary": {
+      "en": "8-month co-op from January on a shipment tracking platform: Node.js, React, PostgreSQL, carrier EDI, tests. For students enrolled in a BC college program; no experience required.",
+      "ja": "1月開始・8か月のco-op。配送追跡プラットフォームでNode.js、React、PostgreSQL、運送会社とのEDI、テストを担当。BC州のカレッジ在学生が対象で、実務経験は不問。"
+    }
+  },
+  {
+    "id": "demo-05",
+    "title": "Senior Backend Engineer (Go)",
+    "company": "Pacific Ledger (fictional)",
+    "location": "Remote in Canada",
+    "remote": true,
+    "description": "Pacific Ledger builds payment infrastructure for Canadian credit unions. We are looking for a Senior Backend Engineer with 6+ years of experience building distributed systems in Golang. You will design APIs, own services running on Kubernetes in GCP, manage infrastructure with Terraform, and lead design reviews. Experience with Kafka, gRPC and PCI compliance is a big plus. Remote anywhere in Canada; candidates must be Canadian citizens or permanent residents.",
+    "url": "https://example.com/jobs/pacific-ledger-backend",
+    "salaryMin": 150000,
+    "salaryMax": 180000,
+    "salaryPredicted": false,
+    "contractType": "full_time",
+    "postedAt": "2026-12-08T15:00:00Z",
+    "summary": {
+      "en": "Senior payments backend role: Golang distributed systems on Kubernetes/GCP with Terraform. 6+ years; remote in Canada, citizens or PRs only.",
+      "ja": "決済基盤のシニアバックエンド職。GolangでKubernetes/GCP上の分散システムを設計し、Terraformで運用。経験6年以上。カナダ国内リモート、市民権か永住権が必要。"
+    }
+  },
+  {
+    "id": "demo-06",
+    "title": "Bilingual Web Developer (Japanese / English)",
+    "company": "Sakura Bridge Travel (fictional)",
+    "location": "Vancouver, BC",
+    "remote": false,
+    "description": "Sakura Bridge Travel sells Canadian tours to customers in Japan. We need a web developer who can work in Japanese and English to maintain our booking site and build new features with Next.js, TypeScript and Node.js. You will connect payment and booking APIs, improve page speed, and talk directly with our Tokyo partners. 2+ years of web development experience required. Japanese fluency is required; English at a professional working level.",
+    "url": "https://example.com/jobs/sakura-bridge-webdev",
+    "salaryMin": 70000,
+    "salaryMax": 85000,
+    "salaryPredicted": false,
+    "contractType": "full_time",
+    "postedAt": "2026-12-11T01:00:00Z",
+    "summary": {
+      "en": "Maintain and extend a travel booking site with Next.js, TypeScript and Node.js; work with Tokyo partners. Japanese fluency required; 2+ years.",
+      "ja": "旅行予約サイトをNext.js、TypeScript、Node.jsで保守・機能追加し、東京のパートナーとやり取りする。日本語が必須、経験2年以上。"
+    }
+  },
+  {
+    "id": "demo-07",
+    "title": "Data Engineer",
+    "company": "Northshore Health Labs (fictional)",
+    "location": "North Vancouver, BC (hybrid)",
+    "remote": false,
+    "description": "Build and maintain data pipelines that bring lab results into our analytics warehouse. You will write Python and SQL, orchestrate jobs with Airflow, model data in Snowflake, and work with data scientists on machine learning features. 3+ years of data engineering experience, strong SQL, and experience with AWS or Azure required. Healthcare data privacy experience is an asset.",
+    "url": "https://example.com/jobs/northshore-data",
+    "salaryMin": 100000,
+    "salaryMax": 125000,
+    "salaryPredicted": false,
+    "contractType": "full_time",
+    "postedAt": "2026-12-07T18:00:00Z",
+    "summary": {
+      "en": "Python/SQL data pipelines into a Snowflake warehouse with Airflow, supporting machine learning work. 3+ years; AWS or Azure; hybrid in North Vancouver.",
+      "ja": "検査データをSnowflakeの分析基盤に流すPython/SQLのパイプラインをAirflowで構築し、機械学習を支える。経験3年以上、AWSかAzure。North Vancouverでハイブリッド。"
+    }
+  },
+  {
+    "id": "demo-08",
+    "title": "Frontend Developer (React / TypeScript)",
+    "company": "Kitsilano Commerce (fictional)",
+    "location": "Remote in Canada",
+    "remote": true,
+    "description": "Help small retailers sell online. You will build a fast, accessible storefront and merchant dashboard with React, TypeScript and Next.js, consume our GraphQL API, and write tests with Playwright. 2+ years of professional frontend experience. Bonus points for design system work and experience with Vue. Fully remote within Canadian time zones.",
+    "url": "https://example.com/jobs/kits-commerce-frontend",
+    "salaryMin": 85000,
+    "salaryMax": 110000,
+    "salaryPredicted": false,
+    "contractType": "full_time",
+    "postedAt": "2026-12-12T16:30:00Z",
+    "summary": {
+      "en": "Build a storefront and merchant dashboard with React, TypeScript and Next.js on a GraphQL API, tested with Playwright. 2+ years; fully remote in Canada.",
+      "ja": "React、TypeScript、Next.jsでECの店舗画面と管理画面を作る。GraphQL APIを利用し、Playwrightでテスト。経験2年以上、カナダ国内フルリモート。"
+    }
+  },
+  {
+    "id": "demo-09",
+    "title": "DevOps Engineer",
+    "company": "Harbourline Games (fictional)",
+    "location": "Vancouver, BC",
+    "remote": false,
+    "description": "Keep our multiplayer game backends running. You will automate deployments with GitHub Actions, run services on Kubernetes and Docker in AWS, write Terraform, and improve monitoring and on-call. 4+ years of DevOps or SRE experience, strong Linux and shell scripting skills, and C# or Go knowledge are required.",
+    "url": "https://example.com/jobs/harbourline-devops",
+    "salaryMin": 110000,
+    "salaryMax": 140000,
+    "salaryPredicted": false,
+    "contractType": "full_time",
+    "postedAt": "2026-12-06T20:00:00Z",
+    "summary": {
+      "en": "Run multiplayer game backends: CI/CD with GitHub Actions, Kubernetes/Docker on AWS, Terraform, monitoring. 4+ years DevOps/SRE; Linux, shell, C# or Go.",
+      "ja": "オンラインゲームのサーバー運用。GitHub ActionsでのCI/CD、AWS上のKubernetes/Docker、Terraform、監視。DevOps/SRE経験4年以上、Linux、シェル、C#かGo。"
+    }
+  },
+  {
+    "id": "demo-10",
+    "title": "Software Developer, Public Sector Platforms",
+    "company": "Fraser Civic Digital (fictional)",
+    "location": "Victoria, BC",
+    "remote": false,
+    "description": "Build online services that let residents apply for permits and benefits. You will develop Java and Spring applications with React front ends, follow strict accessibility and security reviews, and deploy to Linux servers. 3+ years of Java experience. Government project experience is an asset. On-site in Victoria four days a week.",
+    "url": "https://example.com/jobs/fraser-civic-dev",
+    "salaryMin": 88000,
+    "salaryMax": 105000,
+    "salaryPredicted": false,
+    "contractType": "full_time",
+    "postedAt": "2026-12-05T17:00:00Z",
+    "summary": {
+      "en": "Government online services (permits, benefits) with Java/Spring and React under strict accessibility and security reviews. 3+ years Java; on-site in Victoria.",
+      "ja": "許認可や給付の行政オンラインサービスをJava/SpringとReactで開発。アクセシビリティとセキュリティの審査が厳しい。Java経験3年以上、Victoriaで出社。"
+    }
+  },
+  {
+    "id": "demo-11",
+    "title": "AI Solutions Engineer (Pre-sales)",
+    "company": "Coastline Robotics (fictional)",
+    "location": "Vancouver, BC (hybrid)",
+    "remote": false,
+    "description": "Partner with our sales team to design AI and automation solutions for warehouse customers. You will run technical discovery, build proof-of-concept demos in Python with OpenAI and Claude APIs, write technical proposals, and hand projects over to delivery. 3+ years in a customer-facing engineering, consulting or solutions role. Sales experience and the ability to present to executives are strong assets.",
+    "url": "https://example.com/jobs/coastline-solutions",
+    "salaryMin": 110000,
+    "salaryMax": 135000,
+    "salaryPredicted": false,
+    "contractType": "full_time",
+    "postedAt": "2026-12-12T23:00:00Z",
+    "summary": {
+      "en": "Pre-sales engineer for warehouse AI: technical discovery, Python proof-of-concepts with OpenAI and Claude, technical proposals. 3+ years customer-facing; sales experience valued.",
+      "ja": "倉庫向けAIのプリセールスエンジニア。技術ヒアリング、OpenAIとClaudeを使ったPythonでのPoC、技術提案書の作成。顧客対応の経験3年以上、営業経験を評価。"
+    }
+  },
+  {
+    "id": "demo-12",
+    "title": "Mobile Developer (iOS / Swift)",
+    "company": "Maple Freight Systems (fictional)",
+    "location": "Surrey, BC",
+    "remote": false,
+    "description": "Build our driver app for iOS with Swift and SwiftUI. You will work with REST APIs, offline sync, maps and push notifications. 3+ years of native iOS development and apps published on the App Store are required. Kotlin experience is a plus.",
+    "url": "https://example.com/jobs/maple-freight-ios",
+    "salaryMin": 95000,
+    "salaryMax": 120000,
+    "salaryPredicted": false,
+    "contractType": "full_time",
+    "postedAt": "2026-12-04T18:00:00Z",
+    "summary": {
+      "en": "Native iOS driver app with Swift/SwiftUI: REST APIs, offline sync, maps, push notifications. 3+ years iOS with published apps.",
+      "ja": "SwiftとSwiftUIでドライバー向けiOSアプリを開発。REST API、オフライン同期、地図、プッシュ通知。iOS経験3年以上、App Storeでの公開実績が必要。"
+    }
+  }
+]

@@ -1,0 +1,13 @@
+[
+  { "company": "Hootsuite", "ats": "greenhouse", "slug": "hootsuite" },
+  { "company": "Unbounce", "ats": "greenhouse", "slug": "unbounce" },
+  { "company": "Later", "ats": "greenhouse", "slug": "later" },
+  { "company": "AbCellera", "ats": "greenhouse", "slug": "abcellera" },
+  { "company": "Procurify", "ats": "ashby", "slug": "procurify" },
+  { "company": "Trulioo", "ats": "ashby", "slug": "trulioo" },
+  { "company": "Thinkific", "ats": "ashby", "slug": "thinkific" },
+  { "company": "Klue", "ats": "ashby", "slug": "klue" },
+  { "company": "Visier", "ats": "ashby", "slug": "visier" },
+  { "company": "Sanctuary AI", "ats": "ashby", "slug": "sanctuary" },
+  { "company": "Wealthsimple", "ats": "ashby", "slug": "wealthsimple" }
+]

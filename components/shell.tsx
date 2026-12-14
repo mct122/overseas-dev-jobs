@@ -1,0 +1,83 @@
+'use client'
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
+import { useEffect, useState, type ReactNode } from 'react'
+import { AdzunaBadge } from './adzuna-badge'
+import { LanguageToggle } from './language-toggle'
+import { useLang } from '@/lib/i18n'
+import type { DictKey } from '@/lib/i18n-core'
+import { SALARY_SOURCE } from '@/lib/salary'
+
+const NAV: { href: string; key: DictKey }[] = [
+  { href: '/', key: 'nav.jobs' },
+  { href: '/check', key: 'nav.check' },
+  { href: '/tracker', key: 'nav.tracker' },
+  { href: '/profile', key: 'nav.profile' },
+]
+
+type Modes = { jobs: 'live' | 'demo'; analysis: 'claude' | 'demo' }
+
+export function Shell({ children }: { children: ReactNode }) {
+  const { t } = useLang()
+  const pathname = usePathname()
+  const [modes, setModes] = useState<Modes | null>(null)
+
+  useEffect(() => {
+    fetch('/api/config')
+      .then((r) => r.json())
+      .then(setModes)
+      .catch(() => setModes(null))
+  }, [])
+
+  return (
+    <div className="flex min-h-screen flex-col md:flex-row">
+      <aside className="flex shrink-0 flex-col border-line bg-rail md:sticky md:top-0 md:h-screen md:w-64 md:border-r">
+        <div className="px-6 pt-6 pb-4">
+          <Link href="/" className="text-xl font-bold tracking-tight">
+            {t('app.name')}
+          </Link>
+          <p className="mt-1 text-sm text-dim">{t('app.tagline')}</p>
+        </div>
+        <nav className="flex flex-wrap gap-1 px-3 md:flex-col" aria-label="Main">
+          {NAV.map((n) => {
+            const active = n.href === '/' ? pathname === '/' : pathname.startsWith(n.href)
+            return (
+              <Link
+                key={n.href}
+                href={n.href}
+                aria-current={active ? 'page' : undefined}
+                className={`rounded-full px-4 py-2 text-[15px] transition-colors ${
+                  active ? 'border-l-2 border-neon bg-raised text-neon' : 'text-soft hover:bg-raised hover:text-fg'
+                }`}
+              >
+                {t(n.key)}
+              </Link>
+            )
+          })}
+        </nav>
+        <div className="mt-auto hidden space-y-3 px-6 pb-6 text-xs text-dim md:block">
+          <p className="font-mono uppercase tracking-wider">{t('footer.sources')}</p>
+          <div className="flex items-center gap-2">
+            <span>{t('footer.adzuna')}</span>
+            <AdzunaBadge />
+          </div>
+          <p>{t('footer.boards')}</p>
+          <p>
+            <a href={SALARY_SOURCE.url} target="_blank" rel="noopener noreferrer" className="underline decoration-line-strong hover:text-fg">
+              {t('footer.jobbank', { period: SALARY_SOURCE.period })}
+            </a>
+          </p>
+        </div>
+      </aside>
+      <main className="min-w-0 flex-1">
+        <div className="flex items-center justify-between gap-4 px-6 pt-5 md:px-10">
+          <p className="font-mono text-xs text-dim" data-testid="mode-banner">
+            {modes ? (modes.jobs === 'demo' ? t('demo.banner') : t('live.banner')) : ' '}
+          </p>
+          <LanguageToggle />
+        </div>
+        {children}
+      </main>
+    </div>
+  )
+}
