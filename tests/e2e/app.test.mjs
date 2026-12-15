@@ -1229,3 +1229,65 @@ test('own resume is reachable from the first-visit guide', async () => {
   assert.equal(await page.$('[data-testid=onboarding]'), null)
   await page.context().close()
 })
+
+test('blind labelling: no score until revealed, labels kept, JSON/CSV export, agreement, axe 0 (EN and JA)', async () => {
+  const context = await newContext({ acceptDownloads: true })
+  const page = await context.newPage()
+  await page.goto(`${BASE}/profile`)
+  await page.click('[data-testid=blind-link]')
+  await page.waitForSelector('[data-testid=blind-card]')
+  assert.match(page.url(), /\/label$/)
+  // Title, company and description only: no score, reasons, blockers, verdicts or pay.
+  for (const sel of ['[data-testid=score]', '[data-testid=card-reasons]', '[data-testid=blockers]', '[data-blocker]']) assert.equal(await page.$(sel), null, sel)
+  const text = await page.textContent('[data-testid=blind-card]')
+  for (const word of [/match/i, /worth applying/i, /blocker/i, /capped/i, /\$\d/, /\d+ out of 100/]) assert.doesNotMatch(text, word)
+  assert.match(await page.textContent('[data-testid=blind-progress]'), /0 of 12 labelled/)
+  // Label three: Apply, Skip, Skip (each moves on to the next posting).
+  const ids = []
+  for (const l of ['apply', 'skip', 'skip']) {
+    ids.push(await page.getAttribute('[data-testid=blind-card]', 'data-job'))
+    await page.click(`[data-testid=blind-card] [data-label=${l}]`)
+    await page.waitForFunction((id) => document.querySelector('[data-testid=blind-card]').dataset.job !== id, ids.at(-1))
+  }
+  assert.equal(new Set(ids).size, 3)
+  await page.reload()
+  await page.waitForSelector('[data-testid=blind-card]')
+  assert.match(await page.textContent('[data-testid=blind-progress]'), /3 of 12 labelled/)
+  // Back to a labelled one: its label shows as pressed.
+  await page.click('text=Previous')
+  // Export JSON in the label-agreement format, and CSV.
+  const [json] = await Promise.all([page.waitForEvent('download'), page.click('[data-testid=export-json]')])
+  assert.match(json.suggestedFilename(), /^blind-labels-\d{4}-\d{2}-\d{2}\.json$/)
+  const data = JSON.parse(readFileSync(await json.path(), 'utf8'))
+  assert.deepEqual(data.postings.map((p) => [p.id, p.label]), [[ids[0], 'apply'], [ids[1], 'skip'], [ids[2], 'skip']])
+  assert.ok(data.postings.every((p) => typeof p.description === 'string' && p.description.length > 0))
+  const [csv] = await Promise.all([page.waitForEvent('download'), page.click('[data-testid=export-csv]')])
+  assert.equal(readFileSync(await csv.path(), 'utf8').trim().split('\n').length, 4)
+  // Reveal: accuracy against all-skip, AUC with both classes.
+  await page.click('[data-testid=reveal]')
+  await page.waitForSelector('[data-testid=blind-metrics]')
+  assert.match(await page.textContent('[data-metric=accuracy]'), /Agreement at 65: \d+% \(\d of 3\)/)
+  assert.match(await page.textContent('[data-metric=all-skip]'), /67%/)
+  assert.match(await page.textContent('[data-metric=auc]'), /AUC .*: [01]\.\d\d/)
+  await page.addScriptTag({ content: AXE })
+  const axe = () =>
+    page.evaluate(async () => (await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] })).violations.map((v) => `${v.id} [${v.impact}]`))
+  assert.deepEqual(await axe(), [])
+  // Japanese, and a phone without horizontal scroll.
+  await page.click('[data-lang=ja]')
+  await page.waitForFunction(() => document.documentElement.lang === 'ja')
+  await page.waitForSelector('text=ブラインドでラベル付け')
+  assert.match(await page.textContent('[data-testid=blind-progress]'), /12件中3件にラベル済み/)
+  assert.match(await page.textContent('[data-metric=all-skip]'), /全部「見送る」/)
+  assert.deepEqual(await axe(), [])
+  await page.setViewportSize({ width: 375, height: 812 })
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true)
+  // "Delete my data" on Profile also removes the blind labels.
+  assert.ok(await page.evaluate(() => localStorage.getItem('odj.blindLabels')))
+  await page.goto(`${BASE}/profile`)
+  await page.click('[data-testid=clear-data] button')
+  await page.click('[data-testid=clear-yes]')
+  await page.waitForSelector('[data-testid=cleared]')
+  assert.equal(await page.evaluate(() => localStorage.getItem('odj.blindLabels')), null)
+  await context.close()
+})

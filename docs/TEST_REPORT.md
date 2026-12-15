@@ -8,10 +8,10 @@ CI repeats every run below on each push (see the CI badge in the README).
 | Level | Tests | Passed | Failed | Notes |
 |---|---:|---:|---:|---|
 | Static (ESLint, `tsc --noEmit`) | 2 checks | 2 | 0 | No warnings |
-| Unit | 222 | 222 | 0 | 18 files |
+| Unit | 229 | 229 | 0 | 19 files |
 | Integration (API routes, job sources + cache with faked network) | 13 | 13 | 0 | 3 files |
-| System / E2E (production build, Chromium) | 44 | 44 | 0 | axe: 0 violations of any impact |
-| **Total** | **279** | **279** | **0** | |
+| System / E2E (production build, Chromium) | 45 | 45 | 0 | axe: 0 violations of any impact |
+| **Total** | **287** | **287** | **0** | |
 
 Exit criteria from the plan: **met**.
 
@@ -21,10 +21,10 @@ Run on Windows with Google Chrome (Node 24); CI repeats the run on Linux.
 
 | Metric | Result | Threshold |
 |---|---:|---:|
-| Lines | **99.58%** (721/724) | 90% |
-| Branches | **94.69%** (839/886) | 80% |
-| Functions | 99.54% (219/220) | - |
-| Statements | 98.92% (918/928) | - |
+| Lines | **99.61%** (766/769) | 90% |
+| Branches | **94.05%** (886/942) | 80% |
+| Functions | 99.58% (237/238) | - |
+| Statements | 98.98% (973/983) | - |
 
 Uncovered lines are defensive fallbacks (for example, re-throwing an unexpected error in `app/api/analyze/route.ts:17`, a missing-value guard in `lib/salary.ts`). UI components are covered by the E2E level instead of line coverage.
 
@@ -54,13 +54,18 @@ Uncovered lines are defensive fallbacks (for example, re-throwing an unexpected 
 | I-06 – I-07 | Pass (4 tests) | `tests/unit/api-analyze-live.test.ts` |
 | I-08 – I-11 | Pass (4 tests) | `tests/unit/jobs.test.ts` (live, fake network, temporary cache folder) |
 | U-34 – U-35 Resume reading, scored for you or the sample | Pass (7 tests) | `tests/unit/resume.test.ts` |
-| S-01 – S-44 | Pass (44 tests) | `tests/e2e/app.test.mjs` |
+| U-37 Blind labels | Pass (7 tests) | `tests/unit/blind-label.test.ts` |
+| S-01 – S-45 | Pass (45 tests) | `tests/e2e/app.test.mjs` |
 
 Screens checked by eye after the E2E run (demo mode):
 
 | Desktop, English | Desktop, Japanese | Phone (390 px) | Check a posting |
 |---|---|---|---|
 | ![Jobs EN](screenshot-jobs-en.png) | ![Jobs JA](screenshot-jobs-ja.png) | ![Phone](evidence/mobile-jobs.png) | ![Check](screenshot-check.png) |
+
+### Blind labelling round
+
+A new page, `/label` (linked from Profile), shows postings with their title, company and description only, in a fixed order by a hash of the id. The visitor marks Apply or Skip; labels are kept in localStorage (`odj.blindLabels`, also removed by *Delete my data*) and exported as JSON in the label-agreement format or as CSV. Nothing is scored until *Reveal agreement with the score*, which then shows agreement at 65, the all-skip baseline, AUC (when both labels exist) and the biggest disagreements. New tests: seven unit cases (U-37) and S-45 (EN and JA, axe 0, 375 px, export contents, reload, delete). The Jobs list is unchanged, so no Lighthouse rerun.
 
 ### Card reasons round
 
