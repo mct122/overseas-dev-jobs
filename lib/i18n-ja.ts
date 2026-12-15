@@ -158,6 +158,8 @@ export const JA: Dict = {
   'min.65': '65以上（応募の目安）',
   'min.80': '80以上（有力）',
   'filter.clear': '絞り込みを解除',
+  'filter.toggle': '絞り込み',
+  'filter.changed': '（{n}件変更中）',
   'view.label': '表示',
   'view.all': 'すべて（{n}）',
   'view.saved': '保存（{n}）',

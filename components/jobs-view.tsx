@@ -11,6 +11,7 @@ import { useLang } from '@/lib/i18n'
 import { formatCad, type DictKey } from '@/lib/i18n-core'
 import type { JobsQuery, JobsResponse } from '@/lib/jobs'
 import {
+  changedFilters,
   DEFAULT_LIST,
   hasFilters,
   LIST_KEY,
@@ -145,6 +146,8 @@ export function JobsView({ initialList = null }: { initialList?: InitialList | n
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [mobileDetail, setMobileDetail] = useState(false)
   const [guideOpen, setGuideOpen] = useState(false)
+  // Phone only: the filters and sort fold behind one button (closed at first), so the first cards are on screen.
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const [toast, setToast] = useState<Toast | null>(null)
   const [analysisMode, setAnalysisMode] = useState<'claude' | 'demo' | null>(null)
   // The detail column is only rendered where it is visible: always on a wide
@@ -362,6 +365,7 @@ export function JobsView({ initialList = null }: { initialList?: InitialList | n
     setGuideOpen(false)
   }
 
+  const changed = changedFilters(state)
   const showGuide = guideOpen || (onboardingLoaded && !onboarding.done)
   const input = 'w-full rounded-[14px] border border-line-strong/60 bg-panel px-4 py-2.5 text-fg placeholder:text-dim focus:border-accent focus:outline-none'
   const selectCls = 'rounded-[14px] border border-line-strong/60 bg-panel px-3 py-2 text-sm text-fg focus:border-accent focus:outline-none'
@@ -451,12 +455,56 @@ export function JobsView({ initialList = null }: { initialList?: InitialList | n
             <span className="sr-only">{t('search.where')}</span>
             <input className={input} value={where} onChange={(e) => setWhere(e.target.value)} placeholder={t('search.where')} name="where" />
           </label>
-          <button type="submit" className="col-span-2 rounded-full bg-accent px-7 py-2.5 font-bold text-on-accent hover:bg-accent-hover md:col-span-1">
+          <button type="submit" className="rounded-full bg-accent px-7 py-2.5 font-bold text-on-accent hover:bg-accent-hover">
             {t('search.submit')}
+          </button>
+          {/* Phone only (below md): the filters and sort fold behind this
+              button, next to Search, so the first job cards are in the first
+              screen. It shows how many settings differ from the default. From
+              md up the filters are always shown and the button is not there. */}
+          <button
+            type="button"
+            aria-expanded={filtersOpen}
+            aria-controls="list-filters"
+            onClick={() => setFiltersOpen((o) => !o)}
+            className={`inline-flex items-center justify-center gap-1.5 rounded-full border px-4 py-[9px] font-bold md:hidden ${
+              changed > 0 ? 'border-accent bg-accent/10 text-accent' : 'border-line-strong/60 bg-panel text-soft hover:border-accent hover:text-accent'
+            }`}
+            data-testid="filters-toggle"
+          >
+            {t('filter.toggle')}
+            {changed > 0 && (
+              <>
+                <span aria-hidden="true" className="tabular-nums">
+                  · {changed}
+                </span>
+                <span className="sr-only">{t('filter.changed', { n: changed })}</span>
+              </>
+            )}
+            <svg
+              viewBox="0 0 24 24"
+              width="16"
+              height="16"
+              aria-hidden="true"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className={`${reduced ? '' : 'transition-transform'} ${filtersOpen ? 'rotate-180' : ''}`}
+            >
+              <path d="m6 9 6 6 6-6" />
+            </svg>
           </button>
         </form>
 
-        <div role="group" aria-label={t('filter.label')} className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm text-soft" data-testid="filters">
+        <div
+          id="list-filters"
+          role="group"
+          aria-label={t('filter.label')}
+          className={`mt-3 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm text-soft ${filtersOpen ? '' : 'max-md:hidden'}`}
+          data-testid="filters"
+        >
           <label className="flex items-center gap-2">
             <input type="checkbox" checked={state.remote} onChange={(e) => update({ remote: e.target.checked })} className="accent-[#1f4bff]" name="remote" />
             {t('search.remoteOnly')}

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { fixedBlockers, improvements, reasons, STRETCH_FLOOR, verdict } from '@/lib/explain'
 import { DICT } from '@/lib/i18n-dict'
-import { DEFAULT_LIST, hasFilters, resolveListState, sortRanked, toListItem, toQuery, visibleJobs, type Ranked } from '@/lib/list-state'
+import { changedFilters, DEFAULT_LIST, hasFilters, resolveListState, sortRanked, toListItem, toQuery, visibleJobs, type Ranked } from '@/lib/list-state'
 import { hideJob, isSaved, parseHidden, toggleSaved, unhideJob } from '@/lib/marks'
 import { APPLY_THRESHOLD, scoreJob } from '@/lib/match'
 import { isSampleProfile, nextStep, ONBOARDING_STEPS, parseOnboarding, prevStep } from '@/lib/onboarding'
@@ -46,6 +46,14 @@ describe('list state (URL and storage)', () => {
     expect(hasFilters({ ...DEFAULT_LIST, remote: true })).toBe(true)
     expect(hasFilters({ ...DEFAULT_LIST, min: 40 })).toBe(true)
     expect(hasFilters({ ...DEFAULT_LIST, sort: 'pay' })).toBe(false)
+  })
+
+  it('counts the settings behind the phone Filters button that differ from the default', () => {
+    expect(changedFilters(DEFAULT_LIST)).toBe(0)
+    expect(changedFilters({ ...DEFAULT_LIST, remote: true })).toBe(1)
+    expect(changedFilters({ ...DEFAULT_LIST, remote: true, min: 65, sort: 'newest' })).toBe(3)
+    // Search terms and the view are not behind the button.
+    expect(changedFilters({ ...DEFAULT_LIST, q: 'go', where: 'Remote', view: 'saved' })).toBe(0)
   })
 })
 

@@ -8,10 +8,10 @@ CI repeats every run below on each push (see the CI badge in the README).
 | Level | Tests | Passed | Failed | Notes |
 |---|---:|---:|---:|---|
 | Static (ESLint, `tsc --noEmit`) | 2 checks | 2 | 0 | No warnings |
-| Unit | 203 | 203 | 0 | 18 files |
+| Unit | 204 | 204 | 0 | 18 files |
 | Integration (API routes, job sources + cache with faked network) | 13 | 13 | 0 | 3 files |
-| System / E2E (production build, Chromium) | 38 | 38 | 0 | axe: 0 violations of any impact |
-| **Total** | **256** | **256** | **0** | |
+| System / E2E (production build, Chromium) | 40 | 40 | 0 | axe: 0 violations of any impact |
+| **Total** | **258** | **258** | **0** | |
 
 Exit criteria from the plan: **met**.
 
@@ -21,10 +21,10 @@ Run on Windows with Google Chrome (Node 24); CI repeats the run on Linux.
 
 | Metric | Result | Threshold |
 |---|---:|---:|
-| Lines | **99.57%** (699/702) | 90% |
+| Lines | **99.57%** (700/703) | 90% |
 | Branches | **94.37%** (806/854) | 80% |
-| Functions | 99.05% (210/212) | - |
-| Statements | 98.66% (888/900) | - |
+| Functions | 99.06% (211/213) | - |
+| Statements | 98.66% (889/901) | - |
 
 Uncovered lines are defensive fallbacks (for example, re-throwing an unexpected error in `app/api/analyze/route.ts:17`, a missing-value guard in `lib/salary.ts`). UI components are covered by the E2E level instead of line coverage.
 
@@ -45,7 +45,7 @@ Uncovered lines are defensive fallbacks (for example, re-throwing an unexpected 
 | U-26 README sync | Pass (6 tests) | `tests/unit/readme-sync.test.ts` |
 | U-27 Label agreement | Pass (8 tests, fictional example only) | `tests/unit/label-agreement.test.ts` |
 | U-28 Motion timings | Pass (6 tests) | `tests/unit/motion.test.ts` |
-| U-29 – U-32 List state, saved and hidden, first-visit guide, why this score, list rendered on the server | Pass (21 tests) | `tests/unit/usability.test.ts` |
+| U-29 – U-32 List state, saved and hidden, first-visit guide, why this score, list rendered on the server, phone Filters count | Pass (22 tests) | `tests/unit/usability.test.ts` |
 | U-33 Analysis mode in the browser | Pass (3 tests) | `tests/unit/modes.test.ts` |
 | U-14 – U-15 Analysis | Pass (10 tests) | `tests/unit/analyze.test.ts` |
 | U-16 Profile/Tracker | Pass (8 tests) | `tests/unit/profile-tracker.test.ts` |
@@ -54,7 +54,7 @@ Uncovered lines are defensive fallbacks (for example, re-throwing an unexpected 
 | I-06 – I-07 | Pass (4 tests) | `tests/unit/api-analyze-live.test.ts` |
 | I-08 – I-11 | Pass (4 tests) | `tests/unit/jobs.test.ts` (live, fake network, temporary cache folder) |
 | U-34 – U-35 Resume reading, scored for you or the sample | Pass (7 tests) | `tests/unit/resume.test.ts` |
-| S-01 – S-38 | Pass (38 tests) | `tests/e2e/app.test.mjs` |
+| S-01 – S-40 | Pass (40 tests) | `tests/e2e/app.test.mjs` |
 
 Screens checked by eye after the E2E run (demo mode):
 
