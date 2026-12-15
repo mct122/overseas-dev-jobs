@@ -6,7 +6,7 @@ import type { Profile } from './types'
  * stay in their own browser (localStorage).
  */
 export const DEFAULT_PROFILE: Profile = {
-  headline: 'Full-Stack Developer & Technical Project Manager',
+  headline: 'Engineer (Full-stack / PM)',
   location: 'Vancouver, BC',
   yearsExperience: 3,
   skills: [
