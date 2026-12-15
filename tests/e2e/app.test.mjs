@@ -707,6 +707,43 @@ test('why this score: plain reasons and what would raise it, with a one-click fi
   await page.context().close()
 })
 
+test('equal scores follow the stated tie-break, and the list says so in English and Japanese', async () => {
+  const page = await newPage()
+  await page.goto(BASE)
+  await page.waitForSelector('[data-job-id]')
+  const ids = await cardIds(page)
+  const s = await scores(page)
+  // The demo list has ties at 92 (demo-01 matches more skills than demo-02) and
+  // at 78 (same number of matched skills; demo-11 is the newer posting).
+  assert.equal(s[ids.indexOf('demo-01')], s[ids.indexOf('demo-02')])
+  assert.ok(ids.indexOf('demo-01') < ids.indexOf('demo-02'))
+  assert.equal(s[ids.indexOf('demo-07')], s[ids.indexOf('demo-11')])
+  assert.ok(ids.indexOf('demo-11') < ids.indexOf('demo-07'))
+  assert.equal((await page.textContent('[data-testid=tie-note]')).trim(), 'Same score: ordered by matched skills, then newest.')
+  // The same order after a fetch from the API (not the server-rendered list).
+  await searchAgain(page)
+  await page.waitForSelector('[data-testid=summary]')
+  assert.deepEqual(await cardIds(page), ids)
+  // No ties left, no note: only the jobs at 80 and above, minus one of the 92s.
+  await page.click('button[aria-label="Hide Full-Stack Developer (Java / React)"]')
+  await page.selectOption('select[name=min]', '80')
+  await page.waitForFunction(() => !document.querySelector('[data-testid=tie-note]'))
+  // Sorted by pay, the note is not about that order.
+  await page.selectOption('select[name=min]', '0')
+  await page.selectOption('select[name=sort]', 'pay')
+  await page.waitForFunction(() => location.search.includes('sort=pay'))
+  assert.equal(await page.$('[data-testid=tie-note]'), null)
+  await page.context().close()
+
+  const ja = await newContext()
+  await ja.addInitScript(() => localStorage.setItem('lang', 'ja'))
+  const jaPage = await ja.newPage()
+  await jaPage.goto(BASE)
+  await jaPage.waitForFunction(() => document.documentElement.lang === 'ja')
+  assert.match(await jaPage.textContent('[data-testid=tie-note]'), /同じスコアは、一致したスキルが多い順、次に新しい順/)
+  await ja.close()
+})
+
 test('filters and sort are in the URL and survive a reload and a new visit', async () => {
   const page = await newPage()
   await page.goto(BASE)

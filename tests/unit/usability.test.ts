@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { fixedBlockers, improvements, reasons, STRETCH_FLOOR, verdict } from '@/lib/explain'
 import { DICT } from '@/lib/i18n-dict'
-import { changedFilters, DEFAULT_LIST, hasFilters, resolveListState, sortRanked, toListItem, toQuery, visibleJobs, type Ranked } from '@/lib/list-state'
+import { changedFilters, compareMatch, DEFAULT_LIST, hasFilters, hasScoreTies, resolveListState, sortRanked, toListItem, toQuery, visibleJobs, type Ranked } from '@/lib/list-state'
 import { hideJob, isSaved, parseHidden, toggleSaved, unhideJob } from '@/lib/marks'
 import { APPLY_THRESHOLD, scoreJob } from '@/lib/match'
 import { isSampleProfile, nextStep, ONBOARDING_STEPS, parseOnboarding, prevStep } from '@/lib/onboarding'
@@ -66,9 +66,53 @@ describe('sorting and views', () => {
     expect(pay.at(-1)!.job.id).toBe('demo-04') // 45-52k
     const newest = sortRanked(ranked, 'newest').map((r) => r.job.postedAt)
     expect(newest).toEqual([...newest].sort().reverse())
-    // Equal scores: alphabetical, the same every time.
+    // Equal scores: the stated tie-break, the same every time.
     const tie = sortRanked(ranked, 'match')
     expect(sortRanked([...ranked].reverse(), 'match').map((r) => r.job.id)).toEqual(tie.map((r) => r.job.id))
+  })
+
+  it('breaks equal scores by matched skills, then the newer posting, then the id, and never changes a score', () => {
+    const item = (id: string, score: number, matched: number, postedAt: string) => ({
+      job: { ...byId('demo-01'), id, postedAt },
+      match: { score, matched: { length: matched } },
+    })
+    const items = [
+      item('e', 70, 3, '2026-12-01T00:00:00Z'),
+      item('d', 70, 3, '2026-12-01T00:00:00Z'),
+      item('c', 70, 3, '2026-12-09T00:00:00Z'),
+      item('b', 70, 5, '2026-11-01T00:00:00Z'),
+      item('a', 90, 0, '2026-01-01T00:00:00Z'),
+    ]
+    const order = (list: typeof items) => sortRanked(list, 'match').map((r) => r.job.id)
+    // Higher score first; then 5 matched skills before 3; then newest; then id (d before e).
+    expect(order(items)).toEqual(['a', 'b', 'c', 'd', 'e'])
+    // Whatever order the jobs arrive in.
+    expect(order([...items].reverse())).toEqual(['a', 'b', 'c', 'd', 'e'])
+    expect(order([items[2], items[4], items[0], items[3], items[1]])).toEqual(['a', 'b', 'c', 'd', 'e'])
+    expect(compareMatch(items[1], items[0])).toBeLessThan(0)
+    expect(compareMatch(items[0], items[0])).toBe(0)
+    // Scores are untouched: only the order of equal ones is decided.
+    expect(sortRanked(items, 'match').map((r) => r.match.score)).toEqual([90, 70, 70, 70, 70])
+    // Pay and date ties fall back to the same order.
+    expect(sortRanked(items, 'pay').map((r) => r.job.id)).toEqual(['a', 'b', 'c', 'd', 'e'])
+  })
+
+  it('tells when the list has equal scores, and the demo ties follow the rule', () => {
+    expect(hasScoreTies(ranked)).toBe(true)
+    expect(hasScoreTies(ranked.filter((r) => r.match.score >= 80 && r.job.id !== 'demo-02'))).toBe(false)
+    expect(hasScoreTies([])).toBe(false)
+    // demo-01 and demo-02 both score 92; demo-01 matches more skills.
+    const ids = sortRanked(ranked, 'match').map((r) => r.job.id)
+    expect(ids.indexOf('demo-01')).toBeLessThan(ids.indexOf('demo-02'))
+    // demo-07 and demo-11 both score 78 with 3 matched skills; demo-11 is newer.
+    expect(ids.indexOf('demo-11')).toBeLessThan(ids.indexOf('demo-07'))
+    // The server list keeps the count only, and ranks the same.
+    expect(toListItem(ranked[0]).match).toEqual({ score: ranked[0].match.score, matched: { length: ranked[0].match.matched.length } })
+  })
+
+  it('has the tie note in both languages', () => {
+    expect(DICT.en['list.tieNote']).toBe('Same score: ordered by matched skills, then newest.')
+    expect(DICT.ja['list.tieNote']).toMatch(/スキル/)
   })
 
   it('puts postings without pay last when sorting by pay', () => {

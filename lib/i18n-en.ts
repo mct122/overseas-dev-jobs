@@ -18,6 +18,7 @@ export const EN = {
   'list.empty': 'No jobs match these filters.',
   'list.error': 'Could not load jobs from any source. Try again in a minute.',
   'list.loading': 'Loading jobs…',
+  'list.tieNote': 'Same score: ordered by matched skills, then newest.',
   'list.sortedBy': 'sorted by match',
   'job.select': 'Select a job to see the match.',
   'job.match': 'match',

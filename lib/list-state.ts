@@ -83,13 +83,17 @@ export type Ranked = { job: Job; match: MatchResult }
 
 /** What a job card needs: no description, no summaries. */
 export type ListJob = Pick<Job, 'id' | 'source' | 'title' | 'company' | 'location' | 'remote' | 'url' | 'salaryMin' | 'salaryMax' | 'postedAt'>
-/** A card in the list: the job's list fields and its score. Every `Ranked` is one. */
-export type ListItem = { job: ListJob; match: Pick<MatchResult, 'score'> }
+/**
+ * A card in the list: the job's list fields, its score and how many skills
+ * matched (only the count, to break ties). Every `Ranked` is one: its
+ * `matched` array has a length.
+ */
+export type ListItem = { job: ListJob; match: Pick<MatchResult, 'score'> & { matched: { length: number } } }
 
 /** The list fields of a scored job, for the list rendered on the server. */
 export function toListItem({ job, match }: Ranked): ListItem {
   const { id, source, title, company, location, remote, url, salaryMin, salaryMax, postedAt } = job
-  return { job: { id, source, title, company, location, remote, url, salaryMin, salaryMax, postedAt }, match: { score: match.score } }
+  return { job: { id, source, title, company, location, remote, url, salaryMin, salaryMax, postedAt }, match: { score: match.score, matched: { length: match.matched.length } } }
 }
 
 function midPay(job: ListJob): number {
@@ -98,9 +102,35 @@ function midPay(job: ListJob): number {
   return lo === null || hi === null ? -1 : (lo + hi) / 2
 }
 
-/** Ties keep the better match first, then the title, so the order is stable. */
+/**
+ * Order of two jobs by match. Equal scores are broken in a fixed, stated way
+ * (shown under the list as "Same score: ordered by matched skills, then
+ * newest"): more matched skills first, then the newer posting, then the job
+ * id, so the order never depends on how the jobs arrived. Scores are not
+ * changed, only the order of equal ones.
+ */
+export function compareMatch(a: ListItem, b: ListItem): number {
+  return (
+    b.match.score - a.match.score ||
+    b.match.matched.length - a.match.matched.length ||
+    (b.job.postedAt || '').localeCompare(a.job.postedAt || '') ||
+    (a.job.id < b.job.id ? -1 : a.job.id > b.job.id ? 1 : 0)
+  )
+}
+
+/** True when two jobs in the list share a score, so the tie-break decides their order. */
+export function hasScoreTies(items: ListItem[]): boolean {
+  const seen = new Set<number>()
+  for (const { match } of items) {
+    if (seen.has(match.score)) return true
+    seen.add(match.score)
+  }
+  return false
+}
+
+/** Pay and date ties fall back to the match order above, so every sort is stable. */
 export function sortRanked<T extends ListItem>(items: T[], sort: SortKey): T[] {
-  const byMatch = (a: T, b: T) => b.match.score - a.match.score || a.job.title.localeCompare(b.job.title)
+  const byMatch = compareMatch
   const cmp =
     sort === 'pay'
       ? (a: T, b: T) => midPay(b.job) - midPay(a.job) || byMatch(a, b)

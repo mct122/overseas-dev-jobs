@@ -8,10 +8,10 @@ CI repeats every run below on each push (see the CI badge in the README).
 | Level | Tests | Passed | Failed | Notes |
 |---|---:|---:|---:|---|
 | Static (ESLint, `tsc --noEmit`) | 2 checks | 2 | 0 | No warnings |
-| Unit | 208 | 208 | 0 | 18 files |
+| Unit | 211 | 211 | 0 | 18 files |
 | Integration (API routes, job sources + cache with faked network) | 13 | 13 | 0 | 3 files |
-| System / E2E (production build, Chromium) | 41 | 41 | 0 | axe: 0 violations of any impact |
-| **Total** | **262** | **262** | **0** | |
+| System / E2E (production build, Chromium) | 42 | 42 | 0 | axe: 0 violations of any impact |
+| **Total** | **266** | **266** | **0** | |
 
 Exit criteria from the plan: **met**.
 
@@ -21,10 +21,10 @@ Run on Windows with Google Chrome (Node 24); CI repeats the run on Linux.
 
 | Metric | Result | Threshold |
 |---|---:|---:|
-| Lines | **99.57%** (704/707) | 90% |
-| Branches | **94.41%** (811/859) | 80% |
-| Functions | 99.06% (213/215) | - |
-| Statements | 98.67% (895/907) | - |
+| Lines | **99.57%** (710/713) | 90% |
+| Branches | **94.37%** (822/871) | 80% |
+| Functions | 99.07% (214/216) | - |
+| Statements | 98.68% (901/913) | - |
 
 Uncovered lines are defensive fallbacks (for example, re-throwing an unexpected error in `app/api/analyze/route.ts:17`, a missing-value guard in `lib/salary.ts`). UI components are covered by the E2E level instead of line coverage.
 
@@ -45,7 +45,7 @@ Uncovered lines are defensive fallbacks (for example, re-throwing an unexpected 
 | U-26 README sync | Pass (6 tests) | `tests/unit/readme-sync.test.ts` |
 | U-27 Label agreement | Pass (8 tests, fictional example only) | `tests/unit/label-agreement.test.ts` |
 | U-28 Motion timings | Pass (6 tests) | `tests/unit/motion.test.ts` |
-| U-29 – U-32 List state, saved and hidden, first-visit guide, why this score, list rendered on the server, phone Filters count | Pass (22 tests) | `tests/unit/usability.test.ts` |
+| U-29 – U-32 List state, saved and hidden, first-visit guide, why this score, list rendered on the server, phone Filters count, tie-break for equal scores | Pass (25 tests) | `tests/unit/usability.test.ts` |
 | U-33 Analysis mode in the browser | Pass (3 tests) | `tests/unit/modes.test.ts` |
 | U-14 – U-15 Analysis | Pass (10 tests) | `tests/unit/analyze.test.ts` |
 | U-16 Profile/Tracker | Pass (8 tests) | `tests/unit/profile-tracker.test.ts` |
@@ -54,13 +54,28 @@ Uncovered lines are defensive fallbacks (for example, re-throwing an unexpected 
 | I-06 – I-07 | Pass (4 tests) | `tests/unit/api-analyze-live.test.ts` |
 | I-08 – I-11 | Pass (4 tests) | `tests/unit/jobs.test.ts` (live, fake network, temporary cache folder) |
 | U-34 – U-35 Resume reading, scored for you or the sample | Pass (7 tests) | `tests/unit/resume.test.ts` |
-| S-01 – S-41 | Pass (41 tests) | `tests/e2e/app.test.mjs` |
+| S-01 – S-42 | Pass (42 tests) | `tests/e2e/app.test.mjs` |
 
 Screens checked by eye after the E2E run (demo mode):
 
 | Desktop, English | Desktop, Japanese | Phone (390 px) | Check a posting |
 |---|---|---|---|
 | ![Jobs EN](screenshot-jobs-en.png) | ![Jobs JA](screenshot-jobs-ja.png) | ![Phone](evidence/mobile-jobs.png) | ![Check](screenshot-check.png) |
+
+### Tie-break round
+
+Equal scores in the list now have a fixed, stated order: **more matched skills first, then the newer posting, then the job id** (before: alphabetical by title). Scores are not changed, only the order of equal ones; pay and date sorts fall back to the same order. When the match-sorted list has any equal scores, a line under the cards says so: "Same score: ordered by matched skills, then newest." / 「同じスコアは、一致したスキルが多い順、次に新しい順に並べています。」. In the demo list the ties are 92/92 (demo-01 matches 10 skills, demo-02 9), 78/78 (3 skills each; demo-11 is newer) and 0/0 (demo-04 matches 6, demo-05 0), so the visible order did not change. The server-rendered list carries only the matched-skill count (`{ length: n }`), not the names, to keep the page small. New tests: three unit cases in U-29 and S-42 (EN and JA, after a fetch, the note gone when no ties are left or when sorted by pay). The note sits under the list, so the first card on a phone does not move (S-39 still passes).
+
+Lighthouse, same method (`scripts/lighthouse-mobile.mjs`, 13.8.0 phone defaults, pinned to the performance cores, `main` at 7e3db6b in a fresh worktree with its own `npm ci` and build, and this branch side by side, 7 rounds each). Two runs; in both, another program on the machine (a local model server not started by this work) loaded the CPU to 60–83% for three of the seven rounds, and the floor page still scored 96–100. Medians over all 14 rounds, and over the 8 rounds that started at 30% CPU or less:
+
+| Page | `main`, all 14 | Branch, all 14 | `main`, 8 quiet | Branch, 8 quiet |
+|---|---|---|---|---|
+| Jobs (the only page changed) | 91.5, TBT 371 ms | 91.5, TBT 360 ms | 97.5, TBT 184 ms | 98.5, TBT 150 ms |
+| Check a posting | 99.5 | 87.5 | 100 | 100 |
+| Tracker | 99.5 | 97.5 | 100 | 100 |
+| Profile | 94.5 | 98 | 100 | 100 |
+
+Per run, Jobs was 93 vs 96 (`main`) in the first and 90 vs 87 in the second. Check a posting, Tracker and Profile have no code change; their all-round gaps (both directions) come from which build was being measured during the loaded rounds, and disappear in the quiet rounds. CLS 0 and Accessibility 100 on every run.
 
 ### Data-source label (demo source round)
 
