@@ -108,6 +108,7 @@ README and in full in [`eval/`](eval/):
 | [`agreement-labeling-time.md`](eval/agreement-labeling-time.md) | Scores shown when labelling (5543ec1) |
 | [`agreement-round5-before-tuning.md`](eval/agreement-round5-before-tuning.md) | Round 4 scorer plus the few-skills blocker, before any change based on these labels (the few-skills blocker does not fire on any of the 20) |
 | [`agreement-round5-after-tuning.md`](eval/agreement-round5-after-tuning.md) | After adding the "not a development role" blocker and "open to senior roles"; **tuned on these same 20**, so not an independent result |
+| [`agreement-2026-12-16-role-gate.md`](eval/agreement-2026-12-16-role-gate.md) | Plus the role gate (non-development titles capped at 20), added on 2026-12-16 **after seeing these 20 and both holdouts**: AUC 0.93 → 0.94 (79/84), precision and accuracy unchanged |
 
 ```sh
 npm run labels:agreement -- docs/eval/real-labels-2026-12-14.json --at 5,6 --out report.md

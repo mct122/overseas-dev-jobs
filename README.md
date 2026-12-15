@@ -15,7 +15,7 @@ Reading 30 postings a day in a second language is slow, and most of them are a p
 
 ## What it does
 
-- **Ranked list.** Each posting gets a 0–100 match score: four fit parts and a Japanese bonus, minus 40 points for each blocker (title above my level, too many years asked, internship or co-op, outside Vancouver and not remote in Canada, pay under my minimum, citizens or PR only). The detail view shows every part and every blocker (see [How the score works](#how-the-score-works)).
+- **Ranked list.** Each posting gets a 0–100 match score: four fit parts and a Japanese bonus, minus 40 points for each blocker (title above my level, too many years asked, internship or co-op, outside Vancouver and not remote in Canada, pay under my minimum, citizens or PR only, not a development role). A posting outside software development is also capped at 20, so it can never rank above a developer posting that scores more. The detail view shows every part and every blocker (see [How the score works](#how-the-score-works)).
 - **Matched and missing skills** from a dictionary of ~50 skills with aliases and implied skills (Next.js → React, AWS Bedrock → AWS, LLMs).
 - **Salary check.** The posting's range against the 25th–75th percentile of BC Job Bank ads for the same NOC 2021 occupation (Government of Canada open data). A range from fewer than 30 ads is labelled *Reference only* and is not used in the score; when BC has no ads for that occupation, the Canada-wide range is shown and labelled as such. Job Bank postings carry no seniority field, so the range cannot be split by level.
 - **Summary and fit analysis.** With `ANTHROPIC_API_KEY`, Claude returns a structured summary, must-haves, fit, gaps and questions to ask. The posting is passed as data, never as instructions. Without a key, a rule-based analysis is shown and nothing is sent anywhere.
@@ -33,7 +33,7 @@ Reading 30 postings a day in a second language is slow, and most of them are a p
 
 ## How the score works
 
-All of it is in [`lib/match.ts`](lib/match.ts) and runs in the browser, with no API. The score is **fit points (capped at 100) minus 40 per blocker**, floored at 0. A posting at **65 or more** is worth applying to.
+All of it is in [`lib/match.ts`](lib/match.ts) and runs in the browser, with no API. The score is **fit points (capped at 100) minus 40 per blocker**, floored at 0. A posting that is not a development role is then **capped at 20** (the role gate). A posting at **65 or more** is worth applying to.
 
 **Fit points**
 
@@ -56,9 +56,9 @@ All of it is in [`lib/match.ts`](lib/match.ts) and runs in the browser, with no 
 | Pay | The top of the posted range is under my minimum (or, with no minimum, under the p25 of a reliable BC range). |
 | Citizenship | Citizens / permanent residents only, or a security clearance, and I am neither. A work permit accepted as an alternative does not count. |
 | Few required skills | The posting names 3 or more skills I can recognise and I have a quarter of them or fewer (for example 1 of 4). With only 1–2 skills named there is too little to judge. |
-| Not a development role | The title is analysis, data science, finance or payroll, QA/QC, product management, security or compliance, people, sales or marketing, or design. |
+| Not a development role | The title is analysis, data science, finance or payroll, QA/QC, product management, security or compliance, people, sales or marketing, or design. Besides the 40 points, the score is capped at 20 (the role gate), and the detail view says so under the blocker. |
 
-A blocker is 40 so that one blocker drops even a perfect 100 below 65. A unit test reads this section and fails if the numbers here differ from the code.
+A blocker is 40 so that one blocker drops even a perfect 100 below 65. The role gate exists because 40 was not enough for roles outside development: on my real postings a Data Analyst still scored 44, above a role I would apply to at 43. With the cap it scores 20. The cap only orders it below developer postings that score above 20; a developer posting with two blockers can still sit at or under it. A unit test reads this section and fails if the numbers here differ from the code.
 
 With the default profile, the fictional *Forward Deployed Engineer* scores 92 with no blockers, and the *Junior Developer (Co-op)* scores 0: its fit points are 68, but it has two blockers (co-op role, pay under the minimum).
 
@@ -84,6 +84,7 @@ How to read the numbers: **precision@5** is the share of the top 5 by score that
 | Shown when I labelled (5543ec1) | 0.35 | 0.35 (29/84, 1 tied) | 0.20 | 0.17 | 0.40 (8/20) |
 | Round 4 + few-skills blocker, **before any tuning on these 20** | 0.48 | 0.43 (36/84, 9 tied) | 0.40 | 0.33 | 0.70 (14/20) |
 | After tuning on the same 20 | 0.93 | 0.93 (78/84) | 0.80 | 0.67 | 0.80 (16/20) |
+| **Changed 2026-12-16:** + role gate (cap at 20), added after seeing this set | 0.94 | 0.94 (79/84) | 0.80 | 0.67 | 0.80 (16/20) |
 | Trivial baseline: answer "skip" for every posting | 0.50 | all tied | — | — | 0.70 (14/20) |
 
 Read AUC and pair order first. With 14 of the 20 labelled skip, answering "skip" every time is already 70% accurate, so accuracy is a weak measure here: 0.40 at labelling time was below that baseline, 0.70 before tuning only equalled it, and only the tuned 0.80 is above it. By AUC, the scorer before tuning (0.48) was no better than random order (0.50), and the scorer at labelling time (0.35) was worse.
@@ -92,7 +93,7 @@ Read AUC and pair order first. With 14 of the 20 labelled skip, answering "skip"
 
 What went wrong before tuning: non-development roles scored high (Data Analyst 84, Payroll & Accounting Specialist 66), and three senior or manager roles I would apply to (Senior Full Stack, Senior Software Developer for agentic work, Engineering Manager for AI) were blocked to 0–8 by the "above my level" and "too many years" blockers. My own labels disagree with those two blockers.
 
-The tuning added the "not a development role" blocker and an *open to senior roles* setting (on by default). **The after row was tuned on the same 20 postings, so it is not an independent result.** It still gets 6 pairs wrong: a Senior Systems Engineer (62), a Senior Engineering Manager for platform work (51) and a Data Analyst (44), all skips, score above some of my applies. Four applies stay under 65: the three senior/manager roles (43–59), because they list tools I do not have, and the Senior AI Automation Engineer (64), one point short. Every miss and pair is in [`docs/eval/`](docs/eval/).
+The tuning added the "not a development role" blocker and an *open to senior roles* setting (on by default). **The after row was tuned on the same 20 postings, so it is not an independent result.** It still got 6 pairs wrong: a Senior Systems Engineer (62), a Senior Engineering Manager for platform work (51) and a Data Analyst (44), all skips, scored above some of my applies. **2026-12-16:** readers of the write-up pointed out the Data Analyst above an apply at 43, so the role gate above was added; the Data Analyst now scores 20 and 5 pairs are wrong (AUC 0.93 → 0.94; precision and accuracy unchanged). This change was made after seeing these 20 postings and both holdouts, so none of these sets is untuned for this rule any more. Four applies stay under 65: the three senior/manager roles (43–59), because they list tools I do not have, and the Senior AI Automation Engineer (64), one point short. Every miss and pair is in [`docs/eval/`](docs/eval/).
 
 ### Holdout, rule labels, untuned
 
@@ -102,7 +103,7 @@ The tuning added the "not a development role" blocker and an *open to senior rol
 
 ### Holdout 2, rule labels, untuned (mid-level roles)
 
-Because the first holdout was all skip, a second set of 20 new postings was picked by title and location only (16 mid-level developer titles, 4 other roles; no scores seen), labelled the same way from the written rules, labels committed before one untuned run. **Rule labels, not my judgement**, and the labeller marked 10 of 20 as uncertain. Result with *open to senior roles* off, as the rules assume: **AUC 0.90**, accuracy at 65 0.75 (all-skip baseline 0.60), P@5 5/5. Shipped default: AUC 0.83, accuracy 0.70. Details and each disagreement: [`docs/eval/holdout-2026-12-15b-results.md`](docs/eval/holdout-2026-12-15b-results.md).
+Because the first holdout was all skip, a second set of 20 new postings was picked by title and location only (16 mid-level developer titles, 4 other roles; no scores seen), labelled the same way from the written rules, labels committed before one untuned run. **Rule labels, not my judgement**, and the labeller marked 10 of 20 as uncertain. Result with *open to senior roles* off, as the rules assume: **AUC 0.90**, accuracy at 65 0.75 (all-skip baseline 0.60), P@5 5/5. Shipped default: AUC 0.83, accuracy 0.70. **Changed 2026-12-16 by the role gate** (made after seeing this set, so it is no longer untuned for that rule): the Technical Product Manager, labelled apply by the rules, drops from 32 to 20, so AUC with the setting off is 0.89 (84 of 96 pairs; was 0.90); the shipped default stays 0.83 (78 of 96, 3 ties; was 79, 2 ties); accuracy and P@5 do not change. The first holdout's numbers do not change (two skips there drop to 20; no score crosses 65). Details and each disagreement: [`docs/eval/holdout-2026-12-15b-results.md`](docs/eval/holdout-2026-12-15b-results.md).
 
 Neither label set is blind: the 22 fictional labels were written by me after the scoring rules existed, and the 20 real labels started as a pre-filled list that I reviewed and confirmed, with the score on screen.
 
@@ -159,11 +160,11 @@ Tested at three levels, with a written plan and a report:
 
 | Level | Tests | Tool |
 |---|---:|---|
-| Unit (scoring and blockers, ranking evaluation, label agreement, motion timings, README sync, skills, salary, job sources, cache, paste, preferences, analysis, i18n, tracker, list state, saved and hidden jobs, first-visit guide, why this score, resume reading, tie-break for equal scores) | 211 | Vitest |
+| Unit (scoring, blockers and the role gate, ranking evaluation, label agreement, motion timings, README sync, skills, salary, job sources, cache, paste, preferences, analysis, i18n, tracker, list state, saved and hidden jobs, first-visit guide, why this score, resume reading, tie-break for equal scores) | 218 | Vitest |
 | Integration (API routes, live search with cache and Adzuna limit, network and Anthropic SDK faked) | 13 | Vitest |
-| System / E2E (production build in Chrome: flows, first-visit guide, why this score, filters kept after reload, save/hide/undo, empty and error states, skeletons, paste-to-check, ranking check, motion and reduced motion, layout shift, axe, phone layout, keyboard, page weight, no external calls, design rules, first-time task test with step ceilings, own resume with no request carrying it, the line above the list, the first job card in a phone's first screen with the filters folded, data-source labels in demo and live, the order and note for equal scores) | 42 | Playwright |
+| System / E2E (production build in Chrome: flows, first-visit guide, why this score, filters kept after reload, save/hide/undo, empty and error states, skeletons, paste-to-check, ranking check, motion and reduced motion, layout shift, axe, phone layout, keyboard, page weight, no external calls, design rules, first-time task test with step ceilings, own resume with no request carrying it, the line above the list, the first job card in a phone's first screen with the filters folded, data-source labels in demo and live, the order and note for equal scores, the role-gate cap on a pasted posting) | 43 | Playwright |
 
-Line coverage 99.6%, branch coverage 94.4% on `lib/` and `app/api/` (CI fails below 90% / 80%).
+Line coverage 99.6%, branch coverage 94.6% on `lib/` and `app/api/` (CI fails below 90% / 80%).
 
 ```bash
 npm run lint && npm run typecheck
@@ -207,7 +208,7 @@ Each of my portfolio apps has its own look on purpose, so they don't read as one
 - **Scope.** I picked the problem (my own move to Vancouver), the target (Vancouver and Canada-remote developer roles) and the four screens: ranked list, posting detail, profile and application tracker, plus a paste-a-posting check for jobs found elsewhere.
 - **Scoring design.** I chose what a "good fit" means and how much each part weighs: skills 55, location 15, level 15, pay 15, plus 5 for Japanese, then 40 off per blocker. Level and pay were added after a junior co-op role scored almost the same as a senior FDE role; blockers were added after a labelled set showed that a senior role with a perfect skill match still ranked near the top.
 - **Data choices.** Public company job boards and Job Bank open data, Adzuna only as an option, no scraping, free tiers only (Adzuna's free account allows 25 calls a month, so the app counts them), and nothing personal in the public repo.
-- **Verification.** Every change must pass lint, type checks, 204 unit, 13 integration and 40 browser tests in CI (lines 99.6%, branches 94.4%; details in [docs/TEST_REPORT.md](docs/TEST_REPORT.md)). Each version is also run as a demo build in English and Japanese, with the screenshots in docs/ regenerated from it, and goes through a separate harsh review; the score spread, the salary reference label and the yes/no ranking check came from that review.
+- **Verification.** Every change must pass lint, type checks, 218 unit, 13 integration and 43 browser tests in CI (lines 99.6%, branches 94.6%; details in [docs/TEST_REPORT.md](docs/TEST_REPORT.md)). Each version is also run as a demo build in English and Japanese, with the screenshots in docs/ regenerated from it, and goes through a separate harsh review; the score spread, the salary reference label and the yes/no ranking check came from that review.
 
 ## Case study
 

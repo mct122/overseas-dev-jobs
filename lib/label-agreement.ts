@@ -166,7 +166,8 @@ function breakdown(m: MatchResult | null): string {
   if (!m) return 'labelling-time score (no breakdown)'
   const b = m.breakdown
   const parts = `skills ${b.skills}, location ${b.location}, level ${b.level}, pay ${b.pay}` + (b.japanese ? `, Japanese +${b.japanese}` : '')
-  return m.blockers.length ? `${parts}; blockers: ${m.blockers.join(', ')} (${b.penalty})` : parts
+  const cap = b.roleCap ? `, role cap ${b.roleCap}` : ''
+  return m.blockers.length ? `${parts}; blockers: ${m.blockers.join(', ')} (${b.penalty}${cap})` : parts
 }
 
 /** Markdown report. `maxPairs` limits the wrongly ordered pairs listed (all are counted). */

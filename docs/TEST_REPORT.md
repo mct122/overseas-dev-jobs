@@ -1,6 +1,6 @@
 # Test report
 
-**Run date:** 2026-12-15 · **Build:** this pull request · **Plan:** [TEST_PLAN.md](TEST_PLAN.md) · Japanese: [TEST_REPORT.ja.md](TEST_REPORT.ja.md)
+**Run date:** 2026-12-16 · **Build:** this pull request · **Plan:** [TEST_PLAN.md](TEST_PLAN.md) · Japanese: [TEST_REPORT.ja.md](TEST_REPORT.ja.md)
 CI repeats every run below on each push (see the CI badge in the README).
 
 ## 1. Summary
@@ -8,10 +8,10 @@ CI repeats every run below on each push (see the CI badge in the README).
 | Level | Tests | Passed | Failed | Notes |
 |---|---:|---:|---:|---|
 | Static (ESLint, `tsc --noEmit`) | 2 checks | 2 | 0 | No warnings |
-| Unit | 211 | 211 | 0 | 18 files |
+| Unit | 218 | 218 | 0 | 18 files |
 | Integration (API routes, job sources + cache with faked network) | 13 | 13 | 0 | 3 files |
-| System / E2E (production build, Chromium) | 42 | 42 | 0 | axe: 0 violations of any impact |
-| **Total** | **266** | **266** | **0** | |
+| System / E2E (production build, Chromium) | 43 | 43 | 0 | axe: 0 violations of any impact |
+| **Total** | **274** | **274** | **0** | |
 
 Exit criteria from the plan: **met**.
 
@@ -21,10 +21,10 @@ Run on Windows with Google Chrome (Node 24); CI repeats the run on Linux.
 
 | Metric | Result | Threshold |
 |---|---:|---:|
-| Lines | **99.57%** (710/713) | 90% |
-| Branches | **94.37%** (822/871) | 80% |
-| Functions | 99.07% (214/216) | - |
-| Statements | 98.68% (901/913) | - |
+| Lines | **99.58%** (714/717) | 90% |
+| Branches | **94.64%** (830/877) | 80% |
+| Functions | 99.53% (216/217) | - |
+| Statements | 98.90% (907/917) | - |
 
 Uncovered lines are defensive fallbacks (for example, re-throwing an unexpected error in `app/api/analyze/route.ts:17`, a missing-value guard in `lib/salary.ts`). UI components are covered by the E2E level instead of line coverage.
 
@@ -33,7 +33,7 @@ Uncovered lines are defensive fallbacks (for example, re-throwing an unexpected 
 | Plan ID | Result | Evidence |
 |---|---|---|
 | U-01 – U-03 Skills | Pass (9 tests) | `tests/unit/skills.test.ts` |
-| U-04 – U-08, U-22, U-24 Match, level, pay and blockers | Pass (54 tests) | `tests/unit/match.test.ts` |
+| U-04 – U-08, U-22, U-24 Match, level, pay and blockers, role gate | Pass (58 tests) | `tests/unit/match.test.ts` |
 | U-09 – U-11 Salary | Pass (17 tests) | `tests/unit/salary.test.ts` |
 | U-12 Adzuna | Pass (6 tests) | `tests/unit/adzuna.test.ts` |
 | U-13 Jobs (including the sidebar source label) | Pass (10 tests) | `tests/unit/jobs.test.ts` |
@@ -42,8 +42,8 @@ Uncovered lines are defensive fallbacks (for example, re-throwing an unexpected 
 | U-21 Paste | Pass (3 tests) | `tests/unit/paste.test.ts` |
 | U-23 Ranking check | Pass (7 tests) | `tests/unit/preferences.test.ts` |
 | U-25 Ranking evaluation | Pass (5 tests): precision@5 1.00, NDCG@10 1.00, accuracy 1.00 (22/22) | `tests/unit/ranking-eval.test.ts` |
-| U-26 README sync | Pass (6 tests) | `tests/unit/readme-sync.test.ts` |
-| U-27 Label agreement | Pass (8 tests, fictional example only) | `tests/unit/label-agreement.test.ts` |
+| U-26 README sync | Pass (8 tests) | `tests/unit/readme-sync.test.ts` |
+| U-27 Label agreement | Pass (9 tests, fictional example only) | `tests/unit/label-agreement.test.ts` |
 | U-28 Motion timings | Pass (6 tests) | `tests/unit/motion.test.ts` |
 | U-29 – U-32 List state, saved and hidden, first-visit guide, why this score, list rendered on the server, phone Filters count, tie-break for equal scores | Pass (25 tests) | `tests/unit/usability.test.ts` |
 | U-33 Analysis mode in the browser | Pass (3 tests) | `tests/unit/modes.test.ts` |
@@ -54,13 +54,30 @@ Uncovered lines are defensive fallbacks (for example, re-throwing an unexpected 
 | I-06 – I-07 | Pass (4 tests) | `tests/unit/api-analyze-live.test.ts` |
 | I-08 – I-11 | Pass (4 tests) | `tests/unit/jobs.test.ts` (live, fake network, temporary cache folder) |
 | U-34 – U-35 Resume reading, scored for you or the sample | Pass (7 tests) | `tests/unit/resume.test.ts` |
-| S-01 – S-42 | Pass (42 tests) | `tests/e2e/app.test.mjs` |
+| S-01 – S-43 | Pass (43 tests) | `tests/e2e/app.test.mjs` |
 
 Screens checked by eye after the E2E run (demo mode):
 
 | Desktop, English | Desktop, Japanese | Phone (390 px) | Check a posting |
 |---|---|---|---|
 | ![Jobs EN](screenshot-jobs-en.png) | ![Jobs JA](screenshot-jobs-ja.png) | ![Phone](evidence/mobile-jobs.png) | ![Check](screenshot-check.png) |
+
+### Role gate round
+
+Readers of the evaluation write-up pointed out that a non-development posting could still rank above one the owner would apply to: on the 20 real postings the Data Analyst scored 44 (fit 84 − 40 for the "not a development role" blocker), above a Senior Full Stack Engineer labelled apply at 43. The blocker now also **caps the score at 20** (`ROLE_GATE_CAP` in `lib/match.ts`; the cut is in `breakdown.roleCap`), and the detail and *Why this score* show "Score capped at 20, so it stays below developer roles" under the blocker. New tests: four unit cases in U-24 (cap and recorded cut, lower scores and developer roles untouched, the Data Analyst case, role family), two README-sync cases (the cap is stated in both READMEs), a wrong-pairs case in U-27 (the fictional analyst no longer outranks the relocation apply, so wrong pairs are checked with stored scores), and S-43 (EN and JA, on Check a posting).
+
+Every committed evaluation was re-run (the change was made after seeing all of them, so none is untuned for this rule any more):
+
+| Set | Before | After |
+|---|---|---|
+| Fictional 22, setting off (CI floors) | P@5 1.00, NDCG@10 1.00, accuracy 1.00 | unchanged |
+| Fictional 22, shipped default | 1.00 / 0.97 / 0.91 | unchanged |
+| Owner labels, 20 real | AUC 0.93 (78/84), P@5 0.80, P@6 0.67, accuracy 0.80 | AUC 0.94 (79/84), others unchanged |
+| Holdout 1 (all skip) | accuracy 0.90 off / 0.80 default | unchanged |
+| Holdout 2, setting off | AUC 0.90 (85/96, 2 ties), accuracy 0.75, P@5 1.00 | AUC 0.89 (84/96, 2 ties), others unchanged |
+| Holdout 2, shipped default | AUC 0.83 (79/96, 2 ties), accuracy 0.70 | AUC 0.83 (78/96, 3 ties), others unchanged |
+
+On holdout 2 the rules label the Technical Product Manager apply (they have no role test); the cap moves it from 32 to 20, which costs one pair.
 
 ### Tie-break round
 
@@ -302,6 +319,7 @@ Check a posting scores one point lower in the median: Lighthouse's simulation pl
 | 17 | Lighthouse, phone (public demo after the usability round) | Total Blocking Time 620–1060 ms on Tracker and Profile: every page hydrated the motion runtime and both dictionaries from the root layout, ran the animation features chunk right after load, and refetched `/api/config` | Motion only on the pages that animate, features on first input, Japanese strings on demand, banner and salary source from the server, *Why this score* panel on first open (see the mobile performance round above) |
 | 18 | CI E2E (S-22), after the panel was split | The *Why this score* button could read `aria-expanded=false` right after the click while the panel chunk loaded, because the wait reached past the button | The panel waits in its own Suspense boundary; pointing at or focusing the button starts the download |
 | 19 | Lighthouse, phone, this round | The same build scored 71–99 on Jobs and the static floor page 96 on this laptop: Windows moved Chrome between performance and efficiency cores, so the benchmark index jumped between about 800 and 2900 | Runs pinned to the performance cores, a floor page in every round and both builds measured in turn (`scripts/lighthouse-mobile.mjs`) |
+| 21 | Owner labels on 20 real postings, read again by readers of the write-up | The "not a development role" blocker took only 40 points, so a Data Analyst (44) still ranked above an apply (43) | Role gate: such titles are capped at 20 (AUC 0.93 → 0.94 on the same 20; made after seeing them) |
 | 20 | Trace, this round | The first server-rendered list put the full postings in the page (HTML 15 KB gzip, over one TCP window); FCP went from 0.78 to 0.99 s | The page carries only the card fields (HTML 9.3 KB); full postings load when a detail is shown |
 
 ## 5. Not tested, and residual risk

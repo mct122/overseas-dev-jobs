@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { APPLY_THRESHOLD, BLOCKER_PENALTY, FEW_SKILLS_MAX_SHARE, FEW_SKILLS_MIN_ASKED, jobLevel, levelPoints, locationFit, payBelowFloor, payPoints, profileLevel, requiredYears, scoreBand, scoreJob, WEIGHTS } from '@/lib/match'
+import { APPLY_THRESHOLD, BLOCKER_PENALTY, FEW_SKILLS_MAX_SHARE, FEW_SKILLS_MIN_ASKED, jobLevel, levelPoints, locationFit, payBelowFloor, payPoints, profileLevel, requiredYears, ROLE_GATE_CAP, roleFamily, scoreBand, scoreJob, WEIGHTS } from '@/lib/match'
 import { DEFAULT_PROFILE } from '@/lib/profile'
 import { DEMO_JOBS } from '@/lib/sources/demo'
 import type { Job, Profile } from '@/lib/types'
@@ -163,8 +163,9 @@ describe('level and pay', () => {
     for (const j of DEMO_JOBS) {
       const m = scoreJob(j, DEFAULT_PROFILE)
       const b = m.breakdown
-      expect(Math.max(0, Math.min(100, b.skills + b.location + b.level + b.pay + b.japanese) + b.penalty)).toBe(m.score)
+      expect(Math.max(0, Math.min(100, b.skills + b.location + b.level + b.pay + b.japanese) + b.penalty) + b.roleCap).toBe(m.score)
       expect(b.penalty).toBe(-BLOCKER_PENALTY * m.blockers.length)
+      expect(b.roleCap).toBeLessThanOrEqual(0)
     }
   })
 })
@@ -213,6 +214,43 @@ describe('blockers', () => {
     for (const title of ['Full-Stack Developer', 'Technical Project Manager, AI Products', 'AI Solutions Engineer (Pre-sales)', 'Data Engineer', 'Solutions Consultant', 'Engineering Manager, AI Engineering']) {
       expect(scoreJob({ ...base, title }, profile).blockers, title).not.toContain('otherRole')
     }
+  })
+
+  describe('role gate', () => {
+    const strong = { ...base, location: 'Vancouver, BC', description: 'TypeScript, React, AWS, SQL and Python. 2+ years of experience.' }
+
+    it('caps a non-development role at ROLE_GATE_CAP and records the cut', () => {
+      const m = scoreJob({ ...strong, title: 'Data Analyst, Revenue & Margin' }, profile)
+      expect(m.blockers).toContain('otherRole')
+      expect(m.score).toBe(ROLE_GATE_CAP)
+      const fit = Math.min(100, m.breakdown.skills + m.breakdown.location + m.breakdown.level + m.breakdown.pay + m.breakdown.japanese)
+      expect(fit - BLOCKER_PENALTY).toBeGreaterThan(ROLE_GATE_CAP) // the penalty alone would leave it higher
+      expect(m.breakdown.roleCap).toBe(ROLE_GATE_CAP - (fit - BLOCKER_PENALTY))
+    })
+
+    it('leaves a lower score and developer roles alone', () => {
+      const low = scoreJob({ ...strong, title: 'Data Analyst', location: 'Toronto, ON' }, profile)
+      expect(low.score).toBeLessThan(ROLE_GATE_CAP)
+      expect(low.breakdown.roleCap).toBe(0)
+      expect(scoreJob(strong, profile).breakdown.roleCap).toBe(0)
+    })
+
+    it('a non-development role can never rank above a developer role scoring over the cap', () => {
+      // The case readers found in the README: a Data Analyst at 44 above an apply at 43.
+      const dev = scoreJob({ ...strong, title: 'Senior Full Stack Engineer', description: 'TypeScript, React, Go, Kotlin and Terraform. 7+ years of experience.' }, profile)
+      expect(dev.score).toBeGreaterThan(ROLE_GATE_CAP)
+      for (const title of ['Data Analyst', 'Senior Product Manager', 'Payroll & Accounting Specialist', 'Marketing Designer', 'QA Specialist']) {
+        expect(scoreJob({ ...strong, title }, profile).score, title).toBeLessThan(dev.score)
+      }
+    })
+
+    it('reads the role family from the title', () => {
+      expect(roleFamily('Data Analyst')).toBe('other')
+      expect(roleFamily('Technical Product Manager')).toBe('other')
+      expect(roleFamily('Full-Stack Developer')).toBe('dev')
+      expect(roleFamily('Engineering Manager, AI Engineering')).toBe('dev')
+      expect(ROLE_GATE_CAP).toBeLessThan(APPLY_THRESHOLD - BLOCKER_PENALTY)
+    })
   })
 
   it('one year short is a stretch, not a blocker', () => {

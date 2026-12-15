@@ -407,6 +407,23 @@ test('a pasted posting is scored in the browser and can be saved', async () => {
   await page.context().close()
 })
 
+test('role gate: a non-development posting is capped at 20 and the blocker says why (EN and JA)', async () => {
+  for (const [lang, capText] of [['en', 'Score capped at 20'], ['ja', 'スコアの上限は20点']]) {
+    const context = await newContext()
+    await context.addInitScript((l) => localStorage.setItem('lang', l), lang)
+    const page = await context.newPage()
+    await page.goto(`${BASE}/check`)
+    await page.fill('input[name=title]', 'Data Analyst, Revenue & Margin')
+    await page.fill('input[name=location]', 'Vancouver, BC')
+    await page.fill('textarea[name=text]', 'SQL, Python, PostgreSQL, AWS and TypeScript reporting. 2+ years of experience.')
+    await page.click('main form button[type=submit]')
+    await page.waitForSelector('[data-testid=job-detail] [data-blocker=otherRole]')
+    assert.equal(await page.textContent('[data-testid=job-detail] [data-testid=score]'), '20')
+    assert.match(await page.textContent('[data-testid=role-cap]'), new RegExp(capText))
+    await context.close()
+  }
+})
+
 test('live list shows when it was fetched, the cache and the Adzuna allowance', async () => {
   const page = await newPage()
   const jobsCalls = []

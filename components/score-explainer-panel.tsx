@@ -4,7 +4,7 @@ import { useStill } from './motion-provider'
 import { useLang } from '@/lib/i18n'
 import { formatCad, type DictKey } from '@/lib/i18n-core'
 import { fixedBlockers, improvements, reasons, type Improvement } from '@/lib/explain'
-import { BLOCKER_PENALTY } from '@/lib/match'
+import { BLOCKER_PENALTY, ROLE_GATE_CAP } from '@/lib/match'
 import { MOTION, tween } from '@/lib/motion'
 import { useActiveProfile } from '@/lib/store'
 import type { Job, MatchResult } from '@/lib/types'
@@ -67,7 +67,10 @@ export default function ScoreExplainerPanel({ id, job, match }: { id: string; jo
             <p>{t('why.blockers', { n: BLOCKER_PENALTY })}</p>
             <ul className="mt-1 list-disc pl-5">
               {match.blockers.map((b) => (
-                <li key={b}>{t(`blocker.${b}` as DictKey)}</li>
+                <li key={b}>
+                  {t(`blocker.${b}` as DictKey)}
+                  {b === 'otherRole' && <> — {t('blocker.roleCap', { n: ROLE_GATE_CAP })}</>}
+                </li>
               ))}
             </ul>
           </div>
