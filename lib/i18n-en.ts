@@ -65,6 +65,7 @@ export const EN = {
   'blocker.citizenship': 'Citizens or permanent residents only',
   'blocker.fewSkills': 'Few of the required skills',
   'blocker.otherRole': 'Not a software development role',
+  'blocker.roleCap': 'Score capped at {n}, so it stays below developer roles',
   'profile.citizen': 'Canadian citizen or permanent resident',
   'profile.openToSenior': 'Open to senior roles as a stretch (staff and above still blocked)',
   'pref.question': 'Would you apply?',

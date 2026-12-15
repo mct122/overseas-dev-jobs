@@ -9,7 +9,7 @@ import { useLang } from '@/lib/i18n'
 import { formatCad, formatDate, type DictKey } from '@/lib/i18n-core'
 import type { Analysis, AnalysisResult } from '@/lib/analyze'
 import { togglePref, type Pref } from '@/lib/preferences'
-import { BLOCKER_PENALTY, WEIGHTS } from '@/lib/match'
+import { BLOCKER_PENALTY, ROLE_GATE_CAP, WEIGHTS } from '@/lib/match'
 import { chipDelayMs, fillFraction, MOTION, tween } from '@/lib/motion'
 import { benchmarkFor, benchmarkQuality, compareSalary, RELIABLE_COUNT } from '@/lib/salary'
 import { toggleSaved } from '@/lib/marks'
@@ -221,7 +221,15 @@ export function JobDetail({ job, match, profile, analysisMode, tracker, onTracke
             <ul className="mt-2 space-y-1 text-sm font-semibold">
               {match.blockers.map((b) => (
                 <li key={b} data-blocker={b} className="flex gap-2">
-                  <span className="shrink-0 tabular-nums">− {BLOCKER_PENALTY}</span> <span>{t(`blocker.${b}` as DictKey)}</span>
+                  <span className="shrink-0 tabular-nums">− {BLOCKER_PENALTY}</span>{' '}
+                  <span>
+                    {t(`blocker.${b}` as DictKey)}
+                    {b === 'otherRole' && (
+                      <span className="block font-normal" data-testid="role-cap">
+                        {t('blocker.roleCap', { n: ROLE_GATE_CAP })}
+                      </span>
+                    )}
+                  </span>
                 </li>
               ))}
             </ul>

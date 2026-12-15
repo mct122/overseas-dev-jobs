@@ -18,12 +18,18 @@ import type { Job, JobLevel, MatchBlocker, MatchFlag, MatchResult, Profile } fro
 // 2. Blockers: each one takes BLOCKER_PENALTY points off. A single blocker
 //    is enough to drop a perfect 100 below APPLY_THRESHOLD. One of them is a
 //    weak skill match: 3+ recognised skills asked and at most a quarter held.
+// 3. Role gate: a title outside software development (analyst, product
+//    manager, payroll...) is the "not a development role" blocker and the score
+//    is also capped at ROLE_GATE_CAP, so such a posting can never rank above a
+//    developer posting that scores more than the cap.
 // ============================================================
 
 export const WEIGHTS = { skills: 55, location: 15, level: 15, pay: 15, japanese: 5 } as const
 export const BLOCKER_PENALTY = 40
 /** Score at or above which a posting is worth applying to. */
 export const APPLY_THRESHOLD = 65
+/** Highest score a posting outside software development can get (the role gate). */
+export const ROLE_GATE_CAP = 20
 /** Few required skills: the posting names at least this many recognised skills... */
 export const FEW_SKILLS_MIN_ASKED = 3
 /** ...and the profile holds at most this share of them. */
@@ -57,6 +63,11 @@ const STAFF_TITLE = /\b(staff|principal|head of|director|vp|vice president)\b/i
 // security and compliance, people, sales and marketing, design).
 const OTHER_ROLE_TITLE =
   /\b(analysts?|analytics|data scientist|scientist|accounting|accountant|payroll|bookkeep\w*|controller|finance specialist|qa|qc|quality|tester|product manager|product owner|security|compliance|recruit\w*|talent|hr|people partner|sales (rep|representative|executive|manager)|account executive|marketing|designer|copywriter|support specialist)\b/i
+
+/** Role family read from the title: 'other' for analysis, finance, QA/QC, product, security, people, sales, marketing and design titles. */
+export function roleFamily(title: string): 'dev' | 'other' {
+  return OTHER_ROLE_TITLE.test(title) ? 'other' : 'dev'
+}
 
 /** Years of experience a posting asks for ("3+ years", "5-7 years"), or null. */
 export function requiredYears(text: string): number | null {
@@ -171,13 +182,14 @@ export function scoreJob(job: Job, profile: Profile): MatchResult {
   if (loc === 'other' || (loc === 'remote' && !profile.openToRemote)) blockers.push('location')
   if (payBelowFloor(job, profile.minSalary)) blockers.push('pay')
   if (citizenOnly(text) && !profile.citizenOrPR) blockers.push('citizenship')
-  if (OTHER_ROLE_TITLE.test(job.title)) blockers.push('otherRole')
+  if (roleFamily(job.title) === 'other') blockers.push('otherRole')
   if (jobSkills.length >= FEW_SKILLS_MIN_ASKED && matched.length / jobSkills.length <= FEW_SKILLS_MAX_SHARE) blockers.push('fewSkills')
 
   const japanesePts = flags.includes('japanese') ? WEIGHTS.japanese : 0
   const fit = Math.min(100, skillPts + locPts + lvlPts + payPts + japanesePts)
   const penalty = blockers.length * BLOCKER_PENALTY
-  const score = Math.max(0, fit - penalty)
+  const penalised = Math.max(0, fit - penalty)
+  const score = blockers.includes('otherRole') ? Math.min(penalised, ROLE_GATE_CAP) : penalised
 
   return {
     score,
@@ -188,7 +200,7 @@ export function scoreJob(job: Job, profile: Profile): MatchResult {
     location: loc,
     flags,
     blockers,
-    breakdown: { skills: skillPts, location: locPts, level: lvlPts, pay: payPts, japanese: japanesePts, penalty: -penalty },
+    breakdown: { skills: skillPts, location: locPts, level: lvlPts, pay: payPts, japanese: japanesePts, penalty: -penalty, roleCap: score - penalised },
   }
 }
 

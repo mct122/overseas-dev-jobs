@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import example from '../fixtures/label-sample.example.json'
 import { agreementMarkdown, labelAgreement, parseLabelSample, type LabelSample } from '@/lib/label-agreement'
-import { APPLY_THRESHOLD } from '@/lib/match'
+import { APPLY_THRESHOLD, ROLE_GATE_CAP } from '@/lib/match'
 
 // Fictional example only: the owner's real labels are not in the repo.
 const sample = parseLabelSample(example)
@@ -30,15 +30,27 @@ describe('label agreement (fictional example)', () => {
     expect(r.pairs.total).toBe(12)
     expect(r.pairs.correct + r.pairs.ties + r.pairs.wrong).toBe(12)
     expect(r.auc).toBeCloseTo((r.pairs.correct + r.pairs.ties / 2) / 12, 10)
-    // The analyst role fits on paper but was a skip: it outranks the relocation apply.
-    expect(r.wrongPairs.map((w) => `${w.apply.id}<${w.skip.id}`)).toContain('ex-5<ex-7')
-    expect(r.auc!).toBeLessThan(1)
+    // The analyst role fits on paper but was a skip. The role gate caps it at
+    // ROLE_GATE_CAP, so it no longer outranks the relocation apply (it did before).
+    expect(score('ex-7')).toBe(ROLE_GATE_CAP)
+    expect(r.wrongPairs.map((w) => `${w.apply.id}<${w.skip.id}`)).not.toContain('ex-5<ex-7')
     // Toronto is a location blocker, so the relocation "apply" falls below the line.
     expect(score('ex-5')).toBeLessThan(APPLY_THRESHOLD)
-    expect(r.wrongPairs.every((w) => w.apply.score <= w.skip.score)).toBe(true)
-    expect(r.wrongPairs.map((w) => w.gap)).toEqual([...r.wrongPairs.map((w) => w.gap)].sort((a, b) => b - a))
     expect(r.misclassified.map((p) => p.id)).toContain('ex-5')
     expect(r.accuracy).toBeCloseTo((7 - r.misclassified.length) / 7, 10)
+  })
+
+  it('lists wrongly ordered pairs, largest gap first', () => {
+    const shown = { postings: sample.postings.map((p, i) => ({ ...p, labelingScore: [50, 80, 70, 60, 20, 10, 90][i] })) }
+    const w = labelAgreement(shown, { scorer: 'labeling' })
+    expect(w.wrongPairs.map((x) => `${x.apply.id}<${x.skip.id}`)).toEqual(['ex-5<ex-7', 'ex-5<ex-3', 'ex-1<ex-7', 'ex-5<ex-4', 'ex-1<ex-3', 'ex-1<ex-4', 'ex-2<ex-7'])
+    expect(w.wrongPairs.every((x) => x.apply.score <= x.skip.score)).toBe(true)
+    expect(w.wrongPairs.map((x) => x.gap)).toEqual([...w.wrongPairs.map((x) => x.gap)].sort((a, b) => b - a))
+    expect(w.auc!).toBeLessThan(1)
+    const md = agreementMarkdown(w, { source: 'x', date: 'd', maxPairs: 2 })
+    expect(md).toContain('## Wrongly ordered pairs (7)')
+    expect(md).toContain('| ex-5: Frontend Developer | 20 | ex-7: Data Analyst | 90 |')
+    expect(md).toContain('5 more not listed.')
   })
 
   it('uses interest pairs only when both have different values', () => {

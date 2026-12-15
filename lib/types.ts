@@ -53,8 +53,11 @@ export type MatchResult = {
   flags: MatchFlag[]
   /** Reasons not to apply; each one takes BLOCKER_PENALTY points off. */
   blockers: MatchBlocker[]
-  /** Points per part, so the score can be explained. `penalty` is negative (blockers). */
-  breakdown: { skills: number; location: number; level: number; pay: number; japanese: number; penalty: number }
+  /**
+   * Points per part, so the score can be explained. `penalty` is negative (blockers);
+   * `roleCap` is the extra cut (0 or negative) from capping a non-development role at ROLE_GATE_CAP.
+   */
+  breakdown: { skills: number; location: number; level: number; pay: number; japanese: number; penalty: number; roleCap: number }
 }
 
 export type JobLevel = 'junior' | 'mid' | 'senior'

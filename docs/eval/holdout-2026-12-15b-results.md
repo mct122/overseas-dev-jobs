@@ -21,3 +21,5 @@ Where the scorer and the rules disagree (setting off):
 - With the shipped default, #1 Ramp Frontend rises to 78: its 5-year minimum is "preferred", and the default lets a years gap through.
 
 Limits: n = 20, one fetch day, one labeller, half the labels uncertain. Rule labels check the scorer against its own written rules on unseen postings; they say nothing about what a real job seeker would pick. A useful follow-up is to make R1 explicit about "e.g." / "or" lists and roles that name no skills, then relabel.
+
+**Update 2026-12-16 (role gate, made after seeing this set):** titles outside software development are now capped at 20 on top of the blocker. On this set that moves #9 Technical Product Manager (labelled apply) from 32 to 20 and #18 Senior Analytics Engineer (skip) from 25 to 20 with the shipped default. Setting off: AUC 0.90 → 0.89 (84 of 96 pairs, 2 ties). Shipped default: AUC 0.83 → 0.83 (78 of 96, 3 ties; was 79, 2 ties). Accuracy at 65, P@5 and P@8 do not change. Because the rule was added after this set was scored, this set is no longer untuned for it.

@@ -68,6 +68,7 @@ export const JA: Dict = {
   'blocker.citizenship': '市民権・永住権が必須',
   'blocker.fewSkills': '求められるスキルをほとんど持っていない',
   'blocker.otherRole': 'ソフトウェア開発の職種ではない',
+  'blocker.roleCap': 'スコアの上限は{n}点（開発職より上に並ばない）',
   'profile.citizen': 'カナダ市民または永住者',
   'profile.openToSenior': 'シニア職にも挑戦する（スタッフ以上は対象外）',
   'pref.question': '応募したい？',
