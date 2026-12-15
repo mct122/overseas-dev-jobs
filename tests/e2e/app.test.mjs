@@ -424,6 +424,42 @@ test('role gate: a non-development posting is capped at 20 and the blocker says 
   }
 })
 
+test('list cards show the top reasons next to the score, on desktop and phone, in English and Japanese', async () => {
+  const expected = {
+    en: { top: ['TypeScript, Python match', 'Vancouver area'], coop: 'Co-op or internship' },
+    ja: { top: ['TypeScript・Pythonが一致', 'バンクーバー圏'], coop: 'Co-op・インターン' },
+  }
+  for (const viewport of [{ width: 1400, height: 1000 }, { width: 375, height: 812 }]) {
+    for (const lang of ['en', 'ja']) {
+      const context = await newContext({ viewport, isMobile: viewport.width < 768, hasTouch: viewport.width < 768 })
+      await context.addInitScript((l) => localStorage.setItem('lang', l), lang)
+      const page = await context.newPage()
+      await page.goto(BASE)
+      await page.waitForFunction((l) => document.documentElement.lang === l, lang)
+      const where = `${viewport.width} px, ${lang}`
+      const reasonsOf = (id) =>
+        page.$$eval(`[data-job-id="${id}"] [data-testid=card-reasons] [data-reason]`, (els) => els.map((e) => e.textContent.replace(/^·/, '')))
+      assert.deepEqual(await reasonsOf('demo-01'), expected[lang].top, where)
+      // A blocked job leads with its blocker, in the warning colour.
+      assert.equal((await reasonsOf('demo-04'))[0], expected[lang].coop, where)
+      assert.match(await page.getAttribute('[data-job-id="demo-04"] [data-reason=studentRole] > span:last-child', 'class'), /text-warn/)
+      // Every card has its reason line, on one line, inside the card.
+      const lines = await page.$$eval('[data-testid=card-reasons]', (els) => els.map((e) => ({ h: e.getBoundingClientRect().height, sw: e.scrollWidth, w: e.parentElement.getBoundingClientRect().width })))
+      assert.equal(lines.length, 12, where)
+      for (const l of lines) assert.ok(l.h <= 16.5 && l.h > 0, `one line (${where}): ${l.h}`)
+      await context.close()
+    }
+  }
+  // Re-ranked in the browser (edited profile): the reasons come from the new score.
+  const context = await newContext()
+  await context.addInitScript(() => localStorage.setItem('odj.profile', JSON.stringify({ skills: ['Go'], yearsExperience: 3 })))
+  const page = await context.newPage()
+  await page.goto(BASE)
+  await page.waitForSelector('[data-job-id="demo-05"] [data-reason=skills]')
+  assert.match(await page.textContent('[data-job-id="demo-05"] [data-testid=card-reasons]'), /Go match/)
+  await context.close()
+})
+
 test('live list shows when it was fetched, the cache and the Adzuna allowance', async () => {
   const page = await newPage()
   const jobsCalls = []

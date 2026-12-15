@@ -22,10 +22,11 @@ import {
   VIEWS,
   hasScoreTies,
   visibleJobs,
+  withReasons,
   type ListItem,
   type ListJob,
   type ListState,
-  type Ranked,
+  type CardReason,
 } from '@/lib/list-state'
 import { hideJob, isSaved, toggleSaved, unhideJob } from '@/lib/marks'
 import { scoreJob } from '@/lib/match'
@@ -72,6 +73,28 @@ const ACTION_ROW = 'mt-2 h-8'
 
 const ACTION = 'inline-flex h-8 items-center gap-1.5 rounded-full border bg-panel px-3 text-xs font-bold transition-colors'
 
+// One line, always present (empty when there is nothing to say), so cards keep one height.
+const REASON_ROW = 'mt-1 flex h-4'
+
+/** The top one or two reasons next to the score, e.g. "React, Next.js match · Remote OK" or a blocker. */
+function CardReasons({ reasons }: { reasons: CardReason[] }) {
+  const { t, lang } = useLang()
+  const text = (r: CardReason) =>
+    r.kind === 'skills'
+      ? t('card.why.skills', { skills: r.skills.join(lang === 'ja' ? '・' : ', ') })
+      : t(`card.why.${r.kind === 'blocker' ? r.blocker : r.kind}` as DictKey)
+  return (
+    <span className={`${REASON_ROW} min-w-0 items-center gap-1.5 overflow-hidden whitespace-nowrap text-xs font-semibold leading-4`} data-testid="card-reasons">
+      {reasons.map((r, i) => (
+        <span key={i} className={`flex min-w-0 items-center gap-1.5 ${i === reasons.length - 1 ? 'truncate' : 'shrink-0'}`} data-reason={r.kind === 'blocker' ? r.blocker : r.kind}>
+          {i > 0 && <span aria-hidden="true" className="text-dim">·</span>}
+          <span className={`truncate ${r.kind === 'blocker' ? 'text-warn' : 'text-accent'}`}>{text(r)}</span>
+        </span>
+      ))}
+    </span>
+  )
+}
+
 const VERDICT_TONE = { apply: 'bg-accent/10 text-accent', stretch: 'bg-raised text-soft', skip: 'bg-raised text-dim' } as const
 
 function BookmarkIcon({ filled }: { filled: boolean }) {
@@ -106,6 +129,9 @@ function SkeletonCard() {
         </span>
         <span className="flex h-5 items-center">
           <span className="h-3 w-1/2 rounded-full bg-line/70" />
+        </span>
+        <span className={`${REASON_ROW} items-center`}>
+          <span className="h-2.5 w-2/5 rounded-full bg-line/60" />
         </span>
         <span className="mt-1.5 flex h-5 items-center">
           <span className="h-2.5 w-1/3 rounded-full bg-line/70" />
@@ -267,7 +293,7 @@ export function JobsView({ initialList = null }: { initialList?: InitialList | n
     [],
   )
 
-  const scored: Ranked[] = useMemo(() => (data?.jobs ?? []).map((job) => ({ job, match: scoreJob(job, profile) })), [data, profile])
+  const scored = useMemo(() => (data?.jobs ?? []).map((job) => withReasons({ job, match: scoreJob(job, profile) })), [data, profile])
   // The cards: the full postings once fetched, else the server-rendered list.
   const items: ListItem[] = useMemo(() => (data ? scored : (initialList?.items ?? [])), [data, scored, initialList])
   const listed = data !== null || initialList !== null
@@ -631,6 +657,7 @@ export function JobsView({ initialList = null }: { initialList?: InitialList | n
                         <span className="block truncate text-sm text-soft">
                           {job.company} · {job.location}
                         </span>
+                        <CardReasons reasons={match.reasons} />
                         <span className="mt-1.5 flex items-center gap-2 truncate text-xs text-dim">
                           <span className={`shrink-0 rounded-full px-2 py-0.5 font-bold ${VERDICT_TONE[v]}`}>{t(`verdict.${v}` as DictKey)}</span>
                           <span className="truncate tabular-nums">

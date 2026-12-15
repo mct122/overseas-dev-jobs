@@ -8,10 +8,10 @@ CI repeats every run below on each push (see the CI badge in the README).
 | Level | Tests | Passed | Failed | Notes |
 |---|---:|---:|---:|---|
 | Static (ESLint, `tsc --noEmit`) | 2 checks | 2 | 0 | No warnings |
-| Unit | 218 | 218 | 0 | 18 files |
+| Unit | 222 | 222 | 0 | 18 files |
 | Integration (API routes, job sources + cache with faked network) | 13 | 13 | 0 | 3 files |
-| System / E2E (production build, Chromium) | 43 | 43 | 0 | axe: 0 violations of any impact |
-| **Total** | **274** | **274** | **0** | |
+| System / E2E (production build, Chromium) | 44 | 44 | 0 | axe: 0 violations of any impact |
+| **Total** | **279** | **279** | **0** | |
 
 Exit criteria from the plan: **met**.
 
@@ -21,10 +21,10 @@ Run on Windows with Google Chrome (Node 24); CI repeats the run on Linux.
 
 | Metric | Result | Threshold |
 |---|---:|---:|
-| Lines | **99.58%** (714/717) | 90% |
-| Branches | **94.64%** (830/877) | 80% |
-| Functions | 99.53% (216/217) | - |
-| Statements | 98.90% (907/917) | - |
+| Lines | **99.58%** (721/724) | 90% |
+| Branches | **94.69%** (839/886) | 80% |
+| Functions | 99.54% (219/220) | - |
+| Statements | 98.92% (918/928) | - |
 
 Uncovered lines are defensive fallbacks (for example, re-throwing an unexpected error in `app/api/analyze/route.ts:17`, a missing-value guard in `lib/salary.ts`). UI components are covered by the E2E level instead of line coverage.
 
@@ -45,7 +45,7 @@ Uncovered lines are defensive fallbacks (for example, re-throwing an unexpected 
 | U-26 README sync | Pass (8 tests) | `tests/unit/readme-sync.test.ts` |
 | U-27 Label agreement | Pass (9 tests, fictional example only) | `tests/unit/label-agreement.test.ts` |
 | U-28 Motion timings | Pass (6 tests) | `tests/unit/motion.test.ts` |
-| U-29 – U-32 List state, saved and hidden, first-visit guide, why this score, list rendered on the server, phone Filters count, tie-break for equal scores | Pass (25 tests) | `tests/unit/usability.test.ts` |
+| U-29 – U-32 List state, saved and hidden, first-visit guide, why this score, list rendered on the server, phone Filters count, tie-break for equal scores, card reasons (U-36) | Pass (30 tests) | `tests/unit/usability.test.ts` |
 | U-33 Analysis mode in the browser | Pass (3 tests) | `tests/unit/modes.test.ts` |
 | U-14 – U-15 Analysis | Pass (10 tests) | `tests/unit/analyze.test.ts` |
 | U-16 Profile/Tracker | Pass (8 tests) | `tests/unit/profile-tracker.test.ts` |
@@ -54,13 +54,29 @@ Uncovered lines are defensive fallbacks (for example, re-throwing an unexpected 
 | I-06 – I-07 | Pass (4 tests) | `tests/unit/api-analyze-live.test.ts` |
 | I-08 – I-11 | Pass (4 tests) | `tests/unit/jobs.test.ts` (live, fake network, temporary cache folder) |
 | U-34 – U-35 Resume reading, scored for you or the sample | Pass (7 tests) | `tests/unit/resume.test.ts` |
-| S-01 – S-43 | Pass (43 tests) | `tests/e2e/app.test.mjs` |
+| S-01 – S-44 | Pass (44 tests) | `tests/e2e/app.test.mjs` |
 
 Screens checked by eye after the E2E run (demo mode):
 
 | Desktop, English | Desktop, Japanese | Phone (390 px) | Check a posting |
 |---|---|---|---|
 | ![Jobs EN](screenshot-jobs-en.png) | ![Jobs JA](screenshot-jobs-ja.png) | ![Phone](evidence/mobile-jobs.png) | ![Check](screenshot-check.png) |
+
+### Card reasons round
+
+Each job card now shows its top one or two reasons next to the score, on one line under the company: without a blocker the matched skills (two at most) and then *Vancouver area* or *Remote OK*; with a blocker, the blocker first in the warning colour, then the matched skills (for example "Co-op or internship · SQL, React match"). They come from the scorer's own result (`cardReasons` in `lib/list-state.ts`), so they never disagree with the score, and the server-rendered list carries them, so nothing appears or moves after load. The line has a fixed height and the loading skeleton has the same line, so cards keep one height. New tests: five unit cases (U-36) and S-44 (desktop 1400 px and phone 375 px, EN and JA, the co-op blocker first, re-ranked for another profile). S-19 (CLS and axe on all pages), S-26 (skeletons, no shift) and S-39 (the whole first card in a phone's first screen at 390 and 375 px, EN and JA, guide open or closed) still pass. README screenshots and clips were regenerated.
+
+Lighthouse, same method (`scripts/lighthouse-mobile.mjs`, phone defaults, pinned to the performance cores, `main` at 5cf537b in a separate worktree with its own `npm ci` and build, measured side by side, 7 rounds). Medians:
+
+| Page | `main` | This branch |
+|---|---|---|
+| Floor (static page) | 100 | 100 |
+| Jobs (the only page changed) | 100, TBT 85 ms | 100, TBT 88 ms |
+| Check a posting | 99 | 99 |
+| Tracker | 100 | 100 |
+| Profile | 96 | 100 |
+
+One round (r1) ran on a slow core (benchmark index about 500–630) and both builds scored 73 on Jobs; in r4 Jobs scored 88 against 93. CLS 0 and Accessibility 100 on every run. The server-rendered list grows by the reason fields (the unit test keeps the card data under 45% of the full postings, was a third).
 
 ### Role gate round
 
