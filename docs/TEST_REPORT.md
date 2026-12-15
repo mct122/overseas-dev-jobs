@@ -73,6 +73,23 @@ Lighthouse 13.8.0, `--preset=desktop`, Jobs page of a local production build in 
 
 JS loaded by the Jobs page (from the files in the prerendered HTML): 193.6 → 210.9 KB gzip (+17.3 KB; 615.6 → 659.3 KB raw). The animation and layout features are a separate 32.9 KB (gzip) chunk loaded on the first pointer, touch or key input, or after a few idle seconds.
 
+### Phone filters round
+
+On a phone (below 768 px) *Remote only*, *Min. match* and *Sort* fold behind one **Filters** button next to Search (`aria-expanded`, `aria-controls`, "Filters · n" for settings changed from the default). Search, *Use your resume* / the switch and the list settings row with *Min. pay* stay visible. At 390 × 844 the first card's top moved from 695 to 563 px and its bottom from 849 to about 709 px, so the whole first card is in the first screen (the same at 375 × 812, EN and JA, guide open or closed; S-39). From 768 px up nothing changed: full-page screenshots at 768, 1024 and 1440 px are pixel-identical to `main`. The only exception is 768 px in Japanese, and two runs of `main` differ from each other there too. Before/after (390 px, EN/JA, closed, guide open, filters open): [docs/ux-review/phone-filters-2026-12-15/](ux-review/phone-filters-2026-12-15/) (`scripts/phone-filters-shots.mjs`).
+
+S-34 step counts are unchanged (desktop / phone: 1 / 2, 2 / 3, 2 / 2, 3 / 3, 3 / 3; dead ends 1 / 1): *Min. pay* stays a visible field, not behind the button. New cases S-39 and S-40; axe 0 with the panel closed and open; CLS 0 when it opens.
+
+Lighthouse, same method (`scripts/lighthouse-mobile.mjs`, 13.8.0 phone defaults, pinned to the performance cores, `main` at bdd9721 in a fresh worktree and this branch side by side, 7 rounds, median (range)). Three runs, because the first two disagreed on Jobs:
+
+| Page | Run 1 `main` → branch | Run 2 `main` → branch | Run 3 `main` → branch | All 21 rounds `main` → branch (TBT) |
+|---|---|---|---|---|
+| Jobs | 96 (90–100) → 98 (81–100) | 100 (96–100) → 99 (98–100) | 99 (91–100) → 98 (95–100) | 99 → 99 (119 → 123 ms) |
+| Check a posting | 100 → 100 | 100 → 100 | 100 → 99 (89–100) | 100 → 100 (60 → 66 ms) |
+| Tracker | 100 → 100 | 100 → 100 | 100 → 100 | 100 → 100 (63 → 65 ms) |
+| Profile | 100 → 100 | 100 → 100 | 96 → 100 | 100 → 100 (68 → 63 ms) |
+
+CPU load before each round 3.6–27%; floor page 100 in every run; CLS 0 and Accessibility 100 everywhere. **Jobs is not 100 on this machine today for either build**: pooled over 21 rounds it is 99 for both `main` and the branch, with the same TBT. The change adds one button and a hidden panel class, and no script. Check a posting, Tracker and Profile have no code change.
+
 ### Line above the list and Lighthouse (list header round)
 
 The line under the Jobs title held *Use your resume*, *Edit profile*, *How the score works* and *Min. pay* side by side. Now a first-time visitor sees one filled, fully round button, *Use your resume*; once they have a profile of their own, the *Scored for you / Sample profile* switch takes its place (the resume stays on Profile). *Edit profile*, *How the score works* and *Min. pay* are a labelled group ("List settings") on a quieter line under it. Minimum pay stays a visible field, not behind a menu, so S-34 does not get a step. Before/after screenshots (1440 px and 375 px, English and Japanese, a first-time visitor and one with their own profile, scale 1): [docs/ux-review/list-toolbar-2026-12-15/](ux-review/list-toolbar-2026-12-15/), taken with `scripts/list-toolbar-shots.mjs`.
