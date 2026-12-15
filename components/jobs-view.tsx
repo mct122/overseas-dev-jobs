@@ -20,6 +20,7 @@ import {
   SORTS,
   toQuery,
   VIEWS,
+  hasScoreTies,
   visibleJobs,
   type ListItem,
   type ListJob,
@@ -675,6 +676,12 @@ export function JobsView({ initialList = null }: { initialList?: InitialList | n
                 )
               })}
           </ol>
+          {/* Equal scores need a stated order: say how they were broken, only when the list has any. */}
+          {!loading && state.sort === 'match' && hasScoreTies(ranked) && (
+            <p className="mt-3 text-xs text-dim" data-testid="tie-note">
+              {t('list.tieNote')}
+            </p>
+          )}
 
           {!loading && !failed && ranked.length === 0 && (
             <div className="rounded-card bg-panel p-6 text-soft shadow-card" data-testid="empty">

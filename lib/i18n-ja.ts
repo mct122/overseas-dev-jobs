@@ -21,6 +21,7 @@ export const JA: Dict = {
   'list.empty': '条件に合う求人がありません。',
   'list.error': 'どの求人元からも取得できませんでした。少し待ってからもう一度お試しください。',
   'list.loading': '求人を読み込み中…',
+  'list.tieNote': '同じスコアは、一致したスキルが多い順、次に新しい順に並べています。',
   'list.sortedBy': 'マッチ度順',
   'job.select': '求人を選ぶとマッチ度を表示します。',
   'job.match': 'マッチ',
