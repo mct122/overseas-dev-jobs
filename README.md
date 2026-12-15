@@ -112,8 +112,8 @@ Write-up of this evaluation: [My job-matching score looked perfect on my test se
 
 | Source | Used for | Terms |
 |---|---|---|
-| Company job boards ([Greenhouse](https://developers.greenhouse.io/job-board.html), [Lever](https://github.com/lever/postings-api), [Ashby](https://developers.ashbyhq.com/docs/public-job-posting-api)) | Live postings from 11 Vancouver tech companies, listed in `data/companies.json` | Public APIs the companies publish for their own careers pages. Free, no key. Only software roles in Canada are kept. |
-| [Adzuna API](https://developer.adzuna.com/) (optional) | More postings from across the Canadian market | A free account gets 25 calls a month; paid plans start at £8/month (checked December 2026). Every page shows an "Adzuna" link to adzuna.ca, as their terms require. Keys stay on the server. |
+| Company job boards ([Greenhouse](https://developers.greenhouse.io/job-board.html), [Lever](https://github.com/lever/postings-api), [Ashby](https://developers.ashbyhq.com/docs/public-job-posting-api)) | Live postings from 11 Vancouver tech companies, listed in `data/companies.json` | Public APIs the companies publish for their own careers pages. Free, no key. Only software roles in Canada are kept. In live mode the sidebar names the services the listed companies use (today Greenhouse and Ashby; Lever is supported but no listed company uses it). |
+| [Adzuna API](https://developer.adzuna.com/) (optional) | More postings from across the Canadian market | A free account gets 25 calls a month; paid plans start at £8/month (checked December 2026). When the keys are set, every page shows a "Jobs by Adzuna" link to adzuna.ca in the sidebar, and every Adzuna posting shows it too, as their terms require. Without keys no Adzuna data is shown, so Adzuna is not credited. Keys stay on the server. |
 | [Job Bank open data](https://open.canada.ca/data/en/dataset/ea639e28-c0fc-48bf-b5dd-b8899bd43072) | Salary percentiles by NOC 2021 (Nov 2026 file) | Open Government Licence – Canada. Ads are de-duplicated before percentiles. |
 
 No site is scraped.
@@ -127,7 +127,7 @@ No site is scraped.
 
 ## Demo mode
 
-With `DEMO_MODE=true` (the public Vercel demo) the app runs on 12 **fictional** postings and the rule-based analysis. No request goes to any job board, Adzuna or Anthropic; an end-to-end test checks this.
+With `DEMO_MODE=true` (the public Vercel demo) the app runs on 12 **fictional** postings and the rule-based analysis. No request goes to any job board, Adzuna or Anthropic; an end-to-end test checks this. The sidebar says "Sample jobs (fictional)" instead of naming a job provider, and each posting is marked "Sample job (fictional)".
 
 ## Run it
 
@@ -159,9 +159,9 @@ Tested at three levels, with a written plan and a report:
 
 | Level | Tests | Tool |
 |---|---:|---|
-| Unit (scoring and blockers, ranking evaluation, label agreement, motion timings, README sync, skills, salary, job sources, cache, paste, preferences, analysis, i18n, tracker, list state, saved and hidden jobs, first-visit guide, why this score, resume reading) | 204 | Vitest |
+| Unit (scoring and blockers, ranking evaluation, label agreement, motion timings, README sync, skills, salary, job sources, cache, paste, preferences, analysis, i18n, tracker, list state, saved and hidden jobs, first-visit guide, why this score, resume reading) | 208 | Vitest |
 | Integration (API routes, live search with cache and Adzuna limit, network and Anthropic SDK faked) | 13 | Vitest |
-| System / E2E (production build in Chrome: flows, first-visit guide, why this score, filters kept after reload, save/hide/undo, empty and error states, skeletons, paste-to-check, ranking check, motion and reduced motion, layout shift, axe, phone layout, keyboard, page weight, no external calls, design rules, first-time task test with step ceilings, own resume with no request carrying it, the line above the list, the first job card in a phone's first screen with the filters folded) | 40 | Playwright |
+| System / E2E (production build in Chrome: flows, first-visit guide, why this score, filters kept after reload, save/hide/undo, empty and error states, skeletons, paste-to-check, ranking check, motion and reduced motion, layout shift, axe, phone layout, keyboard, page weight, no external calls, design rules, first-time task test with step ceilings, own resume with no request carrying it, the line above the list, the first job card in a phone's first screen with the filters folded, data-source labels in demo and live) | 41 | Playwright |
 
 Line coverage 99.6%, branch coverage 94.4% on `lib/` and `app/api/` (CI fails below 90% / 80%).
 

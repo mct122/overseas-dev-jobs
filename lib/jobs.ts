@@ -16,6 +16,22 @@ export function jobsMode(env: Env): JobsMode {
   return env.DEMO_MODE === 'true' || env.DEMO_MODE === '1' ? 'demo' : 'live'
 }
 
+const ATS_NAMES: Record<Board['ats'], string> = { greenhouse: 'Greenhouse', lever: 'Lever', ashby: 'Ashby' }
+
+/**
+ * What the sidebar says about where the jobs come from. The demo shows only
+ * fictional postings, so it names no provider. Live mode names the job-board
+ * services actually configured in data/companies.json, and Adzuna (whose terms
+ * ask for an attribution link) only when its keys are set.
+ */
+export type SourceNote = { kind: 'demo' } | { kind: 'live'; boards: string[]; adzuna: boolean }
+
+export function sourceNote(env: Env, boards: Board[] = BOARDS): SourceNote {
+  if (jobsMode(env) === 'demo') return { kind: 'demo' }
+  const names = [...new Set(boards.map((b) => ATS_NAMES[b.ats]))]
+  return { kind: 'live', boards: names, adzuna: Boolean(env.ADZUNA_APP_ID && env.ADZUNA_APP_KEY) }
+}
+
 export type JobsQuery = { what: string; where: string; refresh: boolean }
 
 export function parseJobsQuery(params: URLSearchParams): JobsQuery {

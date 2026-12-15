@@ -5,7 +5,7 @@ import { JaFont } from '@/components/ja-font'
 import { Shell } from '@/components/shell'
 import { analysisMode } from '@/lib/analyze'
 import { LangProvider } from '@/lib/i18n'
-import { jobsMode } from '@/lib/jobs'
+import { jobsMode, sourceNote } from '@/lib/jobs'
 import { SALARY_SOURCE } from '@/lib/salary'
 
 // One variable file (weights 400–800 in use) for Latin text. Japanese glyphs come from components/ja-font.tsx.
@@ -37,6 +37,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
           <Shell
             initialModes={{ jobs: jobsMode(process.env), analysis: analysisMode(process.env) }}
             salarySource={{ url: SALARY_SOURCE.url, period: SALARY_SOURCE.period }}
+            jobSource={sourceNote(process.env)}
           >
             {children}
           </Shell>

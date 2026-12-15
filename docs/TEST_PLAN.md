@@ -53,7 +53,7 @@ Show that the app does what it claims, at three levels, before anyone relies on 
 | U-10 | Salary | BC row for the same NOC used even from few ads; under 30 ads labelled "reference only" and not scored; Canada only when BC has no row | Correct row and label |
 | U-11 | Salary | Builder converts hourly/weekly/monthly to annual, drops bad values, percentiles | Correct numbers |
 | U-12 | Adzuna | URL building with paging clamps; normalisation strips markup and entities; dedupe; HTTP errors | As specified |
-| U-13 | Jobs | Demo vs live mode switch; query defaults and limits; keyword matching; demo data marked fictional | As specified |
+| U-13 | Jobs | Demo vs live mode switch; query defaults and limits; keyword matching; demo data marked fictional; sidebar source label (demo: no provider; live: the configured board services, Adzuna only with keys) | As specified |
 | U-19 | Company boards | Greenhouse / Lever / Ashby replies normalised; escaped HTML turned into safe text; only software roles in Canada kept; one failing board does not stop the rest | As specified |
 | U-20 | Cache | Entries saved and read back; broken or unwritable files never crash; 24-hour freshness; Adzuna calls counted per month | As specified |
 | U-21 | Paste | Pasted text becomes a scorable job; stable id; non-http links dropped; input clipped | As specified |
@@ -108,7 +108,7 @@ Show that the app does what it claims, at three levels, before anyone relies on 
 | S-09 | Job API fails (mocked 502, on a search: the demo list itself is in the HTML) | Error message shown, no crash |
 | S-10 | Live analysis mode (config mocked) | Claude analysis is not requested until the user clicks |
 | S-11 | Filters: remote only, minimum match (select) | List narrows correctly |
-| S-12 | Data-source terms | Adzuna attribution visible on every page |
+| S-12 | Data-source labels in demo mode, English and Japanese, all 4 pages | Sidebar says "Sample jobs (fictional)" / 「サンプル求人（架空）」; no Adzuna attribution and no "Adzuna" text anywhere; the open posting says "Sample job (fictional)" |
 | S-13 | Paste a posting on Check a posting, then save it | Score and skills shown, no request leaves the app, job appears in Tracker |
 | S-14 | Live list (API mocked, on a search): cached result, Adzuna allowance used up, one board failed; press Refresh | Status line says so; Refresh asks for fresh data once |
 | S-16 | Open the co-op job, then the DevOps job | Co-op lists two blockers (−40 each) and a "Reference only" salary label; DevOps has a reliable range and no blockers |
@@ -136,6 +136,7 @@ Show that the app does what it claims, at three levels, before anyone relies on 
 | S-38 | Line above the job list in Japanese | 「職務経歴書を使う」; the group is named 「一覧の設定」; 「プロフィールを編集」「スコアの見方」「年収の下限」 in that order |
 | S-39 | Phone first screen at 390 × 844 and 375 × 812, English and Japanese, a first visit (guide open) and a returning visitor (guide closed) | The whole first job card (top and bottom) is inside the first screen; search and *Min. pay* are visible; the filters are folded |
 | S-40 | Phone filters at 390 px: open the *Filters* button, set *Remote only* and sort by pay, come back, switch to 日本語; then 768 px and 1400 px | The button has `aria-expanded` (false, then true) and `aria-controls` naming the panel; axe finds nothing with the panel closed or open; CLS under 0.01 when it opens; it reads "Filters · 2" (screen readers: "(2 changed)"), the URL has `remote=1&sort=pay` and a new visit starts folded with the count and the same list; in Japanese 「絞り込み · 2」. From 768 px up there is no button and the filters are always shown |
+| S-41 | Live list (API mocked, on a search) with an Adzuna posting and an Ashby posting | The Adzuna posting shows "Jobs by Adzuna" linking to adzuna.ca; the Ashby posting names Ashby and has no Adzuna link |
 | S-15 | Read the score breakdown, label a yes and a no job, open Profile, set a high minimum salary | Parts add up to the score; ranking check shows 100% for 1 yes, 1 no; pay part drops to 0 |
 
 ## 5. Environment
@@ -165,7 +166,7 @@ npm run build && npm run test:e2e      # system (set DEMO_MODE=true for the buil
 | Job posting text tries to steer Claude (prompt injection) | U-15 (data tags, system prompt, output sanitised and clipped) |
 | Scores look precise but are wrong | U-04 – U-08, U-22 – U-27, S-15, S-16 |
 | Salary numbers misread the open data | U-09 – U-11 |
-| Breaking the Adzuna terms (attribution) | S-12 |
+| Breaking the Adzuna terms (attribution), or crediting Adzuna for fictional jobs | U-13, S-12, S-41 |
 | Phone users cannot read the list | S-07, S-27, S-39 |
 | A first-time visitor cannot tell what the score means or whose profile it uses | U-31, U-32, S-20 – S-22 |
 | Filters, saved and hidden jobs are lost on reload | U-29, U-30, S-23, S-24 |
