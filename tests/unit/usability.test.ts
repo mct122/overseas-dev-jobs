@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { fixedBlockers, improvements, reasons, STRETCH_FLOOR, verdict } from '@/lib/explain'
 import { DICT } from '@/lib/i18n-dict'
-import { changedFilters, compareMatch, DEFAULT_LIST, hasFilters, hasScoreTies, resolveListState, sortRanked, toListItem, toQuery, visibleJobs, type Ranked } from '@/lib/list-state'
+import { cardReasons, CARD_REASON_SKILLS, changedFilters, compareMatch, DEFAULT_LIST, hasFilters, hasScoreTies, resolveListState, sortRanked, toListItem, toQuery, visibleJobs, withReasons, type Ranked } from '@/lib/list-state'
 import { hideJob, isSaved, parseHidden, toggleSaved, unhideJob } from '@/lib/marks'
 import { APPLY_THRESHOLD, scoreJob } from '@/lib/match'
 import { isSampleProfile, nextStep, ONBOARDING_STEPS, parseOnboarding, prevStep } from '@/lib/onboarding'
 import { DEFAULT_PROFILE } from '@/lib/profile'
 import { DEMO_JOBS } from '@/lib/sources/demo'
 import { setStatus } from '@/lib/tracker'
-import type { Job } from '@/lib/types'
+import type { Job, MatchResult } from '@/lib/types'
 
 const byId = (id: string) => DEMO_JOBS.find((j) => j.id === id)!
 const ranked: Ranked[] = DEMO_JOBS.map((job) => ({ job, match: scoreJob(job, DEFAULT_PROFILE) }))
@@ -106,8 +106,8 @@ describe('sorting and views', () => {
     expect(ids.indexOf('demo-01')).toBeLessThan(ids.indexOf('demo-02'))
     // demo-07 and demo-11 both score 78 with 3 matched skills; demo-11 is newer.
     expect(ids.indexOf('demo-11')).toBeLessThan(ids.indexOf('demo-07'))
-    // The server list keeps the count only, and ranks the same.
-    expect(toListItem(ranked[0]).match).toEqual({ score: ranked[0].match.score, matched: { length: ranked[0].match.matched.length } })
+    // The server list keeps the count (not every name), the card reasons, and ranks the same.
+    expect(toListItem(ranked[0]).match).toEqual({ score: ranked[0].match.score, matched: { length: ranked[0].match.matched.length }, reasons: cardReasons(ranked[0].match) })
   })
 
   it('has the tie note in both languages', () => {
@@ -135,6 +135,50 @@ describe('sorting and views', () => {
   })
 })
 
+describe('card reasons', () => {
+  const m = (over: Partial<Pick<MatchResult, 'matched' | 'blockers' | 'location'>>) => ({ matched: [], blockers: [], location: 'other' as const, ...over })
+
+  it('without a blocker: the matched skills (two at most), then where the job is', () => {
+    expect(cardReasons(m({ matched: ['React', 'Next.js', 'AWS'], location: 'remote' }))).toEqual([
+      { kind: 'skills', skills: ['React', 'Next.js'] },
+      { kind: 'remote' },
+    ])
+    expect(cardReasons(m({ matched: ['Java'], location: 'local' }))).toEqual([{ kind: 'skills', skills: ['Java'] }, { kind: 'local' }])
+    expect(cardReasons(m({ location: 'local' }))).toEqual([{ kind: 'local' }])
+    expect(CARD_REASON_SKILLS).toBe(2)
+  })
+
+  it('a blocker comes first, then what still fits', () => {
+    expect(cardReasons(m({ matched: ['SQL'], blockers: ['otherRole'], location: 'local' }))).toEqual([
+      { kind: 'blocker', blocker: 'otherRole' },
+      { kind: 'skills', skills: ['SQL'] },
+    ])
+    expect(cardReasons(m({ blockers: ['studentRole', 'pay'], location: 'local' }))).toEqual([
+      { kind: 'blocker', blocker: 'studentRole' },
+      { kind: 'blocker', blocker: 'pay' },
+    ])
+    // Remote but not open to remote is a location blocker, never "Remote OK".
+    expect(cardReasons(m({ blockers: ['location'], location: 'remote' }))).toEqual([{ kind: 'blocker', blocker: 'location' }])
+    expect(cardReasons(m({ location: 'other' }))).toEqual([])
+  })
+
+  it('withReasons keeps the full result and adds the same reasons the server list carries', () => {
+    const r = withReasons(ranked[0])
+    expect(r.job).toBe(ranked[0].job)
+    expect(r.match).toMatchObject(ranked[0].match)
+    expect(r.match.reasons).toEqual(toListItem(ranked[0]).match.reasons)
+  })
+
+  it('every demo card has one or two reasons, and a blocked one leads with its blocker', () => {
+    for (const r of ranked) {
+      const reasons = cardReasons(r.match)
+      expect(reasons.length, r.job.id).toBeGreaterThanOrEqual(1)
+      expect(reasons.length).toBeLessThanOrEqual(2)
+      if (r.match.blockers.length) expect(reasons[0]).toEqual({ kind: 'blocker', blocker: r.match.blockers[0] })
+    }
+  })
+})
+
 describe('list rendered on the server', () => {
   it('keeps only the card fields and the score, and ranks the same as the full postings', () => {
     const items = ranked.map(toListItem)
@@ -143,7 +187,8 @@ describe('list rendered on the server', () => {
       expect(item.job).not.toHaveProperty('description')
       expect(item.job).not.toHaveProperty('summary')
     }
-    expect(JSON.stringify(items).length).toBeLessThan(JSON.stringify(ranked.map((r) => r.job)).length / 3)
+    // Card fields plus at most two short reasons: well under half of the full postings.
+    expect(JSON.stringify(items).length).toBeLessThan(JSON.stringify(ranked.map((r) => r.job)).length * 0.45)
     for (const sort of ['match', 'pay', 'newest'] as const) {
       const state = { ...DEFAULT_LIST, sort, remote: true }
       const ids = (list: { job: { id: string } }[]) => list.map((r) => r.job.id)

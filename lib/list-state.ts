@@ -1,4 +1,4 @@
-import type { Job, MatchResult } from './types'
+import type { Job, MatchBlocker, MatchResult } from './types'
 
 // Search, filters, sort and view of the Jobs list. Kept in the URL (so a view
 // can be shared or bookmarked) and in localStorage (so it is there next time).
@@ -81,19 +81,50 @@ export function changedFilters(state: ListState): number {
 
 export type Ranked = { job: Job; match: MatchResult }
 
+/**
+ * A short reason shown next to the score on a job card. A blocker comes
+ * first (it is why the score is low); otherwise the matched skills, then where
+ * the job is. The UI turns these into words.
+ */
+export type CardReason =
+  | { kind: 'skills'; skills: string[] }
+  | { kind: 'local' }
+  | { kind: 'remote' }
+  | { kind: 'blocker'; blocker: MatchBlocker }
+
+/** Most skills named in one reason, to keep it short. */
+export const CARD_REASON_SKILLS = 2
+
+/** The top one or two reasons for a card, from the scorer's result (no re-scoring). */
+export function cardReasons(match: Pick<MatchResult, 'matched' | 'blockers' | 'location'>, max = 2): CardReason[] {
+  const out: CardReason[] = match.blockers.map((blocker) => ({ kind: 'blocker' as const, blocker }))
+  // With a blocker, the skills still say what does fit; without one, where the job is too.
+  if (match.matched.length) out.splice(Math.min(out.length, 1), 0, { kind: 'skills', skills: match.matched.slice(0, CARD_REASON_SKILLS) })
+  if (match.location === 'local') out.push({ kind: 'local' })
+  else if (match.location === 'remote' && !match.blockers.includes('location')) out.push({ kind: 'remote' })
+  return out.slice(0, max)
+}
+
 /** What a job card needs: no description, no summaries. */
 export type ListJob = Pick<Job, 'id' | 'source' | 'title' | 'company' | 'location' | 'remote' | 'url' | 'salaryMin' | 'salaryMax' | 'postedAt'>
 /**
- * A card in the list: the job's list fields, its score and how many skills
- * matched (only the count, to break ties). Every `Ranked` is one: its
- * `matched` array has a length.
+ * A card in the list: the job's list fields, its score, how many skills
+ * matched (only the count, to break ties) and the short reasons shown next to
+ * the score. A `Ranked` with its reasons added (`withReasons`) is one.
  */
-export type ListItem = { job: ListJob; match: Pick<MatchResult, 'score'> & { matched: { length: number } } }
+export type ListItem = SortItem & { match: { reasons: CardReason[] } }
+/** What sorting and filtering read: list fields, score and the matched-skill count. Every `Ranked` is one. */
+export type SortItem = { job: ListJob; match: Pick<MatchResult, 'score'> & { matched: { length: number } } }
+
+/** A scored job with its card reasons, so it can be shown as a card. */
+export function withReasons({ job, match }: Ranked): { job: Job; match: MatchResult & { reasons: CardReason[] } } {
+  return { job, match: { ...match, reasons: cardReasons(match) } }
+}
 
 /** The list fields of a scored job, for the list rendered on the server. */
 export function toListItem({ job, match }: Ranked): ListItem {
   const { id, source, title, company, location, remote, url, salaryMin, salaryMax, postedAt } = job
-  return { job: { id, source, title, company, location, remote, url, salaryMin, salaryMax, postedAt }, match: { score: match.score, matched: { length: match.matched.length } } }
+  return { job: { id, source, title, company, location, remote, url, salaryMin, salaryMax, postedAt }, match: { score: match.score, matched: { length: match.matched.length }, reasons: cardReasons(match) } }
 }
 
 function midPay(job: ListJob): number {
@@ -109,7 +140,7 @@ function midPay(job: ListJob): number {
  * id, so the order never depends on how the jobs arrived. Scores are not
  * changed, only the order of equal ones.
  */
-export function compareMatch(a: ListItem, b: ListItem): number {
+export function compareMatch(a: SortItem, b: SortItem): number {
   return (
     b.match.score - a.match.score ||
     b.match.matched.length - a.match.matched.length ||
@@ -119,7 +150,7 @@ export function compareMatch(a: ListItem, b: ListItem): number {
 }
 
 /** True when two jobs in the list share a score, so the tie-break decides their order. */
-export function hasScoreTies(items: ListItem[]): boolean {
+export function hasScoreTies(items: SortItem[]): boolean {
   const seen = new Set<number>()
   for (const { match } of items) {
     if (seen.has(match.score)) return true
@@ -129,7 +160,7 @@ export function hasScoreTies(items: ListItem[]): boolean {
 }
 
 /** Pay and date ties fall back to the match order above, so every sort is stable. */
-export function sortRanked<T extends ListItem>(items: T[], sort: SortKey): T[] {
+export function sortRanked<T extends SortItem>(items: T[], sort: SortKey): T[] {
   const byMatch = compareMatch
   const cmp =
     sort === 'pay'
@@ -144,7 +175,7 @@ export function sortRanked<T extends ListItem>(items: T[], sort: SortKey): T[] {
  * Apply the view and the sort. Filters narrow the main list only: the saved
  * and hidden lists always show everything in them, so nothing gets lost there.
  */
-export function visibleJobs<T extends ListItem>(items: T[], state: ListState, saved: Set<string>, hidden: Set<string>): T[] {
+export function visibleJobs<T extends SortItem>(items: T[], state: ListState, saved: Set<string>, hidden: Set<string>): T[] {
   const inView =
     state.view === 'hidden'
       ? items.filter(({ job }) => hidden.has(job.id))
