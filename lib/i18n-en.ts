@@ -155,6 +155,8 @@ export const EN = {
   'min.65': '65+ (worth applying)',
   'min.80': '80+ (strong)',
   'filter.clear': 'Clear filters',
+  'filter.toggle': 'Filters',
+  'filter.changed': '({n} changed)',
   'view.label': 'Show',
   'view.all': 'All ({n})',
   'view.saved': 'Saved ({n})',

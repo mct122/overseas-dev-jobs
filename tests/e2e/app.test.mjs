@@ -695,6 +695,86 @@ test('filters and sort are in the URL and survive a reload and a new visit', asy
   await page.context().close()
 })
 
+test('phone (390 and 375 px): the first job card is in the first screen, guide open or closed, English and Japanese', async () => {
+  for (const viewport of [{ width: 390, height: 844 }, { width: 375, height: 812 }]) {
+    for (const lang of ['en', 'ja']) {
+      for (const guideDone of [false, true]) {
+        const context = await newContext({ viewport, isMobile: true, hasTouch: true }, { guideDone })
+        await context.addInitScript((l) => localStorage.setItem('lang', l), lang)
+        const page = await context.newPage()
+        await page.goto(BASE)
+        await page.waitForFunction((l) => document.documentElement.lang === l, lang)
+        await page.waitForSelector('[data-job-id]')
+        if (!guideDone) await page.waitForSelector('[data-testid=onboarding][open]')
+        const where = `${viewport.width} px, ${lang}, guide ${guideDone ? 'closed' : 'open'}`
+        const card = await page.$eval('[data-testid=job-list] > li:first-child', (el) => el.getBoundingClientRect().toJSON())
+        assert.ok(card.top >= 0 && card.top < viewport.height, `first card starts in the first screen (${where}): top ${card.top}`)
+        assert.ok(card.bottom <= viewport.height, `the whole first card is in the first screen (${where}): bottom ${card.bottom}`)
+        // Search and the list header stay visible; the filters are folded.
+        assert.ok(await page.isVisible('input[name=what]'), `search visible (${where})`)
+        assert.ok(await page.isVisible('[data-testid=jobs-min-salary]'), `min pay visible (${where})`)
+        assert.equal(await page.isVisible('[data-testid=filters]'), false, `filters folded (${where})`)
+        await context.close()
+      }
+    }
+  }
+})
+
+test('phone: filters fold behind one button that shows how many are set; open or closed, axe 0 and no layout shift', async () => {
+  const context = await newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
+  const page = await context.newPage()
+  await page.addInitScript(() => {
+    window.__cls = 0
+    new PerformanceObserver((list) => {
+      for (const e of list.getEntries()) if (!e.hadRecentInput) window.__cls += e.value
+    }).observe({ type: 'layout-shift', buffered: true })
+  })
+  await page.goto(BASE)
+  await page.waitForSelector('[data-job-id]')
+  const toggle = page.locator('[data-testid=filters-toggle]')
+  assert.equal(await toggle.getAttribute('aria-expanded'), 'false')
+  assert.equal(await toggle.getAttribute('aria-controls'), 'list-filters')
+  assert.equal((await toggle.innerText()).trim(), 'Filters')
+  assert.equal(await page.isVisible('#list-filters'), false)
+  await page.waitForTimeout(300)
+  assert.deepEqual(await axeAll(page), [], 'no axe violation with the filters closed')
+
+  await toggle.click()
+  assert.equal(await toggle.getAttribute('aria-expanded'), 'true')
+  assert.ok(await page.isVisible('#list-filters [name=remote]'))
+  await page.waitForTimeout(400)
+  assert.deepEqual(await axeAll(page), [], 'no axe violation with the filters open')
+  await page.check('#list-filters [name=remote]')
+  await page.selectOption('#list-filters select[name=sort]', 'pay')
+  await page.waitForFunction(() => location.search.includes('sort=pay'))
+  assert.match(await toggle.innerText(), /Filters\s*· 2/)
+  assert.match(await toggle.textContent(), /\(2 changed\)/, 'screen readers hear what the number means')
+  assert.ok((await page.evaluate(() => window.__cls)) < 0.01, 'opening the filters causes no layout shift')
+
+  // The settings persist (URL and storage): a new visit starts folded, with the count.
+  await page.goto(BASE)
+  await page.waitForSelector('[data-job-id]')
+  assert.match(page.url(), /remote=1&sort=pay/)
+  assert.equal(await toggle.getAttribute('aria-expanded'), 'false')
+  assert.match(await toggle.innerText(), /Filters\s*· 2/)
+  assert.deepEqual(await cardIds(page), ['demo-05', 'demo-08'])
+  await page.click('[data-lang=ja]')
+  await page.waitForFunction(() => document.querySelector('[data-testid=filters-toggle]')?.textContent?.includes('絞り込み'))
+  assert.match(await toggle.innerText(), /絞り込み\s*· 2/)
+  assert.match(await toggle.textContent(), /2件変更中/)
+  await context.close()
+
+  // From 768 px up the filters are always shown and there is no button.
+  for (const width of [768, 1400]) {
+    const wide = await newPage({ viewport: { width, height: 1000 } })
+    await wide.goto(BASE)
+    await wide.waitForSelector('[data-job-id]')
+    assert.equal(await wide.isVisible('[data-testid=filters-toggle]'), false, `no Filters button at ${width} px`)
+    assert.ok(await wide.isVisible('[data-testid=filters] select[name=sort]'), `filters shown at ${width} px`)
+    await wide.context().close()
+  }
+})
+
 test('save, hide and undo, with saved and hidden lists', async () => {
   const page = await newPage()
   await page.goto(BASE)

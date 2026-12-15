@@ -71,6 +71,14 @@ export function hasFilters(state: ListState): boolean {
   return state.remote || state.min !== DEFAULT_LIST.min
 }
 
+/**
+ * How many settings behind the phone's Filters button differ from the default
+ * (remote only, minimum match, sort), shown on the button as "Filters · n".
+ */
+export function changedFilters(state: ListState): number {
+  return Number(state.remote) + Number(state.min !== DEFAULT_LIST.min) + Number(state.sort !== DEFAULT_LIST.sort)
+}
+
 export type Ranked = { job: Job; match: MatchResult }
 
 /** What a job card needs: no description, no summaries. */

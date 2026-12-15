@@ -63,7 +63,7 @@ Show that the app does what it claims, at three levels, before anyone relies on 
 | U-26 | README sync | Weights, blocker penalty, threshold, reliable-sample size and blocker rows in README.md and README.ja.md equal the code | Same numbers |
 | U-27 | Label agreement | Fictional labelled sample: schema checked, AUC (ties half), pairwise agreement, interest pairs, precision@k, accuracy at 65, misses and wrong pairs with breakdowns in the Markdown report; labelling-time scores mode | As specified; real labels only in docs/eval, not in tests |
 | U-28 | Motion timings | Every transition ≤ 300 ms including the chip stagger; reduced motion gives zero duration and delay; fill and ring offset clamp | As specified |
-| U-29 | List state | Search, filters, sort and view read from the URL first, then localStorage, then the default; bad values cleaned; only non-default values written to the URL; round trip; sort by match / pay / newest with stable ties; filters narrow the main list only, saved and hidden lists stay whole | As specified |
+| U-29 | List state | Search, filters, sort and view read from the URL first, then localStorage, then the default; bad values cleaned; only non-default values written to the URL; round trip; sort by match / pay / newest with stable ties; filters narrow the main list only, saved and hidden lists stay whole; the phone's Filters button counts the settings behind it that differ from the default (remote only, minimum match, sort; not the search or the view) | As specified |
 | U-30 | Saved and hidden | Hide, unhide, bad storage ignored; Save puts a job in the tracker as Saved, saving again removes it, a job already applied to is never removed by Save | As specified |
 | U-31 | First-visit guide | Shown until done, bad storage shows it again; three steps; sample profile told apart from an edited one; the bands in both languages state the code's apply line (65) and stretch floor (40) | As specified |
 | U-32 | Why this score | Verdict from the apply line; plain-language reasons for skills, location, level, years, pay and Japanese; what would raise the score, largest gain first, each gain re-scored with the same scorer; settings suggested only for blockers the visitor controls; blockers about the posting listed apart | As specified; weights and threshold unchanged |
@@ -134,6 +134,8 @@ Show that the app does what it claims, at three levels, before anyone relies on 
 | S-36 | Own resume from the first-visit guide | "Have a resume? Paste it instead" closes the guide and opens Profile at the resume box |
 | S-37 | Line above the job list, at 1440 px and 375 px: a first-time visitor, then change the minimum pay there, then open Edit profile | First visit: *Use your resume* is the one filled, fully round button in the header (to Profile at the resume box) and there is no switch; *Edit profile*, *How the score works* and *Min. pay* sit in a labelled group ("List settings") on their own line, in smaller text, with the pay field visible; no sideways scroll; axe finds nothing. With a profile of their own the *Scored for you / Sample profile* switch replaces the button (same height on desktop), the pay is kept, and *Edit profile* opens Profile with the resume box |
 | S-38 | Line above the job list in Japanese | 「職務経歴書を使う」; the group is named 「一覧の設定」; 「プロフィールを編集」「スコアの見方」「年収の下限」 in that order |
+| S-39 | Phone first screen at 390 × 844 and 375 × 812, English and Japanese, a first visit (guide open) and a returning visitor (guide closed) | The whole first job card (top and bottom) is inside the first screen; search and *Min. pay* are visible; the filters are folded |
+| S-40 | Phone filters at 390 px: open the *Filters* button, set *Remote only* and sort by pay, come back, switch to 日本語; then 768 px and 1400 px | The button has `aria-expanded` (false, then true) and `aria-controls` naming the panel; axe finds nothing with the panel closed or open; CLS under 0.01 when it opens; it reads "Filters · 2" (screen readers: "(2 changed)"), the URL has `remote=1&sort=pay` and a new visit starts folded with the count and the same list; in Japanese 「絞り込み · 2」. From 768 px up there is no button and the filters are always shown |
 | S-15 | Read the score breakdown, label a yes and a no job, open Profile, set a high minimum salary | Parts add up to the score; ranking check shows 100% for 1 yes, 1 no; pay part drops to 0 |
 
 ## 5. Environment
@@ -164,7 +166,7 @@ npm run build && npm run test:e2e      # system (set DEMO_MODE=true for the buil
 | Scores look precise but are wrong | U-04 – U-08, U-22 – U-27, S-15, S-16 |
 | Salary numbers misread the open data | U-09 – U-11 |
 | Breaking the Adzuna terms (attribution) | S-12 |
-| Phone users cannot read the list | S-07, S-27 |
+| Phone users cannot read the list | S-07, S-27, S-39 |
 | A first-time visitor cannot tell what the score means or whose profile it uses | U-31, U-32, S-20 – S-22 |
 | Filters, saved and hidden jobs are lost on reload | U-29, U-30, S-23, S-24 |
 | Pasted resume text leaks out of the browser | U-34, S-35 |
