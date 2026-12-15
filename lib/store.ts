@@ -3,6 +3,7 @@ import { startTransition, useCallback, useEffect, useState } from 'react'
 import { HIDDEN_KEY, parseHidden, type Hidden } from './marks'
 import { activeProfile, isSampleProfile, ONBOARDING_KEY, parseOnboarding, parseScoreFor, SCORE_FOR_KEY, type Onboarding, type ScoreFor } from './onboarding'
 import { DEFAULT_PROFILE, parseProfile, PROFILE_KEY } from './profile'
+import { BLIND_KEY, parseBlindLabels, type BlindLabels } from './blind-label'
 import { parsePrefs, PREFS_KEY, type Prefs } from './preferences'
 import { parseTracker, TRACKER_KEY, type Tracker } from './tracker'
 import { LIST_KEY } from './list-state'
@@ -66,6 +67,10 @@ export function usePrefs() {
   return useStored<Prefs>(PREFS_KEY, parsePrefs, {})
 }
 
+export function useBlindLabels() {
+  return useStored<BlindLabels>(BLIND_KEY, parseBlindLabels, {})
+}
+
 export function useHidden() {
   return useStored<Hidden>(HIDDEN_KEY, parseHidden, {})
 }
@@ -98,7 +103,7 @@ export function useActiveProfile() {
 }
 
 /** Everything personal this app keeps in the browser (language and the guide flag stay). */
-export const PERSONAL_KEYS = [PROFILE_KEY, SCORE_FOR_KEY, TRACKER_KEY, HIDDEN_KEY, PREFS_KEY, LIST_KEY]
+export const PERSONAL_KEYS = [PROFILE_KEY, SCORE_FOR_KEY, TRACKER_KEY, HIDDEN_KEY, PREFS_KEY, LIST_KEY, BLIND_KEY]
 
 /** Removes the personal data and tells every open view to reload it. */
 export function clearPersonalData() {

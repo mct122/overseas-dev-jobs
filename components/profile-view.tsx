@@ -1,4 +1,5 @@
 'use client'
+import Link from 'next/link'
 import { useLang } from '@/lib/i18n'
 import type { DictKey } from '@/lib/i18n-core'
 import { scoreJob } from '@/lib/match'
@@ -105,6 +106,9 @@ export function ProfileView() {
             {t('profile.checkClear')}
           </button>
         )}
+        <Link href="/label" className="mt-3 block text-sm font-bold text-accent underline hover:text-accent-hover" data-testid="blind-link">
+          {t('profile.checkBlind')}
+        </Link>
       </section>
 
       <h2 className="mt-8 text-xl font-extrabold">{t('profile.skills', { n: profile.skills.length })}</h2>

@@ -21,7 +21,7 @@ Reading 30 postings a day in a second language is slow, and most of them are a p
 - **Summary and fit analysis.** With `ANTHROPIC_API_KEY`, Claude returns a structured summary, must-haves, fit, gaps and questions to ask. The posting is passed as data, never as instructions. Without a key, a rule-based analysis is shown and nothing is sent anywhere.
 - **Check a posting.** Paste a posting from LinkedIn, Indeed or anywhere else and get the same score, skills and salary check. Nothing is sent anywhere.
 - **Application tracker** (saved → applied → interview → offer / rejected) with notes, stored in the browser.
-- **Would I apply?** Mark jobs *Yes, I would* or *Not for me*. The Profile page then shows how often the score puts a yes above a no, and names the pairs it gets wrong, so the ranking is checked against my own judgement rather than assumed.
+- **Would I apply?** Mark jobs *Yes, I would* or *Not for me*. The Profile page then shows how often the score puts a yes above a no, and names the pairs it gets wrong, so the ranking is checked against my own judgement rather than assumed. For labels the score cannot steer, use [blind labelling](#blind-labelling).
 - **Use it with your own resume.** On Profile (or from the first-visit guide), paste your resume as plain text: skills are found with the same skill dictionary the scorer uses, years of experience from a stated number ("6+ years of experience", 「経験5年」) or else from the dates of your roles, and a city from a short list. What was found shows as chips and fields you can edit (remove or add a skill, years, where you live, minimum pay) before you save. Jobs then shows a **Scored for you / Sample profile** switch. English and Japanese text are read; skills are found by their Latin names (Java, AWS…) in either language, Japanese spellings such as 「ジャバ」 are not. *Delete my data from this browser* removes the profile, saved jobs, notes, hidden jobs and labels.
   **Privacy:** the resume text is read in your browser and is not saved or sent anywhere (an end-to-end test checks that no request contains it); only the profile you save is kept, in localStorage. Like before, that profile (skills, years, location, not the text) goes to this app's own `/api/analyze` with a posting, and on to Claude only in live mode when you press the analysis button.
 
@@ -107,6 +107,17 @@ Because the first holdout was all skip, a second set of 20 new postings was pick
 
 Neither label set is blind: the 22 fictional labels were written by me after the scoring rules existed, and the 20 real labels started as a pre-filled list that I reviewed and confirmed, with the score on screen.
 
+### Blind labelling
+
+To get labels the score cannot steer, **Profile → Label postings without seeing any score** opens [`/label`](https://overseas-dev-jobs.vercel.app/label). Each posting shows only its title, company and description, in a fixed order that does not follow the score (a hash of the job id); no score, reason, blocker or pay is on the page, and none is computed. Mark **Apply** or **Skip**; the next unlabelled posting follows, and Previous / Next move freely. Labels are saved in this browser only (localStorage, removed by *Delete my data*).
+
+- **Export JSON** writes the label-agreement format, so `npm run labels:agreement -- blind-labels-<date>.json` scores it like the sets above; **Export CSV** gives one row per label (id, title, company, location, link, label, time) for a spreadsheet.
+- **Reveal agreement with the score** scores the labelled postings only then, for the profile in use, and shows agreement at 65 next to what answering Skip for every posting would get, AUC when there is at least one Apply and one Skip, and the postings where the two disagree most. Labels changed after the reveal are no longer blind.
+
+![Blind labelling: title, company and description only, Apply and Skip, export, and the agreement shown after Reveal (fictional demo postings, labels clicked for the screenshot)](docs/screenshot-blind.png)
+
+I have not labelled real postings this way yet, so there is no blind result to report here.
+
 Write-up of this evaluation: [My job-matching score looked perfect on my test set. On 20 real postings it was worse than a coin flip.](https://dev.to/matt_cheegyuu/my-job-matching-score-looked-perfect-on-my-test-set-on-20-real-postings-it-was-worse-than-a-coin-34bb) (DEV)
 
 ## Data sources and terms
@@ -160,11 +171,11 @@ Tested at three levels, with a written plan and a report:
 
 | Level | Tests | Tool |
 |---|---:|---|
-| Unit (scoring, blockers and the role gate, ranking evaluation, label agreement, motion timings, README sync, skills, salary, job sources, cache, paste, preferences, analysis, i18n, tracker, list state, saved and hidden jobs, first-visit guide, why this score, resume reading, tie-break for equal scores, card reasons) | 222 | Vitest |
+| Unit (scoring, blockers and the role gate, ranking evaluation, label agreement, motion timings, README sync, skills, salary, job sources, cache, paste, preferences, analysis, i18n, tracker, list state, saved and hidden jobs, first-visit guide, why this score, resume reading, tie-break for equal scores, card reasons, blind labelling) | 229 | Vitest |
 | Integration (API routes, live search with cache and Adzuna limit, network and Anthropic SDK faked) | 13 | Vitest |
-| System / E2E (production build in Chrome: flows, first-visit guide, why this score, filters kept after reload, save/hide/undo, empty and error states, skeletons, paste-to-check, ranking check, motion and reduced motion, layout shift, axe, phone layout, keyboard, page weight, no external calls, design rules, first-time task test with step ceilings, own resume with no request carrying it, the line above the list, the first job card in a phone's first screen with the filters folded, data-source labels in demo and live, the order and note for equal scores, the role-gate cap on a pasted posting, card reasons on desktop and phone) | 44 | Playwright |
+| System / E2E (production build in Chrome: flows, first-visit guide, why this score, filters kept after reload, save/hide/undo, empty and error states, skeletons, paste-to-check, ranking check, motion and reduced motion, layout shift, axe, phone layout, keyboard, page weight, no external calls, design rules, first-time task test with step ceilings, own resume with no request carrying it, the line above the list, the first job card in a phone's first screen with the filters folded, data-source labels in demo and live, the order and note for equal scores, the role-gate cap on a pasted posting, card reasons on desktop and phone, blind labelling with export and reveal) | 45 | Playwright |
 
-Line coverage 99.6%, branch coverage 94.6% on `lib/` and `app/api/` (CI fails below 90% / 80%).
+Line coverage 99.6%, branch coverage 94.1% on `lib/` and `app/api/` (CI fails below 90% / 80%).
 
 ```bash
 npm run lint && npm run typecheck
@@ -189,7 +200,7 @@ Dead ends (icon-only buttons, needed scrolls) went from 3 to 1 on each size; the
 ## How it is built
 
 ```
-app/            Next.js App Router pages and API routes (/api/jobs, /api/analyze, /api/config) and /check
+app/            Next.js App Router pages and API routes (/api/jobs, /api/analyze, /api/config), /check and /label
 components/     Jobs, job detail, check a posting, tracker, profile, shell
 lib/            match.ts, skills.ts, salary.ts, preferences.ts, analyze.ts, cache.ts, paste.ts, sources/ (boards, adzuna), i18n
 data/           companies.json, demo-jobs.json (fictional), salary-benchmarks.json (built from Job Bank)
@@ -208,7 +219,7 @@ Each of my portfolio apps has its own look on purpose, so they don't read as one
 - **Scope.** I picked the problem (my own move to Vancouver), the target (Vancouver and Canada-remote developer roles) and the four screens: ranked list, posting detail, profile and application tracker, plus a paste-a-posting check for jobs found elsewhere.
 - **Scoring design.** I chose what a "good fit" means and how much each part weighs: skills 55, location 15, level 15, pay 15, plus 5 for Japanese, then 40 off per blocker. Level and pay were added after a junior co-op role scored almost the same as a senior FDE role; blockers were added after a labelled set showed that a senior role with a perfect skill match still ranked near the top.
 - **Data choices.** Public company job boards and Job Bank open data, Adzuna only as an option, no scraping, free tiers only (Adzuna's free account allows 25 calls a month, so the app counts them), and nothing personal in the public repo.
-- **Verification.** Every change must pass lint, type checks, 222 unit, 13 integration and 44 browser tests in CI (lines 99.6%, branches 94.6%; details in [docs/TEST_REPORT.md](docs/TEST_REPORT.md)). Each version is also run as a demo build in English and Japanese, with the screenshots in docs/ regenerated from it, and goes through a separate harsh review; the score spread, the salary reference label and the yes/no ranking check came from that review.
+- **Verification.** Every change must pass lint, type checks, 229 unit, 13 integration and 45 browser tests in CI (lines 99.6%, branches 94.1%; details in [docs/TEST_REPORT.md](docs/TEST_REPORT.md)). Each version is also run as a demo build in English and Japanese, with the screenshots in docs/ regenerated from it, and goes through a separate harsh review; the score spread, the salary reference label and the yes/no ranking check came from that review.
 
 ## Case study
 
