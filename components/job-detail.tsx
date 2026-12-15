@@ -359,7 +359,7 @@ export function JobDetail({ job, match, profile, analysisMode, tracker, onTracke
         )}
       </section>
 
-      {(job.source === 'greenhouse' || job.source === 'lever' || job.source === 'ashby' || job.source === 'manual') && (
+      {(job.source === 'greenhouse' || job.source === 'lever' || job.source === 'ashby' || job.source === 'manual' || job.source === 'demo') && (
         <p className="text-xs text-dim" data-testid="job-source">
           {t(`job.source.${job.source}` as DictKey)}
         </p>

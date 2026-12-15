@@ -8,10 +8,10 @@ CI repeats every run below on each push (see the CI badge in the README).
 | Level | Tests | Passed | Failed | Notes |
 |---|---:|---:|---:|---|
 | Static (ESLint, `tsc --noEmit`) | 2 checks | 2 | 0 | No warnings |
-| Unit | 204 | 204 | 0 | 18 files |
+| Unit | 208 | 208 | 0 | 18 files |
 | Integration (API routes, job sources + cache with faked network) | 13 | 13 | 0 | 3 files |
-| System / E2E (production build, Chromium) | 40 | 40 | 0 | axe: 0 violations of any impact |
-| **Total** | **258** | **258** | **0** | |
+| System / E2E (production build, Chromium) | 41 | 41 | 0 | axe: 0 violations of any impact |
+| **Total** | **262** | **262** | **0** | |
 
 Exit criteria from the plan: **met**.
 
@@ -21,10 +21,10 @@ Run on Windows with Google Chrome (Node 24); CI repeats the run on Linux.
 
 | Metric | Result | Threshold |
 |---|---:|---:|
-| Lines | **99.57%** (700/703) | 90% |
-| Branches | **94.37%** (806/854) | 80% |
-| Functions | 99.06% (211/213) | - |
-| Statements | 98.66% (889/901) | - |
+| Lines | **99.57%** (704/707) | 90% |
+| Branches | **94.41%** (811/859) | 80% |
+| Functions | 99.06% (213/215) | - |
+| Statements | 98.67% (895/907) | - |
 
 Uncovered lines are defensive fallbacks (for example, re-throwing an unexpected error in `app/api/analyze/route.ts:17`, a missing-value guard in `lib/salary.ts`). UI components are covered by the E2E level instead of line coverage.
 
@@ -36,7 +36,7 @@ Uncovered lines are defensive fallbacks (for example, re-throwing an unexpected 
 | U-04 – U-08, U-22, U-24 Match, level, pay and blockers | Pass (54 tests) | `tests/unit/match.test.ts` |
 | U-09 – U-11 Salary | Pass (17 tests) | `tests/unit/salary.test.ts` |
 | U-12 Adzuna | Pass (6 tests) | `tests/unit/adzuna.test.ts` |
-| U-13 Jobs | Pass (6 tests) | `tests/unit/jobs.test.ts` |
+| U-13 Jobs (including the sidebar source label) | Pass (10 tests) | `tests/unit/jobs.test.ts` |
 | U-19 Company boards | Pass (14 tests) | `tests/unit/boards.test.ts` |
 | U-20 Cache | Pass (6 tests) | `tests/unit/cache.test.ts` |
 | U-21 Paste | Pass (3 tests) | `tests/unit/paste.test.ts` |
@@ -54,13 +54,36 @@ Uncovered lines are defensive fallbacks (for example, re-throwing an unexpected 
 | I-06 – I-07 | Pass (4 tests) | `tests/unit/api-analyze-live.test.ts` |
 | I-08 – I-11 | Pass (4 tests) | `tests/unit/jobs.test.ts` (live, fake network, temporary cache folder) |
 | U-34 – U-35 Resume reading, scored for you or the sample | Pass (7 tests) | `tests/unit/resume.test.ts` |
-| S-01 – S-40 | Pass (40 tests) | `tests/e2e/app.test.mjs` |
+| S-01 – S-41 | Pass (41 tests) | `tests/e2e/app.test.mjs` |
 
 Screens checked by eye after the E2E run (demo mode):
 
 | Desktop, English | Desktop, Japanese | Phone (390 px) | Check a posting |
 |---|---|---|---|
 | ![Jobs EN](screenshot-jobs-en.png) | ![Jobs JA](screenshot-jobs-ja.png) | ![Phone](evidence/mobile-jobs.png) | ![Check](screenshot-check.png) |
+
+### Data-source label (demo source round)
+
+Before, the sidebar said "Jobs by **Adzuna**" on every page, including the demo, where every posting is fictional. Now it depends on what can actually be on screen:
+
+| Mode | Sidebar (EN / JA) | Posting detail |
+|---|---|---|
+| Demo | "Sample jobs (fictional)" / 「サンプル求人（架空）」; no Adzuna link | "Sample job (fictional)" / 「サンプル求人（架空）」 |
+| Live, no Adzuna keys | "Jobs from company job boards (Greenhouse, Ashby)" / 「求人：企業の採用ページ（Greenhouse, Ashby）」 | "From the company job board (Greenhouse)" etc., as before |
+| Live, Adzuna keys set | The same line, plus "Jobs by **Adzuna**" linking to adzuna.ca | Adzuna postings keep their "Jobs by **Adzuna**" link |
+
+The service names come from `data/companies.json` (Greenhouse and Ashby today; Lever is supported but unused), not from a fixed string (U-13). S-12 now checks the demo label on all four pages in English and Japanese, with no Adzuna link or text anywhere; new case S-41 checks a mocked live Adzuna posting keeps its attribution link and an Ashby posting has none. axe: 0 violations. The sidebar footer is hidden below 768 px, so the phone screenshots did not change; the desktop screenshots and the README clips were re-recorded.
+
+Lighthouse, same method (`scripts/lighthouse-mobile.mjs`, 13.8.0 phone defaults, pinned to the performance cores, `main` at d3fbe28 in a fresh worktree and this branch side by side, 7 rounds, median (range), TBT median):
+
+| Page | `main` | Branch |
+|---|---|---|
+| Jobs | 99 (98–100), 119 ms | 99 (78–100), 149 ms |
+| Check a posting | 100 (95–100), 61 ms | 100 (95–100), 77 ms |
+| Tracker | 99 (97–100), 98 ms | 100 (94–100), 86 ms |
+| Profile | 99 (96–100), 109 ms | 100 (95–100), 67 ms |
+
+CPU load before each round 9.6–21%; floor page 100 in every round; CLS 0 and Accessibility 100 everywhere. The branch's three lower Jobs rounds (96, 78, 91) ran with a low benchmark index (1,145, 713 and 1,752: Chrome on a slow core); in the other four (index 2,676–3,006) it scored 99–100, like `main` (98–100). The change is server-rendered text in the sidebar and one line in the detail; no script was added.
 
 ### Performance and bundle (motion change)
 

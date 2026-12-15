@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
+import type { SourceNote } from '@/lib/jobs'
 import { AdzunaBadge } from './adzuna-badge'
 import { LanguageToggle } from './language-toggle'
 import { NavLinks } from './nav-links'
@@ -17,7 +18,18 @@ type SalarySource = { url: string; period: string }
  * A server component: the frame is plain HTML, and only the strings (`T`),
  * the navigation and the language switch are hydrated.
  */
-export function Shell({ children, initialModes = null, salarySource }: { children: ReactNode; initialModes?: Modes | null; salarySource: SalarySource }) {
+export function Shell({
+  children,
+  initialModes = null,
+  salarySource,
+  jobSource,
+}: {
+  children: ReactNode
+  initialModes?: Modes | null
+  salarySource: SalarySource
+  /** Where the listed jobs come from: fictional samples in the demo; Adzuna is credited only when its results can appear. */
+  jobSource: SourceNote
+}) {
   const modes = initialModes
 
   return (
@@ -38,10 +50,25 @@ export function Shell({ children, initialModes = null, salarySource }: { childre
         <NavLinks />
         <div className="mt-auto hidden space-y-2 px-6 pb-6 text-xs text-on-rail-soft md:block">
           <p className="font-bold text-white"><T k="footer.sources" /></p>
-          <div className="flex items-center gap-2">
-            <span><T k="footer.adzuna" /></span>
-            <AdzunaBadge />
-          </div>
+          {jobSource.kind === 'demo' ? (
+            <p data-testid="jobs-source">
+              <T k="footer.demoJobs" />
+            </p>
+          ) : (
+            <>
+              {jobSource.boards.length > 0 && (
+                <p data-testid="jobs-source">
+                  <T k="footer.boards" vars={{ names: jobSource.boards.join(', ') }} />
+                </p>
+              )}
+              {jobSource.adzuna && (
+                <div className="flex items-center gap-2">
+                  <span><T k="footer.adzuna" /></span>
+                  <AdzunaBadge />
+                </div>
+              )}
+            </>
+          )}
           <p>
             <a href={salarySource.url} target="_blank" rel="noopener noreferrer" className="underline decoration-white/50 hover:text-white">
               <T k="footer.jobbank" vars={{ period: salarySource.period }} />

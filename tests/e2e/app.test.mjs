@@ -332,12 +332,52 @@ test('filters: remote only and minimum match', async () => {
   await page.context().close()
 })
 
-test('Adzuna attribution is visible on every page', async () => {
-  const page = await newPage()
-  for (const path of ['/', '/check', '/tracker', '/profile']) {
-    await page.goto(BASE + path)
-    assert.ok(await page.isVisible('[data-testid=adzuna-attribution]'), path)
+test('demo labels its jobs as fictional samples on every page, with no Adzuna credit (EN and JA)', async () => {
+  for (const [lang, label, one] of [['en', 'Sample jobs (fictional)', 'Sample job (fictional)'], ['ja', 'サンプル求人（架空）', 'サンプル求人（架空）']]) {
+    const context = await newContext()
+    await context.addInitScript((l) => localStorage.setItem('lang', l), lang)
+    const page = await context.newPage()
+    for (const path of ['/', '/check', '/tracker', '/profile']) {
+      await page.goto(BASE + path)
+      await page.waitForFunction((l) => document.documentElement.lang === l, lang)
+      await page.waitForFunction((t) => document.querySelector('[data-testid=jobs-source]')?.textContent === t, label)
+      assert.ok(await page.isVisible('[data-testid=jobs-source]'), `${lang} ${path}`)
+      assert.equal(await page.locator('[data-testid=adzuna-attribution]').count(), 0, `${lang} ${path}`)
+      assert.doesNotMatch(await page.textContent('body'), /adzuna/i, `${lang} ${path}`)
+    }
+    // The open demo posting says it is a sample too.
+    await page.goto(BASE)
+    await page.waitForSelector('[data-testid=summary]')
+    assert.equal(await page.textContent('[data-testid=job-detail] [data-testid=job-source]'), one)
+    await context.close()
   }
+})
+
+test('a live Adzuna posting (API mocked) carries the Adzuna attribution link; a board posting does not', async () => {
+  const page = await newPage()
+  const job = (id, source, title) => ({ id, source, title, company: 'Maple', location: 'Vancouver, BC', remote: false, description: 'React and Java', url: `https://example.com/${id}`, salaryMin: null, salaryMax: null, salaryPredicted: false, contractType: null, postedAt: '2026-12-10T00:00:00Z' })
+  await page.route('**/api/jobs**', (route) =>
+    route.fulfill({
+      json: {
+        mode: 'live',
+        query: { what: 'developer', where: 'Vancouver', refresh: false },
+        jobs: [job('adzuna-1', 'adzuna', 'Platform Engineer'), job('ashby-maple-2', 'ashby', 'Frontend Engineer')],
+        total: 2,
+        fetchedAt: '2026-12-14T08:00:00Z',
+        sources: { boards: { companies: 11, failed: [] }, adzuna: { status: 'ok', used: 3, limit: 25 } },
+      },
+    }),
+  )
+  await page.goto(BASE)
+  await searchAgain(page)
+  await page.click('[data-job-id=adzuna-1]')
+  const badge = page.locator('[data-testid=job-detail] [data-testid=adzuna-attribution]')
+  await badge.waitFor()
+  assert.equal(await badge.getAttribute('href'), 'https://www.adzuna.ca')
+  assert.match(await badge.textContent(), /Jobs by\s*Adzuna/)
+  await page.click('[data-job-id=ashby-maple-2]')
+  await page.waitForFunction(() => /Ashby/.test(document.querySelector('[data-testid=job-detail] [data-testid=job-source]')?.textContent ?? ''))
+  assert.equal(await page.locator('[data-testid=job-detail] [data-testid=adzuna-attribution]').count(), 0)
   await page.context().close()
 })
 

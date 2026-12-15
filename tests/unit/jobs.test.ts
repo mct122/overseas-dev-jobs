@@ -2,8 +2,9 @@ import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
-import { getJobs, jobsMode, matchesWhat, parseJobsQuery, type JobsQuery } from '@/lib/jobs'
-import type { Board } from '@/lib/sources/boards'
+import { DICT } from '@/lib/i18n-dict'
+import { getJobs, jobsMode, matchesWhat, parseJobsQuery, sourceNote, type JobsQuery } from '@/lib/jobs'
+import { BOARDS as CONFIGURED, type Board } from '@/lib/sources/boards'
 import { DEMO_JOBS, searchDemo } from '@/lib/sources/demo'
 
 const Q = (what = 'developer', refresh = false): JobsQuery => ({ what, where: 'Vancouver', refresh })
@@ -41,6 +42,41 @@ describe('jobsMode', () => {
     expect(jobsMode({})).toBe('live')
     expect(jobsMode({ DEMO_MODE: 'true' })).toBe('demo')
     expect(jobsMode({ DEMO_MODE: '1', ADZUNA_APP_ID: 'a', ADZUNA_APP_KEY: 'b' })).toBe('demo')
+  })
+})
+
+describe('sourceNote (sidebar data-source label)', () => {
+  const KEYS = { ADZUNA_APP_ID: 'id', ADZUNA_APP_KEY: 'key' }
+
+  it('names no provider in the demo, even with Adzuna keys set', () => {
+    expect(sourceNote(DEMO)).toEqual({ kind: 'demo' })
+    expect(sourceNote({ ...DEMO, ...KEYS })).toEqual({ kind: 'demo' })
+  })
+
+  it('names the configured job-board services in live mode, once each, and Adzuna only with keys', () => {
+    expect(sourceNote({}, BOARDS)).toEqual({ kind: 'live', boards: ['Greenhouse', 'Ashby'], adzuna: false })
+    expect(sourceNote({ ADZUNA_APP_ID: 'id' }, BOARDS)).toMatchObject({ adzuna: false })
+    expect(sourceNote(KEYS, [...BOARDS, { company: 'Fir', ats: 'lever', slug: 'fir' }, BOARDS[0]])).toEqual({
+      kind: 'live',
+      boards: ['Greenhouse', 'Ashby', 'Lever'],
+      adzuna: true,
+    })
+    expect(sourceNote({}, [])).toEqual({ kind: 'live', boards: [], adzuna: false })
+  })
+
+  it('matches data/companies.json today: Greenhouse and Ashby, no Lever', () => {
+    expect(sourceNote({}, CONFIGURED)).toEqual({ kind: 'live', boards: ['Greenhouse', 'Ashby'], adzuna: false })
+  })
+
+  it('has an honest label in both languages that never mentions Adzuna', () => {
+    expect(DICT.en['footer.demoJobs']).toBe('Sample jobs (fictional)')
+    expect(DICT.ja['footer.demoJobs']).toBe('サンプル求人（架空）')
+    expect(DICT.en['job.source.demo']).toMatch(/fictional/)
+    expect(DICT.ja['job.source.demo']).toMatch(/架空/)
+    for (const lang of ['en', 'ja'] as const) {
+      expect(DICT[lang]['footer.demoJobs']).not.toMatch(/adzuna/i)
+      expect(DICT[lang]['footer.boards']).toContain('{names}')
+    }
   })
 })
 
