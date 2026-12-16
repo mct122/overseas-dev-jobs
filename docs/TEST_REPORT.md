@@ -8,7 +8,7 @@ CI repeats every run below on each push (see the CI badge in the README).
 | Level | Tests | Passed | Failed | Notes |
 |---|---:|---:|---:|---|
 | Static (ESLint, `tsc --noEmit`) | 2 checks | 2 | 0 | No warnings |
-| Unit | 229 | 229 | 0 | 19 files |
+| Unit | 232 | 232 | 0 | 19 files |
 | Integration (API routes, job sources + cache with faked network) | 13 | 13 | 0 | 3 files |
 | System / E2E (production build, Chromium) | 45 | 45 | 0 | axe: 0 violations of any impact |
 | **Total** | **287** | **287** | **0** | |
@@ -33,7 +33,7 @@ Uncovered lines are defensive fallbacks (for example, re-throwing an unexpected 
 | Plan ID | Result | Evidence |
 |---|---|---|
 | U-01 – U-03 Skills | Pass (9 tests) | `tests/unit/skills.test.ts` |
-| U-04 – U-08, U-22, U-24 Match, level, pay and blockers, role gate | Pass (58 tests) | `tests/unit/match.test.ts` |
+| U-04 – U-08, U-22, U-24 Match, level, pay and blockers, role gate | Pass (61 tests) | `tests/unit/match.test.ts` |
 | U-09 – U-11 Salary | Pass (17 tests) | `tests/unit/salary.test.ts` |
 | U-12 Adzuna | Pass (6 tests) | `tests/unit/adzuna.test.ts` |
 | U-13 Jobs (including the sidebar source label) | Pass (10 tests) | `tests/unit/jobs.test.ts` |

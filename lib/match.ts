@@ -64,9 +64,34 @@ const STAFF_TITLE = /\b(staff|principal|head of|director|vp|vice president)\b/i
 const OTHER_ROLE_TITLE =
   /\b(analysts?|analytics|data scientist|scientist|accounting|accountant|payroll|bookkeep\w*|controller|finance specialist|qa|qc|quality|tester|product manager|product owner|security|compliance|recruit\w*|talent|hr|people partner|sales (rep|representative|executive|manager)|account executive|marketing|designer|copywriter|support specialist)\b/i
 
-/** Role family read from the title: 'other' for analysis, finance, QA/QC, product, security, people, sales, marketing and design titles. */
-export function roleFamily(title: string): 'dev' | 'other' {
-  return OTHER_ROLE_TITLE.test(title) ? 'other' : 'dev'
+// Titles that can name either kind of work: "Data Scientist" can mean notebooks
+// and stakeholder decks, or production pipelines under another name.
+const HYBRID_ROLE_TITLE = /\b(data scientist|scientist|analytics)\b/gi
+const isHybrid = (title: string) => title.search(HYBRID_ROLE_TITLE) !== -1
+// Duty words in the posting body, counted to break the tie for a hybrid title.
+const BUILD_DUTY =
+  /\b(production|deploy(s|ed|ing|ment)?|ship(s|ped|ping)?|maintain(s|ed|ing)?|on-?call|ci\/cd|microservices?|backend services?|apis?|data pipelines?|pipelines?|infrastructure)\b/gi
+const ANALYSIS_DUTY =
+  /\b(experiments?|experimentation|a\/b tests?|reports?|reporting|dashboards?|insights?|stakeholders?|presentations?|findings|notebooks?|ad[- ]hoc|hypothes[ie]s)\b/gi
+/** How many build duties a hybrid title's body must name, at least, to count as development. */
+export const HYBRID_MIN_BUILD_DUTIES = 2
+
+const count = (re: RegExp, text: string) => (text.match(re) ?? []).length
+
+/**
+ * Role family: 'other' for analysis, finance, QA/QC, product, security, people,
+ * sales, marketing and design titles. A hybrid title (data scientist, scientist,
+ * analytics) is only a vote, not a veto: when the posting body names at least
+ * HYBRID_MIN_BUILD_DUTIES build duties (production, deploying, pipelines, APIs...)
+ * and more of them than analysis duties (experiments, reports, dashboards...),
+ * the role counts as development.
+ */
+export function roleFamily(title: string, description = ''): 'dev' | 'other' {
+  if (!OTHER_ROLE_TITLE.test(title)) return 'dev'
+  const hybridOnly = isHybrid(title) && !OTHER_ROLE_TITLE.test(title.replace(HYBRID_ROLE_TITLE, ' '))
+  if (!hybridOnly) return 'other'
+  const build = count(BUILD_DUTY, description)
+  return build >= HYBRID_MIN_BUILD_DUTIES && build > count(ANALYSIS_DUTY, description) ? 'dev' : 'other'
 }
 
 /** Years of experience a posting asks for ("3+ years", "5-7 years"), or null. */
@@ -182,7 +207,7 @@ export function scoreJob(job: Job, profile: Profile): MatchResult {
   if (loc === 'other' || (loc === 'remote' && !profile.openToRemote)) blockers.push('location')
   if (payBelowFloor(job, profile.minSalary)) blockers.push('pay')
   if (citizenOnly(text) && !profile.citizenOrPR) blockers.push('citizenship')
-  if (roleFamily(job.title) === 'other') blockers.push('otherRole')
+  if (roleFamily(job.title, job.description) === 'other') blockers.push('otherRole')
   if (jobSkills.length >= FEW_SKILLS_MIN_ASKED && matched.length / jobSkills.length <= FEW_SKILLS_MAX_SHARE) blockers.push('fewSkills')
 
   const japanesePts = flags.includes('japanese') ? WEIGHTS.japanese : 0

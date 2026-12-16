@@ -251,6 +251,32 @@ describe('blockers', () => {
       expect(roleFamily('Engineering Manager, AI Engineering')).toBe('dev')
       expect(ROLE_GATE_CAP).toBeLessThan(APPLY_THRESHOLD - BLOCKER_PENALTY)
     })
+
+    it('a hybrid title is a vote, not a veto: the duties in the body break the tie', () => {
+      const build = 'You will ship and maintain production ML services, deploy models behind APIs and own the data pipelines.'
+      const analysis = 'You will run experiments, build dashboards and present insights and findings to stakeholders.'
+      expect(roleFamily('Senior Data Scientist', build)).toBe('dev')
+      expect(roleFamily('Machine Learning Scientist', build)).toBe('dev')
+      expect(roleFamily('Analytics Engineer', build)).toBe('dev')
+      expect(roleFamily('Senior Data Scientist', analysis)).toBe('other')
+      expect(roleFamily('Senior Data Scientist')).toBe('other') // no body: the title decides
+      expect(roleFamily('Data Scientist', 'Deploy models to production.')).toBe('dev')
+      expect(roleFamily('Data Scientist', 'Deploy models to production and report on experiments, dashboards and insights.')).toBe('other')
+      expect(roleFamily('Data Scientist', 'Work in production.')).toBe('other') // fewer than HYBRID_MIN_BUILD_DUTIES
+    })
+
+    it('only hybrid titles can be overturned by the body', () => {
+      const build = 'Ship and maintain production services, deploy APIs and own the pipelines.'
+      for (const title of ['Data Analyst', 'Senior Product Manager', 'QA Specialist', 'Security Data Scientist', 'Marketing Analytics Lead']) {
+        expect(roleFamily(title, build), title).toBe('other')
+      }
+    })
+
+    it('scoreJob reads the body for a hybrid title', () => {
+      const body = `${strong.description} You will ship and maintain production ML services, deploy models behind APIs and own the data pipelines.`
+      expect(scoreJob({ ...strong, title: 'Data Scientist', description: body }, profile).blockers).not.toContain('otherRole')
+      expect(scoreJob({ ...strong, title: 'Data Scientist' }, profile).blockers).toContain('otherRole')
+    })
   })
 
   it('one year short is a stretch, not a blocker', () => {
