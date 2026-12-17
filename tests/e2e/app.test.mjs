@@ -178,6 +178,25 @@ test('startup work: the Jobs list is in the HTML; a phone fetches no job, detail
   await page.context().close()
 })
 
+test('phone: opening a job after a search keeps the search results', async () => {
+  const page = await newPage({ viewport: { width: 412, height: 823 }, isMobile: true, hasTouch: true })
+  await page.goto(BASE)
+  await page.waitForLoadState('networkidle')
+  const all = await page.$$eval('[data-job-id]', (els) => els.length)
+  await page.fill('input[name=what]', 'react')
+  await Promise.all([page.waitForResponse((r) => r.url().includes('/api/jobs?what=react')), page.press('input[name=what]', 'Enter')])
+  await page.waitForFunction((n) => document.querySelectorAll('[data-job-id]').length < n, all)
+  const found = await page.$$eval('[data-job-id]', (els) => els.map((el) => el.dataset.jobId))
+  assert.ok(found.length > 0 && found.length < all, 'the search narrows the list')
+  const requests = []
+  page.on('request', (r) => requests.push(new URL(r.url()).pathname))
+  await page.click(`[data-job-id=${found[0]}]`)
+  await page.waitForSelector('[data-testid=summary]')
+  await page.waitForLoadState('networkidle')
+  assert.equal(requests.includes('/api/jobs'), false, 'the default search is not fetched over the results')
+  await page.context().close()
+})
+
 test('returning visitor with their own filters: the prerendered list is hidden until re-ranked, with no layout shift', async () => {
   const context = await newContext()
   await context.addInitScript(() => localStorage.setItem('odj.list', JSON.stringify({ q: 'developer', where: 'Vancouver', remote: true, min: 0, sort: 'match', view: 'all' })))

@@ -10,7 +10,7 @@ CI repeats every run below on each push (see the CI badge in the README).
 | Static (ESLint, `tsc --noEmit`) | 2 checks | 2 | 0 | No warnings |
 | Unit | 232 | 232 | 0 | 19 files |
 | Integration (API routes, job sources + cache with faked network) | 13 | 13 | 0 | 3 files |
-| System / E2E (production build, Chromium) | 45 | 45 | 0 | axe: 0 violations of any impact |
+| System / E2E (production build, Chromium) | 46 | 46 | 0 | axe: 0 violations of any impact |
 | **Total** | **287** | **287** | **0** | |
 
 Exit criteria from the plan: **met**.
@@ -55,7 +55,7 @@ Uncovered lines are defensive fallbacks (for example, re-throwing an unexpected 
 | I-08 – I-11 | Pass (4 tests) | `tests/unit/jobs.test.ts` (live, fake network, temporary cache folder) |
 | U-34 – U-35 Resume reading, scored for you or the sample | Pass (7 tests) | `tests/unit/resume.test.ts` |
 | U-37 Blind labels | Pass (7 tests) | `tests/unit/blind-label.test.ts` |
-| S-01 – S-45 | Pass (45 tests) | `tests/e2e/app.test.mjs` |
+| S-01 – S-46 | Pass (46 tests) | `tests/e2e/app.test.mjs` |
 
 Screens checked by eye after the E2E run (demo mode):
 
