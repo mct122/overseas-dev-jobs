@@ -5,7 +5,7 @@ import { z } from 'zod'
 import { APPLY_THRESHOLD, scoreJob } from './match'
 import { precisionAt, rank } from './ranking-eval'
 import { DEFAULT_PROFILE } from './profile'
-import type { Job, MatchResult, Profile } from './types'
+import { MATCH_BLOCKERS, type Job, type MatchBlocker, type MatchResult, type Profile } from './types'
 
 const posting = z.object({
   id: z.string().min(1),
@@ -67,7 +67,26 @@ export type AgreementReport = {
   misclassified: ScoredPosting[]
   /** Apply/skip pairs where the skip posting scores the same or higher, largest gap first. */
   wrongPairs: { apply: ScoredPosting; skip: ScoredPosting; gap: number }[]
+  /**
+   * How often each blocker fired, overall and on apply postings, in MATCH_BLOCKERS
+   * order. A blocker that never fires is a rule the labels have not tested; one
+   * that fires on an apply posting is a rule to reword. Null with the labelling-time scorer.
+   */
+  blockerCoverage: BlockerCount[] | null
+  /** Postings with a posted salary: with none, the pay rule is untested. */
+  withSalary: number
   scored: ScoredPosting[]
+}
+
+export type BlockerCount = { blocker: MatchBlocker; fired: number; firedOnApply: number }
+
+/** Count each blocker over scored postings (all blockers listed, zeros included). */
+export function blockerCoverage(scored: ScoredPosting[]): BlockerCount[] | null {
+  if (scored.some((p) => !p.match)) return null
+  return MATCH_BLOCKERS.map((blocker) => {
+    const hit = scored.filter((p) => p.match!.blockers.includes(blocker))
+    return { blocker, fired: hit.length, firedOnApply: hit.filter((p) => p.label === 'apply').length }
+  })
 }
 
 export function parseLabelSample(raw: unknown): LabelSample {
@@ -155,6 +174,8 @@ export function labelAgreement(sample: LabelSample, opts: AgreementOptions = {})
     scorer,
     misclassified,
     wrongPairs,
+    blockerCoverage: blockerCoverage(scored),
+    withSalary: scored.filter((p) => p.salaryMin !== null || p.salaryMax !== null).length,
     scored,
   }
 }
@@ -187,6 +208,20 @@ export function agreementMarkdown(r: AgreementReport, opts: { source: string; da
   ]
   if (r.interestPairs.total) {
     lines.push(`| Interest pairs ordered correctly (1–5 scale) | ${f2(r.interestPairs.agreement)} (${r.interestPairs.correct}/${r.interestPairs.total}) |`)
+  }
+  if (r.blockerCoverage) {
+    const never = r.blockerCoverage.filter((c) => c.fired === 0).map((c) => c.blocker)
+    lines.push(
+      '',
+      '## Blocker coverage',
+      '',
+      `${r.withSalary} of ${r.n} postings have a posted salary.` +
+        (never.length ? ` Never fired (untested by these labels): ${never.join(', ')}.` : ' Every blocker fired at least once.'),
+      '',
+      '| Blocker | Fired | On apply |',
+      '|---|---:|---:|',
+      ...r.blockerCoverage.map((c) => `| ${c.blocker} | ${c.fired} | ${c.firedOnApply} |`),
+    )
   }
   lines.push('', `## Misclassified at ${r.threshold} (${r.misclassified.length})`, '')
   if (r.misclassified.length) {

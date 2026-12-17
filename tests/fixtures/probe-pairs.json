@@ -1,0 +1,47 @@
+{
+  "_about": "Fictional probe pairs (docs/ranking-eval.md, 'Probe pairs'). Each pair is one posting written twice, changing only the field in 'varies'. Put both sides into a blind labelling pass: if a person labels both sides the same, the rule for that field does not describe them and needs new wording. The default profile's minimum salary is 80,000.",
+  "base": {
+    "title": "Intermediate Software Engineer",
+    "company": "Probe Co (fictional)",
+    "location": "Vancouver, BC",
+    "remote": false,
+    "description": "Skills named: TypeScript, React, Node.js, PostgreSQL, AWS, Testing.\n3+ years of experience.",
+    "url": "https://example.com/probe",
+    "salaryMin": null,
+    "salaryMax": null
+  },
+  "pairs": [
+    {
+      "id": "pay-floor",
+      "varies": "pay",
+      "blocker": "pay",
+      "note": "Top of the range just under the minimum vs. starting at the minimum.",
+      "blocked": { "salaryMin": 72000, "salaryMax": 79000 },
+      "clear": { "salaryMin": 80000, "salaryMax": 92000 }
+    },
+    {
+      "id": "pay-straddle",
+      "varies": "pay",
+      "blocker": "pay",
+      "note": "A range under the minimum vs. one that reaches it: reaching it is enough to clear the blocker.",
+      "blocked": { "salaryMin": 70000, "salaryMax": 78000 },
+      "clear": { "salaryMin": 70000, "salaryMax": 82000 }
+    },
+    {
+      "id": "location-out-of-area",
+      "varies": "location",
+      "blocker": "location",
+      "note": "The same on-site role in Vancouver vs. in Toronto.",
+      "blocked": { "location": "Toronto, ON" },
+      "clear": { "location": "Vancouver, BC" }
+    },
+    {
+      "id": "location-remote-abroad",
+      "varies": "location",
+      "blocker": "location",
+      "note": "Remote in Canada vs. remote limited to the US.",
+      "blocked": { "location": "Remote (US only)", "remote": true },
+      "clear": { "location": "Remote (Canada)", "remote": true }
+    }
+  ]
+}
