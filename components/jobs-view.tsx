@@ -5,10 +5,12 @@ import Link from 'next/link'
 import { startTransition, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from 'react'
 import { useStill } from './motion-provider'
 import { JobCard, SkeletonCard } from './job-card'
+import { useJobsData } from './use-jobs-data'
+import { useToast } from './use-toast'
 import { Onboarding } from './onboarding'
 import { useLang } from '@/lib/i18n'
 import { type DictKey } from '@/lib/i18n-core'
-import type { JobsQuery, JobsResponse } from '@/lib/jobs'
+import type { JobsQuery } from '@/lib/jobs'
 import {
   changedFilters,
   DEFAULT_LIST,
@@ -64,8 +66,6 @@ const subscribeWide = (cb: () => void) => {
 }
 const isWide = () => window.matchMedia(WIDE).matches
 
-type Toast = { id: number; text: string; undo?: () => void }
-
 /** The default search as rendered on the server: the card fields and the scores for the sample profile. */
 export type InitialList = { query: JobsQuery; items: ListItem[] }
 
@@ -88,16 +88,12 @@ export function JobsView({ initialList = null }: { initialList?: InitialList | n
   const [ready, setReady] = useState(false)
   const [what, setWhat] = useState(DEFAULT_LIST.q)
   const [where, setWhere] = useState(DEFAULT_LIST.where)
-  const [data, setData] = useState<JobsResponse | null>(null)
-  const [failed, setFailed] = useState(false)
-  const [loading, setLoading] = useState(!initialList)
-  const fullRequested = useRef(false)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [mobileDetail, setMobileDetail] = useState(false)
   const [guideOpen, setGuideOpen] = useState(false)
   // Phone only: the filters and sort fold behind one button (closed at first), so the first cards are on screen.
   const [filtersOpen, setFiltersOpen] = useState(false)
-  const [toast, setToast] = useState<Toast | null>(null)
+  const { toast, showToast, dismissToast } = useToast()
   const [analysisMode, setAnalysisMode] = useState<'claude' | 'demo' | null>(null)
   // The detail column is only rendered where it is visible: always on a wide
   // screen, on a phone once a job is opened (no hidden detail work at startup).
@@ -105,29 +101,12 @@ export function JobsView({ initialList = null }: { initialList?: InitialList | n
   const showDetail = wide || mobileDetail
   const focusDetail = useRef(false)
   const reduced = useStill()
-  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const toastSeq = useRef(0)
   const backFocus = useRef<string | null>(null)
 
-  const load = useCallback(async (w: string, l: string, refresh = false) => {
-    setLoading(true)
-    setFailed(false)
-    try {
-      const params = new URLSearchParams({ what: w, where: l })
-      if (refresh) params.set('refresh', '1')
-      const res = await fetch(`/api/jobs?${params}`)
-      const json = (await res.json()) as JobsResponse
-      // Rendering the list is a transition: split into short slices, never one long task.
-      startTransition(() => {
-        setData(json)
-        setFailed(Boolean(json.error))
-        setLoading(false)
-      })
-    } catch {
-      setFailed(true)
-      setLoading(false)
-    }
-  }, [])
+  // The full postings behind the server-rendered cards are needed once a detail
+  // is shown or the scores must follow a profile other than the sample.
+  const needFull = showDetail || (profileLoaded && !isSampleProfile(profile))
+  const { data, loading, failed, load, loadFirst } = useJobsData(initialList?.query ?? null, needFull, ready)
 
   // Restore search, filters, sort and view from the URL (shared links) or from the last visit.
   useEffect(() => {
@@ -146,30 +125,9 @@ export function JobsView({ initialList = null }: { initialList?: InitialList | n
     // The list in the HTML is the default search; fetch only when another one was asked for (or with live data).
     const sameSearch = initialList && initial.q === initialList.query.what && initial.where === initialList.query.where
     if (!sameSearch) {
-      fullRequested.current = true
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- start the request once after hydration
-      void load(initial.q, initial.where)
+      void loadFirst(initial.q, initial.where)
     }
-  }, [load, initialList])
-
-  // The full postings behind the server-rendered cards: fetched once, when a
-  // detail is shown or the scores must follow a profile other than the sample.
-  // The cards stay on screen meanwhile (no skeletons).
-  const needFull = showDetail || (profileLoaded && !isSampleProfile(profile))
-  useEffect(() => {
-    if (!initialList || !needFull || fullRequested.current) return
-    fullRequested.current = true
-    const params = new URLSearchParams({ what: initialList.query.what, where: initialList.query.where })
-    fetch(`/api/jobs?${params}`)
-      .then((res) => res.json() as Promise<JobsResponse>)
-      .then((json) =>
-        startTransition(() => {
-          setData(json)
-          setFailed(Boolean(json.error))
-        }),
-      )
-      .catch(() => setFailed(true))
-  }, [initialList, needFull])
+  }, [loadFirst, initialList])
 
   // A returning visitor with their own profile, filters or hidden jobs: the head
   // script hid the server-rendered list (see app/layout.tsx); show it once it is
@@ -207,13 +165,6 @@ export function JobsView({ initialList = null }: { initialList?: InitialList | n
     if (url !== `${window.location.pathname}${window.location.search}${window.location.hash}`) history.replaceState(history.state, '', url)
   }, [state, ready])
 
-  useEffect(
-    () => () => {
-      if (toastTimer.current) clearTimeout(toastTimer.current)
-    },
-    [],
-  )
-
   const scored = useMemo(() => (data?.jobs ?? []).map((job) => withReasons({ job, match: scoreJob(job, profile) })), [data, profile])
   // The cards: the full postings once fetched, else the server-rendered list.
   const items: ListItem[] = useMemo(() => (data ? scored : (initialList?.items ?? [])), [data, scored, initialList])
@@ -234,13 +185,6 @@ export function JobsView({ initialList = null }: { initialList?: InitialList | n
   const selected = ranked.find((r) => r.job.id === selectedId) ?? ranked[0]
   const selectedFull = selected && scored.find((r) => r.job.id === selected.job.id)
   const update = (patch: Partial<ListState>) => setState((s) => ({ ...s, ...patch }))
-
-  function showToast(text: string, undo?: () => void) {
-    if (toastTimer.current) clearTimeout(toastTimer.current)
-    const id = (toastSeq.current += 1)
-    setToast({ id, text, undo })
-    toastTimer.current = setTimeout(() => setToast((cur) => (cur?.id === id ? null : cur)), 7000)
-  }
 
   function focusCard(id: string | undefined) {
     requestAnimationFrame(() => {
@@ -644,7 +588,7 @@ export function JobsView({ initialList = null }: { initialList?: InitialList | n
                   type="button"
                   onClick={() => {
                     toast.undo?.()
-                    setToast(null)
+                    dismissToast()
                   }}
                   className="rounded-full px-2 py-1 font-semibold text-[#b9c6ff] underline hover:text-white"
                   data-testid="undo"
@@ -652,7 +596,7 @@ export function JobsView({ initialList = null }: { initialList?: InitialList | n
                   {t('toast.undo')}
                 </button>
               )}
-              <button type="button" onClick={() => setToast(null)} aria-label={t('toast.dismiss')} className="px-1 text-lg leading-none text-white/80 hover:text-white">
+              <button type="button" onClick={dismissToast} aria-label={t('toast.dismiss')} className="px-1 text-lg leading-none text-white/80 hover:text-white">
                 ×
               </button>
             </m.div>
