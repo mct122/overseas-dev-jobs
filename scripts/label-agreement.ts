@@ -31,3 +31,9 @@ console.log(
     report.precision.map((p) => `P@${p.k}=${f2(p.value)}`).join(' ') +
     ` accuracy@${report.threshold}=${f2(report.accuracy)}`,
 )
+if (report.blockerCoverage) {
+  console.log(
+    `blockers fired (on apply): ` + report.blockerCoverage.map((c) => `${c.blocker} ${c.fired} (${c.firedOnApply})`).join(', ') +
+      ` · ${report.withSalary}/${report.n} with a posted salary`,
+  )
+}

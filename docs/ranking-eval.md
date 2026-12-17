@@ -166,5 +166,37 @@ Each posting is scored with the current scorer and profile. The report lists:
   20 listed), each with its score breakdown and blockers, so each error can be
   traced to a part of the score.
 
+- **Blocker coverage** (current scorer only): how often each blocker fired,
+  overall and on apply postings, and how many postings have a posted salary.
+  A blocker that never fires is a rule these labels have not tested; one that
+  fires on an apply posting is a rule to reword, not a weight to tune. The CLI
+  prints the same counts on one line.
+
 With about 20 postings these numbers are rough: one posting moves accuracy by
 5 points. Report them with the sample size.
+
+### Blocker coverage of the 20 real postings (2026-12-18)
+
+`npm run labels:agreement -- docs/eval/real-labels-2026-12-14.json`, current
+scorer: only two of the eight blockers fired. "Not a development role" fired on
+11 postings and "title above my level" on 1, none of them apply postings. The
+other six (years gap, student role, location, pay, work authorization, few
+skills) never fired, and **0 of the 20 postings had a posted salary**, so the
+pay rule has not been checked against a real decision yet. A reader of the
+case study pointed this out; the probe pairs below are the follow-up.
+
+## Probe pairs
+
+[`tests/fixtures/probe-pairs.json`](../tests/fixtures/probe-pairs.json) holds
+fictional postings written twice, changing one field: the salary just under
+vs. at the profile's minimum, a range that stops short of the minimum vs. one
+that reaches it, the same on-site role in Vancouver vs. Toronto, and remote in
+Canada vs. remote limited to the US.
+[`tests/unit/probe-pairs.test.ts`](../tests/unit/probe-pairs.test.ts) checks
+that only the blocked side gets the blocker and that nothing else in the score
+moves.
+
+Use them in the next blind labelling pass, mixed in with real postings. If a
+person labels both sides of a pair the same, the rule for that field does not
+describe them: change the rule's wording (for example the minimum salary), not
+the blocker's weight.

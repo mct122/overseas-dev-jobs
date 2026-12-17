@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import example from '../fixtures/label-sample.example.json'
-import { agreementMarkdown, labelAgreement, parseLabelSample, type LabelSample } from '@/lib/label-agreement'
+import { agreementMarkdown, blockerCoverage, labelAgreement, parseLabelSample, type LabelSample } from '@/lib/label-agreement'
 import { APPLY_THRESHOLD, ROLE_GATE_CAP } from '@/lib/match'
+import { MATCH_BLOCKERS } from '@/lib/types'
 
 // Fictional example only: the owner's real labels are not in the repo.
 const sample = parseLabelSample(example)
@@ -96,5 +97,41 @@ describe('label agreement (fictional example)', () => {
     expect(clean).toContain('None.')
     const noInterest = agreementMarkdown(labelAgreement({ postings: [{ ...sample.postings[0], interest: undefined }, sample.postings[5]] }), { source: 'x', date: 'd' })
     expect(noInterest).not.toContain('Interest pairs ordered')
+  })
+})
+
+describe('blocker coverage', () => {
+  it('lists every blocker, counts how often each fired and on how many applies', () => {
+    const c = r.blockerCoverage!
+    expect(c.map((x) => x.blocker)).toEqual(MATCH_BLOCKERS)
+    for (const x of c) {
+      const hit = r.scored.filter((p) => p.match!.blockers.includes(x.blocker))
+      expect(x.fired).toBe(hit.length)
+      expect(x.firedOnApply).toBe(hit.filter((p) => p.label === 'apply').length)
+    }
+    // The relocation "apply" in Toronto fires the location blocker on an apply.
+    expect(c.find((x) => x.blocker === 'location')!.firedOnApply).toBeGreaterThan(0)
+    expect(r.withSalary).toBe(r.scored.filter((p) => p.salaryMin !== null || p.salaryMax !== null).length)
+  })
+
+  it('names the blockers that never fired in the report', () => {
+    const md = agreementMarkdown(r, { source: 'x', date: 'd' })
+    const never = r.blockerCoverage!.filter((x) => x.fired === 0).map((x) => x.blocker)
+    expect(md).toContain('## Blocker coverage')
+    expect(md).toContain(`${r.withSalary} of ${r.n} postings have a posted salary.`)
+    if (never.length) expect(md).toContain(`Never fired (untested by these labels): ${never.join(', ')}.`)
+  })
+
+  it('reports every blocker fired when none is missing', () => {
+    const all = MATCH_BLOCKERS.map((blocker) => ({ blocker, fired: 1, firedOnApply: 0 }))
+    expect(agreementMarkdown({ ...r, blockerCoverage: all }, { source: 'x', date: 'd' })).toContain('Every blocker fired at least once.')
+  })
+
+  it('is null with the labelling-time scorer (no breakdown to count)', () => {
+    const shown = { postings: sample.postings.map((p) => ({ ...p, labelingScore: 50 })) }
+    const w = labelAgreement(shown, { scorer: 'labeling' })
+    expect(w.blockerCoverage).toBeNull()
+    expect(blockerCoverage(w.scored)).toBeNull()
+    expect(agreementMarkdown(w, { source: 'x', date: 'd' })).not.toContain('## Blocker coverage')
   })
 })
