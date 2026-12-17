@@ -1,0 +1,23 @@
+{
+  "$schema": "https://repomix.com/schemas/latest/schema.json",
+  "output": {
+    "filePath": "repomix-output.xml",
+    "style": "xml",
+    "removeEmptyLines": true
+  },
+  "ignore": {
+    "useGitignore": true,
+    "customPatterns": [
+      "package-lock.json",
+      ".claude/skills/**",
+      "docs/**/*.png",
+      "docs/**/*.gif",
+      "public/**",
+      "docs/eval/**/*.json",
+      "**/*.ja.md"
+    ]
+  },
+  "security": {
+    "enableSecurityCheck": true
+  }
+}
