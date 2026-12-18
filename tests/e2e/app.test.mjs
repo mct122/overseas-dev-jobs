@@ -185,7 +185,11 @@ test('phone: opening a job after a search keeps the search results', async () =>
   const all = await page.$$eval('[data-job-id]', (els) => els.length)
   await page.fill('input[name=what]', 'react')
   await Promise.all([page.waitForResponse((r) => r.url().includes('/api/jobs?what=react')), page.press('input[name=what]', 'Enter')])
-  await page.waitForFunction((n) => document.querySelectorAll('[data-job-id]').length < n, all)
+  // Skeletons replace the cards while the search runs: wait for the new cards, not for the gap.
+  await page.waitForFunction((n) => {
+    const cards = document.querySelectorAll('[data-job-id]').length
+    return cards > 0 && cards < n
+  }, all)
   const found = await page.$$eval('[data-job-id]', (els) => els.map((el) => el.dataset.jobId))
   assert.ok(found.length > 0 && found.length < all, 'the search narrows the list')
   const requests = []
