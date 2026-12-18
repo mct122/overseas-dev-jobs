@@ -70,7 +70,8 @@ export type AgreementReport = {
   /**
    * How often each blocker fired, overall and on apply postings, in MATCH_BLOCKERS
    * order. A blocker that never fires is a rule the labels have not tested; one
-   * that fires on an apply posting is a rule to reword. Null with the labelling-time scorer.
+   * that fires on an apply posting is a rule to reword; one whose fires are all
+   * `redundant` does no work on these labels. Null with the labelling-time scorer.
    */
   blockerCoverage: BlockerCount[] | null
   /** Postings with a posted salary: with none, the pay rule is untested. */
@@ -78,14 +79,31 @@ export type AgreementReport = {
   scored: ScoredPosting[]
 }
 
-export type BlockerCount = { blocker: MatchBlocker; fired: number; firedOnApply: number }
+export type BlockerCount = {
+  blocker: MatchBlocker
+  fired: number
+  firedOnApply: number
+  /** Fires on postings whose weighted fit alone (before any blocker) was already below the apply threshold. */
+  redundant: number
+}
+
+/** The weighted fit before blockers and the role cap: what the weights alone say. */
+export function weightedFit(m: MatchResult): number {
+  const b = m.breakdown
+  return Math.min(100, b.skills + b.location + b.level + b.pay + b.japanese)
+}
 
 /** Count each blocker over scored postings (all blockers listed, zeros included). */
 export function blockerCoverage(scored: ScoredPosting[]): BlockerCount[] | null {
   if (scored.some((p) => !p.match)) return null
   return MATCH_BLOCKERS.map((blocker) => {
     const hit = scored.filter((p) => p.match!.blockers.includes(blocker))
-    return { blocker, fired: hit.length, firedOnApply: hit.filter((p) => p.label === 'apply').length }
+    return {
+      blocker,
+      fired: hit.length,
+      firedOnApply: hit.filter((p) => p.label === 'apply').length,
+      redundant: hit.filter((p) => weightedFit(p.match!) < APPLY_THRESHOLD).length,
+    }
   })
 }
 
@@ -218,9 +236,12 @@ export function agreementMarkdown(r: AgreementReport, opts: { source: string; da
       `${r.withSalary} of ${r.n} postings have a posted salary.` +
         (never.length ? ` Never fired (untested by these labels): ${never.join(', ')}.` : ' Every blocker fired at least once.'),
       '',
-      '| Blocker | Fired | On apply |',
-      '|---|---:|---:|',
-      ...r.blockerCoverage.map((c) => `| ${c.blocker} | ${c.fired} | ${c.firedOnApply} |`),
+      '',
+      `"Redundant" counts fires on postings the weights alone already put below ${r.threshold}: a blocker whose fires are all redundant does no work on these labels.`,
+      '',
+      '| Blocker | Fired | On apply | Redundant |',
+      '|---|---:|---:|---:|',
+      ...r.blockerCoverage.map((c) => `| ${c.blocker} | ${c.fired} | ${c.firedOnApply} | ${c.redundant} |`),
     )
   }
   lines.push('', `## Misclassified at ${r.threshold} (${r.misclassified.length})`, '')

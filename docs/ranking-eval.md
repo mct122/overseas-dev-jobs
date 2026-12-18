@@ -169,8 +169,11 @@ Each posting is scored with the current scorer and profile. The report lists:
 - **Blocker coverage** (current scorer only): how often each blocker fired,
   overall and on apply postings, and how many postings have a posted salary.
   A blocker that never fires is a rule these labels have not tested; one that
-  fires on an apply posting is a rule to reword, not a weight to tune. The CLI
-  prints the same counts on one line.
+  fires on an apply posting is a rule to reword, not a weight to tune.
+  **Redundant** counts fires on postings whose weighted fit alone (before any
+  blocker) was already below the apply threshold: a blocker whose fires are all
+  redundant does no work on these labels, so it is the first to re-check once
+  there are more labels. The CLI prints the same counts on one line.
 
 With about 20 postings these numbers are rough: one posting moves accuracy by
 5 points. Report them with the sample size.
@@ -184,6 +187,12 @@ other six (years gap, student role, location, pay, work authorization, few
 skills) never fired, and **0 of the 20 postings had a posted salary**, so the
 pay rule has not been checked against a real decision yet. A reader of the
 case study pointed this out; the probe pairs below are the follow-up.
+
+Redundant fires (same run, 2026-12-18): the one "title above my level" fire
+and 3 of the 11 "not a development role" fires were on postings the weights
+alone already scored below 65. So on these labels only 8 blocker fires changed
+the outcome (apply by the weights, skip after the blocker), all of them "not a
+development role". Another reader suggested this count.
 
 ## Probe pairs
 

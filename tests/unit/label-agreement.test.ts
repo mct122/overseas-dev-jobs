@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import example from '../fixtures/label-sample.example.json'
-import { agreementMarkdown, blockerCoverage, labelAgreement, parseLabelSample, type LabelSample } from '@/lib/label-agreement'
+import { agreementMarkdown, blockerCoverage, labelAgreement, parseLabelSample, weightedFit, type LabelSample } from '@/lib/label-agreement'
 import { APPLY_THRESHOLD, ROLE_GATE_CAP } from '@/lib/match'
 import { MATCH_BLOCKERS } from '@/lib/types'
 
@@ -108,6 +108,8 @@ describe('blocker coverage', () => {
       const hit = r.scored.filter((p) => p.match!.blockers.includes(x.blocker))
       expect(x.fired).toBe(hit.length)
       expect(x.firedOnApply).toBe(hit.filter((p) => p.label === 'apply').length)
+      expect(x.redundant).toBe(hit.filter((p) => weightedFit(p.match!) < APPLY_THRESHOLD).length)
+      expect(x.redundant).toBeLessThanOrEqual(x.fired)
     }
     // The relocation "apply" in Toronto fires the location blocker on an apply.
     expect(c.find((x) => x.blocker === 'location')!.firedOnApply).toBeGreaterThan(0)
@@ -123,8 +125,26 @@ describe('blocker coverage', () => {
   })
 
   it('reports every blocker fired when none is missing', () => {
-    const all = MATCH_BLOCKERS.map((blocker) => ({ blocker, fired: 1, firedOnApply: 0 }))
+    const all = MATCH_BLOCKERS.map((blocker) => ({ blocker, fired: 1, firedOnApply: 0, redundant: 0 }))
     expect(agreementMarkdown({ ...r, blockerCoverage: all }, { source: 'x', date: 'd' })).toContain('Every blocker fired at least once.')
+  })
+
+  it('counts a fire as redundant only when the weights alone are below the threshold', () => {
+    const base = r.scored.find((p) => p.match!.blockers.length > 0)!
+    const at = (fit: number) => ({
+      ...base,
+      match: { ...base.match!, blockers: ['pay' as const], breakdown: { skills: fit, location: 0, level: 0, pay: 0, japanese: 0, penalty: -40, roleCap: 0 } },
+    })
+    const c = (fit: number) => blockerCoverage([at(fit)])!.find((x) => x.blocker === 'pay')!
+    expect(c(APPLY_THRESHOLD - 1)).toMatchObject({ fired: 1, redundant: 1 })
+    expect(c(APPLY_THRESHOLD)).toMatchObject({ fired: 1, redundant: 0 })
+    expect(weightedFit(at(80).match)).toBe(80)
+  })
+
+  it('explains and tabulates redundant fires in the report', () => {
+    const md = agreementMarkdown(r, { source: 'x', date: 'd' })
+    expect(md).toContain(`already put below ${r.threshold}`)
+    expect(md).toContain('| Blocker | Fired | On apply | Redundant |')
   })
 
   it('is null with the labelling-time scorer (no breakdown to count)', () => {
