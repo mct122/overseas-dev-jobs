@@ -106,7 +106,7 @@ export function JobsView({ initialList = null }: { initialList?: InitialList | n
   // The full postings behind the server-rendered cards are needed once a detail
   // is shown or the scores must follow a profile other than the sample.
   const needFull = showDetail || (profileLoaded && !isSampleProfile(profile))
-  const { data, loading, failed, load, loadFirst } = useJobsData(initialList?.query ?? null, needFull, ready)
+  const { data, loading, failed, load } = useJobsData(initialList?.query ?? null, needFull, ready)
 
   // Restore search, filters, sort and view from the URL (shared links) or from the last visit.
   useEffect(() => {
@@ -125,9 +125,9 @@ export function JobsView({ initialList = null }: { initialList?: InitialList | n
     // The list in the HTML is the default search; fetch only when another one was asked for (or with live data).
     const sameSearch = initialList && initial.q === initialList.query.what && initial.where === initialList.query.where
     if (!sameSearch) {
-      void loadFirst(initial.q, initial.where)
+      void load(initial.q, initial.where)
     }
-  }, [loadFirst, initialList])
+  }, [load, initialList])
 
   // A returning visitor with their own profile, filters or hidden jobs: the head
   // script hid the server-rendered list (see app/layout.tsx); show it once it is
