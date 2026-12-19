@@ -30,7 +30,7 @@ import {
 } from '@/lib/list-state'
 import { hideJob, isSaved, toggleSaved, unhideJob } from '@/lib/marks'
 import { scoreJob } from '@/lib/match'
-import { MOTION, tween } from '@/lib/motion'
+import { INTRO, MOTION, tween } from '@/lib/motion'
 import { isSampleProfile } from '@/lib/onboarding'
 import { minSalaryFromInput } from '@/lib/profile'
 import { fetchAnalysisMode } from '@/lib/modes'
@@ -107,6 +107,17 @@ export function JobsView({ initialList = null }: { initialList?: InitialList | n
   // is shown or the scores must follow a profile other than the sample.
   const needFull = showDetail || (profileLoaded && !isSampleProfile(profile))
   const { data, loading, failed, load } = useJobsData(initialList?.query ?? null, needFull, ready)
+
+  // First view: cards rise in turn and the rings fill and count up (CSS, see
+  // .odj-intro in globals.css). The class is in the server HTML, so it plays on
+  // the first paint, and comes off once the list has been shown long enough
+  // for every part to end, so later list changes use the regular motion.
+  const [intro, setIntro] = useState(true)
+  useEffect(() => {
+    if (loading || !intro) return
+    const timer = window.setTimeout(() => setIntro(false), INTRO.clearAfterMs)
+    return () => window.clearTimeout(timer)
+  }, [loading, intro])
 
   // Restore search, filters, sort and view from the URL (shared links) or from the last visit.
   useEffect(() => {
@@ -268,7 +279,7 @@ export function JobsView({ initialList = null }: { initialList?: InitialList | n
   const quiet = 'font-semibold text-soft underline decoration-line-strong/60 underline-offset-2 hover:text-fg hover:decoration-fg'
 
   return (
-    <div className="px-6 pb-24 pt-6 md:px-10">
+    <div className={`px-6 pb-24 pt-6 md:px-10${intro ? ' odj-intro' : ''}`} data-intro={intro ? 'on' : undefined}>
       <h1 className="text-3xl font-extrabold md:text-4xl">{t('nav.jobs')}</h1>
       {/* Who the list is ranked for, with one main action: a first-time visitor
           gets "Use your resume"; once they have a profile of their own, the

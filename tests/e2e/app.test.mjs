@@ -604,8 +604,9 @@ test('motion: rings, bars and chips animate to their values within 300 ms; cards
   const page = await newPage()
   await page.goto(BASE)
   await page.waitForSelector('[data-testid=summary]')
-  // The first view is still, and the motion code is not loaded before any input.
-  assert.ok(atFinal(await motionState(page)), 'first view shows final values at once')
+  // The first view only plays the CSS intro (tested below); the motion code is not loaded before any input.
+  await page.waitForFunction(() => !document.querySelector('.odj-intro'))
+  assert.ok(atFinal(await motionState(page)), 'first view reaches its final values')
   assert.equal(await page.getAttribute('html', 'data-motion'), null)
   await page.keyboard.press('Shift')
   await page.waitForSelector('html[data-motion=ready]', { state: 'attached' })
@@ -619,6 +620,49 @@ test('motion: rings, bars and chips animate to their values within 300 ms; cards
   await page.waitForTimeout(350)
   assert.equal(await filterAndSample(page), true, 'cards slide to their new place')
   await page.context().close()
+})
+
+/** The first view's CSS intro: which animations ran, with their timing, and the numbers shown. */
+const introState = (page) =>
+  page.evaluate(() => ({
+    on: document.querySelector('.odj-intro') !== null,
+    anims: document.getAnimations().filter((a) => a.animationName?.startsWith('odj-')).map((a) => {
+      const t = a.effect.getTiming()
+      const card = a.effect.target.closest('[data-testid=job-list] > li')
+      return { name: a.animationName, delay: Number(t.delay), duration: Number(t.duration), card: card ? [...card.parentElement.children].indexOf(card) : -1 }
+    }),
+    numbers: [...document.querySelectorAll('[data-testid=job-list] [data-testid=score]')].map((el) => ({ label: el.getAttribute('aria-label'), text: el.textContent.trim() })),
+  }))
+
+test('first view: cards rise in turn, rings fill and numbers count up, each within 300 ms, with CSS only', async () => {
+  const page = await newPage()
+  await page.goto(BASE)
+  const start = await introState(page)
+  assert.equal(start.on, true, 'the intro class is in the first HTML')
+  const names = new Set(start.anims.map((a) => a.name))
+  for (const n of ['odj-rise', 'odj-ring', 'odj-count']) assert.ok(names.has(n), `${n} plays (${[...names].join(', ')})`)
+  for (const a of start.anims) assert.ok(a.delay + a.duration <= 300, JSON.stringify(a))
+  const rise = start.anims.filter((a) => a.name === 'odj-rise').sort((x, y) => x.card - y.card)
+  assert.ok(rise.length >= 3, `cards rise: ${rise.length}`)
+  for (let i = 1; i < rise.length; i++) assert.ok(rise[i].delay >= rise[i - 1].delay, `cards rise in turn: ${rise.map((r) => r.delay)}`)
+  assert.ok(rise[1].delay > rise[0].delay, 'the second card waits for the first')
+  assert.equal(await page.getAttribute('html', 'data-motion'), null, 'no motion code needed')
+  await page.waitForFunction(() => !document.querySelector('.odj-intro'))
+  const end = await introState(page)
+  assert.equal(end.anims.length, 0, 'the intro is gone afterwards')
+  for (const n of end.numbers) assert.ok(n.label.includes(n.text) && /^\d+$/.test(n.text), JSON.stringify(n))
+  await page.context().close()
+})
+
+test('first view with reduced motion: no intro animation, the final numbers at once', async () => {
+  const context = await newContext({ reducedMotion: 'reduce' })
+  const page = await context.newPage()
+  await page.goto(BASE)
+  const now = await introState(page)
+  assert.equal(now.anims.length, 0, JSON.stringify(now.anims))
+  const shown = await page.evaluate(() => [...document.querySelectorAll('[data-testid=job-list] .odj-digits')].every((d) => getComputedStyle(d).display !== 'none'))
+  assert.equal(shown, true, 'the digits are shown, not a counter')
+  await context.close()
 })
 
 test('motion: with reduced motion the final state shows at once', async () => {

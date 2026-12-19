@@ -1,12 +1,13 @@
 'use client'
 import { m } from 'motion/react'
+import type { CSSProperties } from 'react'
 import { useMotionReady, useStill } from './motion-provider'
 import { ScoreRing } from './score-ring'
 import { verdict } from '@/lib/explain'
 import { useLang } from '@/lib/i18n'
 import { formatCad, type DictKey } from '@/lib/i18n-core'
 import type { CardReason, ListItem, ListJob } from '@/lib/list-state'
-import { MOTION, tween } from '@/lib/motion'
+import { introCardDelayMs, MOTION, tween } from '@/lib/motion'
 import type { TrackerEntry } from '@/lib/types'
 
 // Room under the card text for the labelled Save and Hide buttons (they sit on
@@ -105,7 +106,8 @@ export function JobCard({
       initial={reduced ? false : { opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ ...tween(MOTION.enterMs, reduced), layout: tween(MOTION.layoutMs, reduced) }}
-      className="relative"
+      className="odj-card relative"
+      style={{ '--intro-delay': `${introCardDelayMs(index)}ms` } as CSSProperties}
     >
       <button
         type="button"
@@ -114,8 +116,10 @@ export function JobCard({
         aria-current={active ? 'true' : undefined}
         data-job-id={job.id}
         className={`flex w-full items-center gap-4 rounded-card bg-panel p-4 text-left shadow-card transition ${
-          active ? 'ring-2 ring-accent' : 'hover:ring-2 hover:ring-line'
-        }`}
+          active
+            ? 'ring-2 ring-accent shadow-[0_16px_36px_-18px_rgba(31,75,255,0.6)]'
+            : 'hover:-translate-y-0.5 hover:ring-2 hover:ring-line motion-reduce:hover:translate-y-0'
+        } motion-reduce:transition-none`}
       >
         <ScoreRing score={match.score} label={t('score.aria', { n: match.score })} />
         <span className="min-w-0 flex-1">
