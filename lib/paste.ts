@@ -1,3 +1,4 @@
+import { salaryFromText } from './pay-text'
 import type { Job } from './types'
 
 const REMOTE = /\bremote\b/i
@@ -24,8 +25,7 @@ export function jobFromPaste(f: { title: string; company: string; location: stri
     remote: REMOTE.test(`${title} ${location} ${description}`),
     description,
     url,
-    salaryMin: null,
-    salaryMax: null,
+    ...(salaryFromText(description) ?? { salaryMin: null, salaryMax: null }),
     salaryPredicted: false,
     contractType: null,
     postedAt: new Date().toISOString(),

@@ -28,4 +28,18 @@ describe('jobFromPaste', () => {
     expect(job.description.length).toBe(12000)
     expect(job.remote).toBe(true)
   })
+
+  it('reads the posted pay, so the pay rule runs on pasted postings (minimum 80,000 CAD a year)', () => {
+    const low = jobFromPaste({ ...base, text: `${base.text} Pay: $35/hour.` })
+    expect([low.salaryMin, low.salaryMax]).toEqual([72_800, 72_800])
+    expect(scoreJob(low, DEFAULT_PROFILE).blockers).toContain('pay')
+    const ok = jobFromPaste({ ...base, text: `${base.text} Pay: $40/hour.` })
+    expect(ok.salaryMax).toBe(83_200)
+    expect(scoreJob(ok, DEFAULT_PROFILE).blockers).not.toContain('pay')
+  })
+
+  it('leaves the salary empty when the posting gives none or gives it only in USD', () => {
+    expect(jobFromPaste(base)).toMatchObject({ salaryMin: null, salaryMax: null })
+    expect(jobFromPaste({ ...base, text: `${base.text} Salary: US$60,000.` })).toMatchObject({ salaryMin: null, salaryMax: null })
+  })
 })
