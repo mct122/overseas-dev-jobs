@@ -173,7 +173,10 @@ Each posting is scored with the current scorer and profile. The report lists:
   **Redundant** counts fires on postings whose weighted fit alone (before any
   blocker) was already below the apply threshold: a blocker whose fires are all
   redundant does no work on these labels, so it is the first to re-check once
-  there are more labels. The CLI prints the same counts on one line.
+  there are more labels. **Near** is the part of the redundant fires whose
+  weighted fit was within 10 points of the threshold (55 to 64): far below is
+  dead weight, near the line is a rule that a small weight change would make
+  decisive. The CLI prints the same counts on one line.
 
 With about 20 postings these numbers are rough: one posting moves accuracy by
 5 points. Report them with the sample size.
@@ -193,6 +196,12 @@ and 3 of the 11 "not a development role" fires were on postings the weights
 alone already scored below 65. So on these labels only 8 blocker fires changed
 the outcome (apply by the weights, skip after the blocker), all of them "not a
 development role". Another reader suggested this count.
+
+Near vs. far (2026-12-20, same labels, also a reader's suggestion): all 3
+redundant "not a development role" fires were near the threshold (weighted fit
+56, 58 and 60), while the one "title above my level" fire was far below it (53).
+So the role rule is one weight change away from deciding three more postings,
+and the level rule has still not been tested close to the line.
 
 ## Probe pairs
 

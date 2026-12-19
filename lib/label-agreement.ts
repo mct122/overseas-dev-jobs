@@ -85,7 +85,16 @@ export type BlockerCount = {
   firedOnApply: number
   /** Fires on postings whose weighted fit alone (before any blocker) was already below the apply threshold. */
   redundant: number
+  /**
+   * The redundant fires that were close to the threshold (within NEAR_THRESHOLD_MARGIN
+   * points below it). Far below is dead weight; near the line is a rule that a small
+   * weight change would make decisive, so it is the first to re-check.
+   */
+  redundantNear: number
 }
+
+/** Points below the apply threshold that still count as "near" it for redundant fires. */
+export const NEAR_THRESHOLD_MARGIN = 10
 
 /** The weighted fit before blockers and the role cap: what the weights alone say. */
 export function weightedFit(m: MatchResult): number {
@@ -103,6 +112,10 @@ export function blockerCoverage(scored: ScoredPosting[]): BlockerCount[] | null 
       fired: hit.length,
       firedOnApply: hit.filter((p) => p.label === 'apply').length,
       redundant: hit.filter((p) => weightedFit(p.match!) < APPLY_THRESHOLD).length,
+      redundantNear: hit.filter((p) => {
+        const fit = weightedFit(p.match!)
+        return fit < APPLY_THRESHOLD && fit >= APPLY_THRESHOLD - NEAR_THRESHOLD_MARGIN
+      }).length,
     }
   })
 }
@@ -237,11 +250,12 @@ export function agreementMarkdown(r: AgreementReport, opts: { source: string; da
         (never.length ? ` Never fired (untested by these labels): ${never.join(', ')}.` : ' Every blocker fired at least once.'),
       '',
       '',
-      `"Redundant" counts fires on postings the weights alone already put below ${r.threshold}: a blocker whose fires are all redundant does no work on these labels.`,
+      `"Redundant" counts fires on postings the weights alone already put below ${r.threshold}: a blocker whose fires are all redundant does no work on these labels. ` +
+        `"Near" is the part of those within ${NEAR_THRESHOLD_MARGIN} points of ${r.threshold}: a small weight change would make the blocker decide those postings, so re-check them first.`,
       '',
-      '| Blocker | Fired | On apply | Redundant |',
-      '|---|---:|---:|---:|',
-      ...r.blockerCoverage.map((c) => `| ${c.blocker} | ${c.fired} | ${c.firedOnApply} | ${c.redundant} |`),
+      '| Blocker | Fired | On apply | Redundant | Redundant, near |',
+      '|---|---:|---:|---:|---:|',
+      ...r.blockerCoverage.map((c) => `| ${c.blocker} | ${c.fired} | ${c.firedOnApply} | ${c.redundant} | ${c.redundantNear} |`),
     )
   }
   lines.push('', `## Misclassified at ${r.threshold} (${r.misclassified.length})`, '')
