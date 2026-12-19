@@ -8,10 +8,10 @@ CI repeats every run below on each push (see the CI badge in the README).
 | Level | Tests | Passed | Failed | Notes |
 |---|---:|---:|---:|---|
 | Static (ESLint, `tsc --noEmit`) | 2 checks | 2 | 0 | No warnings |
-| Unit | 252 | 252 | 0 | 21 files |
+| Unit | 253 | 253 | 0 | 21 files |
 | Integration (API routes, job sources + cache with faked network) | 13 | 13 | 0 | 3 files |
 | System / E2E (production build, Chromium) | 48 | 48 | 0 | axe: 0 violations of any impact |
-| **Total** | **315** | **315** | **0** | |
+| **Total** | **316** | **316** | **0** | |
 
 Exit criteria from the plan: **met**.
 
@@ -22,9 +22,9 @@ Run on Linux with Playwright Chromium (Node 22) for the first-view motion change
 | Metric | Result | Threshold |
 |---|---:|---:|
 | Lines | **99.63%** | 90% |
-| Branches | **94.45%** | 80% |
-| Functions | 99.60% | - |
-| Statements | 98.94% | - |
+| Branches | **94.46%** | 80% |
+| Functions | 99.61% | - |
+| Statements | 98.95% | - |
 
 Uncovered lines are defensive fallbacks (for example, re-throwing an unexpected error in `app/api/analyze/route.ts:17`, a missing-value guard in `lib/salary.ts`). UI components are covered by the E2E level instead of line coverage.
 

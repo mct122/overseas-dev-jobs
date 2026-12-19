@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import example from '../fixtures/label-sample.example.json'
-import { agreementMarkdown, blockerCoverage, labelAgreement, parseLabelSample, weightedFit, type LabelSample } from '@/lib/label-agreement'
+import { agreementMarkdown, blockerCoverage, labelAgreement, NEAR_THRESHOLD_MARGIN, parseLabelSample, weightedFit, type LabelSample } from '@/lib/label-agreement'
 import { APPLY_THRESHOLD, ROLE_GATE_CAP } from '@/lib/match'
 import { MATCH_BLOCKERS } from '@/lib/types'
 
@@ -110,6 +110,7 @@ describe('blocker coverage', () => {
       expect(x.firedOnApply).toBe(hit.filter((p) => p.label === 'apply').length)
       expect(x.redundant).toBe(hit.filter((p) => weightedFit(p.match!) < APPLY_THRESHOLD).length)
       expect(x.redundant).toBeLessThanOrEqual(x.fired)
+      expect(x.redundantNear).toBeLessThanOrEqual(x.redundant)
     }
     // The relocation "apply" in Toronto fires the location blocker on an apply.
     expect(c.find((x) => x.blocker === 'location')!.firedOnApply).toBeGreaterThan(0)
@@ -125,7 +126,7 @@ describe('blocker coverage', () => {
   })
 
   it('reports every blocker fired when none is missing', () => {
-    const all = MATCH_BLOCKERS.map((blocker) => ({ blocker, fired: 1, firedOnApply: 0, redundant: 0 }))
+    const all = MATCH_BLOCKERS.map((blocker) => ({ blocker, fired: 1, firedOnApply: 0, redundant: 0, redundantNear: 0 }))
     expect(agreementMarkdown({ ...r, blockerCoverage: all }, { source: 'x', date: 'd' })).toContain('Every blocker fired at least once.')
   })
 
@@ -141,10 +142,26 @@ describe('blocker coverage', () => {
     expect(weightedFit(at(80).match)).toBe(80)
   })
 
+  it('splits redundant fires into near the threshold and far below it', () => {
+    const base = r.scored.find((p) => p.match!.blockers.length > 0)!
+    const at = (fit: number) => ({
+      ...base,
+      match: { ...base.match!, blockers: ['pay' as const], breakdown: { skills: fit, location: 0, level: 0, pay: 0, japanese: 0, penalty: -40, roleCap: 0 } },
+    })
+    const c = (...fits: number[]) => blockerCoverage(fits.map(at))!.find((x) => x.blocker === 'pay')!
+    const edge = APPLY_THRESHOLD - NEAR_THRESHOLD_MARGIN
+    expect(c(APPLY_THRESHOLD - 1)).toMatchObject({ redundant: 1, redundantNear: 1 })
+    expect(c(edge)).toMatchObject({ redundant: 1, redundantNear: 1 })
+    expect(c(edge - 1)).toMatchObject({ redundant: 1, redundantNear: 0 })
+    expect(c(APPLY_THRESHOLD)).toMatchObject({ redundant: 0, redundantNear: 0 })
+    expect(c(APPLY_THRESHOLD - 1, edge - 1, 90)).toMatchObject({ fired: 3, redundant: 2, redundantNear: 1 })
+  })
+
   it('explains and tabulates redundant fires in the report', () => {
     const md = agreementMarkdown(r, { source: 'x', date: 'd' })
     expect(md).toContain(`already put below ${r.threshold}`)
-    expect(md).toContain('| Blocker | Fired | On apply | Redundant |')
+    expect(md).toContain('| Blocker | Fired | On apply | Redundant | Redundant, near |')
+    expect(md).toContain(`within ${NEAR_THRESHOLD_MARGIN} points of ${r.threshold}`)
   })
 
   it('is null with the labelling-time scorer (no breakdown to count)', () => {

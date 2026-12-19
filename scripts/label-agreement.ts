@@ -33,8 +33,8 @@ console.log(
 )
 if (report.blockerCoverage) {
   console.log(
-    `blockers fired (on apply, redundant): ` +
-      report.blockerCoverage.map((c) => `${c.blocker} ${c.fired} (${c.firedOnApply}, ${c.redundant})`).join(', ') +
+    `blockers fired (on apply, redundant, near): ` +
+      report.blockerCoverage.map((c) => `${c.blocker} ${c.fired} (${c.firedOnApply}, ${c.redundant}, ${c.redundantNear})`).join(', ') +
       ` · ${report.withSalary}/${report.n} with a posted salary`,
   )
 }
