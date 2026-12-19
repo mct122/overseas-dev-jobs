@@ -2,9 +2,10 @@
 import { m } from 'motion/react'
 import { useStill } from './motion-provider'
 import { scoreBand } from '@/lib/match'
+import type { CSSProperties } from 'react'
 import { MOTION, ringOffset, tween } from '@/lib/motion'
 
-/** Circular match score; `label` is the full accessible name ("Match score 92 out of 100"). Cobalt for strong matches, navy and slate below. The ring fills up to the score. */
+/** Circular match score; `label` is the full accessible name ("Match score 92 out of 100"). Cobalt for strong matches, navy and slate below. The ring fills up to the score; on the first view of the list it also counts up (CSS only). */
 export function ScoreRing({ score, size = 56, label }: { score: number; size?: number; label?: string }) {
   const reduced = useStill()
   const r = (size - 7) / 2
@@ -29,10 +30,16 @@ export function ScoreRing({ score, size = 56, label }: { score: number; size?: n
           animate={{ strokeDashoffset: offset }}
           transition={tween(MOTION.ringMs, reduced)}
           data-ring-offset={offset.toFixed(2)}
+          className="odj-ring"
+          style={{ '--ring-c': c } as CSSProperties}
         />
       </svg>
-      <span className="absolute inset-0 flex items-center justify-center text-base font-extrabold tabular-nums" style={{ color }}>
-        {score}
+      {/* On the first view CSS counts --odj-n up to the score in ::after while the digits wait (see .odj-intro). */}
+      <span
+        className="odj-score absolute inset-0 flex items-center justify-center text-base font-extrabold tabular-nums"
+        style={{ color, '--odj-n': score } as CSSProperties}
+      >
+        <span className="odj-digits">{score}</span>
       </span>
     </div>
   )

@@ -20,6 +20,29 @@ export const MOTION = {
   chipMaxDelayMs: 140,
 } as const
 
+/**
+ * The first view of the Jobs list: cards rise in turn, score rings fill and
+ * their numbers count up. Plain CSS (app/globals.css, `.odj-intro`), so it
+ * plays on the first paint without loading the motion code, and the OS
+ * "reduce motion" setting turns it off. Every part ends by MAX_TRANSITION_MS.
+ */
+export const INTRO = {
+  /** One card rising into place. */
+  cardMs: 180,
+  /** Delay between cards, capped so the last card still ends within MAX_TRANSITION_MS. */
+  cardStepMs: 40,
+  cardMaxDelayMs: 120,
+  /** A ring filling and its number counting up from 0. */
+  ringMs: 300,
+  /** When the intro class comes off, after every part has ended. */
+  clearAfterMs: 600,
+} as const
+
+/** Delay before card number `index` (0-based) rises on the first view, in ms. */
+export function introCardDelayMs(index: number): number {
+  return Math.min(Math.max(0, index) * INTRO.cardStepMs, INTRO.cardMaxDelayMs)
+}
+
 /** Ease-out (fast start, gentle stop), as a cubic-bezier. */
 export const EASE_OUT = [0.22, 1, 0.36, 1] as const
 

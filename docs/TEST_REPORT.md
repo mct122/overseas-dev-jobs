@@ -1,6 +1,6 @@
 # Test report
 
-**Run date:** 2026-12-16 · **Build:** this pull request · **Plan:** [TEST_PLAN.md](TEST_PLAN.md) · Japanese: [TEST_REPORT.ja.md](TEST_REPORT.ja.md)
+**Run date:** 2026-12-19 · **Build:** this pull request · **Plan:** [TEST_PLAN.md](TEST_PLAN.md) · Japanese: [TEST_REPORT.ja.md](TEST_REPORT.ja.md)
 CI repeats every run below on each push (see the CI badge in the README).
 
 ## 1. Summary
@@ -8,23 +8,23 @@ CI repeats every run below on each push (see the CI badge in the README).
 | Level | Tests | Passed | Failed | Notes |
 |---|---:|---:|---:|---|
 | Static (ESLint, `tsc --noEmit`) | 2 checks | 2 | 0 | No warnings |
-| Unit | 232 | 232 | 0 | 19 files |
+| Unit | 252 | 252 | 0 | 21 files |
 | Integration (API routes, job sources + cache with faked network) | 13 | 13 | 0 | 3 files |
-| System / E2E (production build, Chromium) | 46 | 46 | 0 | axe: 0 violations of any impact |
-| **Total** | **287** | **287** | **0** | |
+| System / E2E (production build, Chromium) | 48 | 48 | 0 | axe: 0 violations of any impact |
+| **Total** | **315** | **315** | **0** | |
 
 Exit criteria from the plan: **met**.
 
-Run on Windows with Google Chrome (Node 24); CI repeats the run on Linux.
+Run on Linux with Playwright Chromium (Node 22) for the first-view motion change (S-47, S-48); CI repeats the run on each push.
 
 ## 2. Coverage (unit + integration, `lib/` and `app/api/`)
 
 | Metric | Result | Threshold |
 |---|---:|---:|
-| Lines | **99.61%** (766/769) | 90% |
-| Branches | **94.05%** (886/942) | 80% |
-| Functions | 99.58% (237/238) | - |
-| Statements | 98.98% (973/983) | - |
+| Lines | **99.63%** | 90% |
+| Branches | **94.45%** | 80% |
+| Functions | 99.60% | - |
+| Statements | 98.94% | - |
 
 Uncovered lines are defensive fallbacks (for example, re-throwing an unexpected error in `app/api/analyze/route.ts:17`, a missing-value guard in `lib/salary.ts`). UI components are covered by the E2E level instead of line coverage.
 
@@ -55,7 +55,7 @@ Uncovered lines are defensive fallbacks (for example, re-throwing an unexpected 
 | I-08 – I-11 | Pass (4 tests) | `tests/unit/jobs.test.ts` (live, fake network, temporary cache folder) |
 | U-34 – U-35 Resume reading, scored for you or the sample | Pass (7 tests) | `tests/unit/resume.test.ts` |
 | U-37 Blind labels | Pass (7 tests) | `tests/unit/blind-label.test.ts` |
-| S-01 – S-46 | Pass (46 tests) | `tests/e2e/app.test.mjs` |
+| S-01 – S-48 | Pass (48 tests) | `tests/e2e/app.test.mjs` |
 
 Screens checked by eye after the E2E run (demo mode):
 

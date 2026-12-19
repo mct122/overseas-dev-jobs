@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { chipDelayMs, EASE_OUT, fillFraction, MAX_TRANSITION_MS, MOTION, ringOffset, tween } from '@/lib/motion'
+import { chipDelayMs, EASE_OUT, fillFraction, INTRO, introCardDelayMs, MAX_TRANSITION_MS, MOTION, ringOffset, tween } from '@/lib/motion'
 
 describe('motion timings', () => {
   it('keeps every transition within 300 ms', () => {
@@ -15,6 +15,20 @@ describe('motion timings', () => {
 
   it('converts to seconds with an ease-out curve', () => {
     expect(tween(300, false, 60)).toEqual({ duration: 0.3, delay: 0.06, ease: EASE_OUT })
+  })
+})
+
+describe('first-view intro', () => {
+  it('staggers the cards, and the last card and every ring still end by 300 ms', () => {
+    expect([0, 1, 2, 3].map(introCardDelayMs)).toEqual([0, 40, 80, 120])
+    for (const n of [1, 6, 50]) expect(introCardDelayMs(n - 1) + INTRO.cardMs).toBeLessThanOrEqual(MAX_TRANSITION_MS)
+    expect(INTRO.ringMs).toBeLessThanOrEqual(MAX_TRANSITION_MS)
+    expect(introCardDelayMs(-3)).toBe(0)
+  })
+
+  it('takes the intro class off only after every part has ended', () => {
+    expect(INTRO.clearAfterMs).toBeGreaterThan(INTRO.cardMaxDelayMs + INTRO.cardMs)
+    expect(INTRO.clearAfterMs).toBeGreaterThan(INTRO.ringMs)
   })
 })
 
