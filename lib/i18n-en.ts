@@ -320,6 +320,7 @@ export const EN = {
   'city.legend': 'Tower height and colour = match',
   'city.legendTitle': 'How to read the city',
   'city.legendRing': 'Ring = remote jobs',
+  'city.legendTop': '#1–#3 = best matches',
   'city.ringLabel': 'Remote jobs (ring)',
   'city.legendRange': 'low → high',
   'city.motion': 'Motion',

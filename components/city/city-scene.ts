@@ -4,7 +4,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
-import { DISTRICTS, RING, inPolygons, nearestWithin, riseEndMs, riseProgress, separateLabels, type CityLayout, type DistrictKey, type MapPolygon } from '@/lib/city'
+import { DISTRICTS, RING, inPolygons, nearestWithin, riseEndMs, riseProgress, separateLabels, topMarks, type CityLayout, type DistrictKey, type MapPolygon } from '@/lib/city'
 import MAP_DATA from '@/lib/city-map.json'
 
 // The 3D job city: an imperative Three.js scene, loaded only by the 3D page.
@@ -37,7 +37,7 @@ export type CitySceneOptions = {
   onCameraMove?: () => void
 }
 
-type TowerMesh = { id: string; group: THREE.Group; body: THREE.Mesh; beam: THREE.Mesh; tag: CSS2DObject; index: number }
+type TowerMesh = { id: string; group: THREE.Group; body: THREE.Mesh; beam: THREE.Mesh; tag: CSS2DObject; rank: CSS2DObject | null; index: number }
 
 const BG = 0x070d1a
 const VIEW_DISTANCE = 78
@@ -60,6 +60,8 @@ export class CityScene {
   private start = performance.now()
   private selected: string | null = null
   private hovered: string | null = null
+  /** False until the shaders are compiled off the main thread (no long task on first paint). */
+  private compiled = false
   private still: boolean
   private running = false
   private target = CENTRE.clone()
@@ -123,6 +125,15 @@ export class CityScene {
     document.addEventListener('visibilitychange', this.onVisibility)
     this.fit()
     this.play()
+    // Compile the shaders in parallel (KHR_parallel_shader_compile) before the first frame, instead of
+    // in one long blocking task inside the first render.
+    const compile = typeof this.renderer.compileAsync === 'function' ? this.renderer.compileAsync(this.scene, this.camera) : Promise.resolve()
+    compile
+      .catch(() => undefined)
+      .then(() => {
+        this.compiled = true
+        this.draw()
+      })
   }
 
   private track<T extends { dispose: () => void }>(thing: T): T {
@@ -250,8 +261,10 @@ export class CityScene {
     const beamGeo = this.track(new THREE.RingGeometry(1.0, 1.45, 40))
     beamGeo.rotateX(-Math.PI / 2)
 
+    const marks = topMarks(layout.towers)
     layout.towers.forEach((t, index) => {
       const color = new THREE.Color(t.color)
+      const mark = marks.get(t.id)
       const group = new THREE.Group()
       group.position.set(t.x, t.y, t.z)
       const body = new THREE.Mesh(
@@ -260,18 +273,35 @@ export class CityScene {
       )
       body.scale.y = t.height
       body.userData.id = t.id
+      // The best few jobs stand wider, so they are found at a glance.
+      if (mark !== undefined) body.scale.x = body.scale.z = 1.45
       const cap = new THREE.Mesh(capGeo, this.track(new THREE.MeshBasicMaterial({ color: color.clone().multiplyScalar(1.5) })))
       cap.position.y = t.height
+      if (mark !== undefined) cap.scale.set(1.45, 1, 1.45)
       const beam = new THREE.Mesh(beamGeo, this.track(new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, side: THREE.DoubleSide })))
       beam.position.y = 0.08
       group.add(body, cap, beam)
       if (t.district === 'remote') group.add(new THREE.Mesh(padGeo, padMat))
-      const tag = this.label(`${t.company.replace(/\s*\(fictional\)$/i, '')} · ${t.score}`, 'city-tag')
+      // Company and score, and the job title under them.
+      const el = document.createElement('div')
+      el.className = 'city-tag'
+      const head = document.createElement('b')
+      head.textContent = `${t.company.replace(/\s*\(fictional\)$/i, '')} · ${t.score}`
+      const sub = document.createElement('span')
+      sub.textContent = t.title
+      el.append(head, sub)
+      const tag = new CSS2DObject(el)
       tag.position.y = t.height + 1.3
       tag.visible = false
       group.add(tag)
+      let rank: CSS2DObject | null = null
+      if (mark !== undefined) {
+        rank = this.label(`#${mark + 1}`, 'city-rank')
+        rank.position.y = t.height + 1
+        group.add(rank)
+      }
       this.scene.add(group)
-      this.towers.push({ id: t.id, group, body, beam, tag, index })
+      this.towers.push({ id: t.id, group, body, beam, tag, rank, index })
     })
   }
 
@@ -423,6 +453,7 @@ export class CityScene {
   }
 
   private draw() {
+    if (!this.compiled) return
     const ms = performance.now() - this.start
     const still = this.still
     const t = ms / 1000
@@ -431,6 +462,7 @@ export class CityScene {
       tower.group.scale.y = Math.max(0.001, k)
       const lit = tower.id === this.selected || tower.id === this.hovered
       tower.tag.visible = lit && k > 0.99
+      if (tower.rank) tower.rank.visible = !tower.tag.visible && k > 0.99
       const sel = tower.id === this.selected
       ;(tower.beam.material as THREE.MeshBasicMaterial).opacity = sel ? (still ? 0.85 : 0.7 + Math.sin(t * 4) * 0.2) : 0
       tower.beam.scale.setScalar(sel && !still ? 1 + Math.sin(t * 4) * 0.08 : 1)
@@ -469,8 +501,10 @@ export class CityScene {
 
   /** Nudge area names apart from each other and from the job tags shown, so no two labels overlap. */
   private layoutLabels() {
+    // Job tags stay put; rank badges move first, then area names.
     const tags = this.towers.filter((tw) => tw.tag.visible).map((tw) => tw.tag.element as HTMLElement)
-    const els = [...tags, ...this.areaTags]
+    const ranks = this.towers.filter((tw) => tw.rank?.visible).map((tw) => tw.rank!.element as HTMLElement)
+    const els = [...tags, ...ranks, ...this.areaTags]
     const boxes = els.map((el, i) => {
       const r = el.getBoundingClientRect()
       const prev = parseFloat(el.style.translate.split(' ')[1] || '0') || 0

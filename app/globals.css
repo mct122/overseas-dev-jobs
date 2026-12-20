@@ -128,13 +128,36 @@ html[data-list-wait] [data-testid="job-list"] {
   border-color: rgba(47, 111, 237, 0.9);
   background: rgba(16, 36, 84, 0.85);
 }
+.city-rank {
+  font-size: 12px;
+  font-weight: 800;
+  color: #0b1426;
+  background: #a3e635;
+  padding: 0 6px;
+  border-radius: 999px;
+  pointer-events: none;
+  box-shadow: 0 0 10px rgba(163, 230, 53, 0.6);
+}
+.city-tag b {
+  display: block;
+}
+.city-tag span {
+  display: block;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 600;
+  font-size: 12px;
+  opacity: 0.92;
+}
 .city-tag {
+  text-align: center;
   font-size: 12px;
   font-weight: 700;
   color: #fff;
   background: rgba(47, 111, 237, 0.88);
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: 12px;
   white-space: nowrap;
   pointer-events: none;
   box-shadow: 0 0 14px rgba(47, 111, 237, 0.6);

@@ -22,6 +22,7 @@ import {
   inRing,
   inPolygons,
   separateLabels,
+  topMarks,
   type CityJob,
   type MapPolygon,
 } from '@/lib/city'
@@ -258,6 +259,15 @@ describe('3D job city: labels', () => {
         const a = placed[i], b = placed[j]
         expect(a.top < b.bottom && a.bottom > b.top).toBe(false)
       }
+  })
+})
+
+describe('3D job city: the best matches stand out', () => {
+  it('marks the three best jobs #1, #2, #3 by score, and carries each job title for its tag', () => {
+    const jobs: CityJob[] = [55, 91, 70, 88, 91].map((score, i) => ({ id: `j${i}`, title: `Job ${i}`, company: `Co ${i}`, location: 'Vancouver, BC', remote: false, score }))
+    const layout = layoutCity(jobs)
+    expect([...topMarks(layout.towers)]).toEqual([['j1', 0], ['j4', 1], ['j3', 2]])
+    expect(layout.towers.find((t) => t.id === 'j2')?.title).toBe('Job 2')
   })
 })
 

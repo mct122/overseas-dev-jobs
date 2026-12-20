@@ -323,6 +323,7 @@ export const JA: Dict = {
   'city.legend': '塔の高さと色＝相性',
   'city.legendTitle': '3Dシティの見方',
   'city.legendRing': '輪＝リモート求人',
+  'city.legendTop': '#1〜#3＝相性が特に高い求人',
   'city.ringLabel': 'リモート求人（輪）',
   'city.legendRange': '低 → 高',
   'city.motion': '動き',
