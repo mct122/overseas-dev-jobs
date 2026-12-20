@@ -1480,7 +1480,6 @@ test('3D city: drag turns the camera without picking, zoom and reset buttons, ma
   assert.equal(await stage.getAttribute('data-camera'), 'auto')
   // One finger up and down still scrolls the page on a phone.
   assert.equal(await canvas.evaluate((el) => el.style.touchAction), 'pan-y')
-  const before = await page.textContent('[data-testid=city-picked]')
   const box = await canvas.boundingBox()
   await page.mouse.move(box.x + 60, box.y + box.height - 60)
   await page.mouse.down()
@@ -1488,7 +1487,9 @@ test('3D city: drag turns the camera without picking, zoom and reset buttons, ma
   await page.mouse.up()
   assert.equal(await stage.getAttribute('data-camera'), 'moved')
   assert.equal(await page.locator('[data-testid=city-list] button[aria-pressed=true]').count(), 0, 'a drag picks nothing')
-  assert.equal(await page.textContent('[data-testid=city-picked]'), before)
+  // Still touring (the tour may have moved on meanwhile): nothing was picked.
+  assert.equal(await page.locator('[data-testid=city-touring]').count(), 1)
+  assert.equal(await page.locator('[data-testid=city-picked]').getAttribute('aria-live'), 'off')
   await page.click('[data-testid=city-reset-view]')
   assert.equal(await stage.getAttribute('data-camera'), 'auto')
   await page.click('[data-testid=city-zoom-in]')
