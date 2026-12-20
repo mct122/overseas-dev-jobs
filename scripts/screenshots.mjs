@@ -37,6 +37,9 @@ try {
     await page.waitForFunction((l) => document.documentElement.lang === l, lang) // Japanese strings load on demand
     await page.click('[data-job-id]')
     await page.waitForSelector('[data-testid=summary]')
+    // Let the first-view intro and the ring fill end, so the numbers are final.
+    await page.waitForFunction(() => !document.querySelector('.odj-intro'))
+    await page.waitForTimeout(500)
     await page.screenshot({ path: `docs/screenshot-jobs-${lang}.png` })
     await page.context().close()
   }
