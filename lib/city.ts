@@ -132,6 +132,8 @@ export type Tower = {
   id: string
   district: DistrictKey
   company: string
+  /** Job title, shown with the company when the tower is picked or hovered. */
+  title: string
   score: number
   x: number
   /** Height of the tower's base: 0 on land, RING.y on the remote ring. */
@@ -186,6 +188,7 @@ export function layoutCity(jobs: CityJob[], max = MAX_TOWERS): CityLayout {
           id: j.id,
           district: d.key,
           company,
+          title: j.title,
           score: j.score,
           x: cx + (col - (cols - 1) / 2) * TOWER_SPACING,
           y: 0,
@@ -206,6 +209,7 @@ export function layoutCity(jobs: CityJob[], max = MAX_TOWERS): CityLayout {
       id: j.id,
       district: 'remote',
       company: j.company,
+      title: j.title,
       score: j.score,
       x: Math.cos(angle) * RING.radius,
       y: RING.y,
@@ -225,6 +229,14 @@ export function layoutCity(jobs: CityJob[], max = MAX_TOWERS): CityLayout {
 export const TOUR_SIZE = 6
 /** How long the tour stays on one tower. */
 export const TOUR_MS = 4000
+
+/** The best few jobs get a rank badge (#1, #2, #3) and a wider tower, so they stand out at a glance. */
+export const TOP_MARKS = 3
+
+/** Rank (0-based) of each of the best TOP_MARKS towers, by score. */
+export function topMarks(towers: Tower[], size = TOP_MARKS): Map<string, number> {
+  return new Map(tourOrder(towers, size).map((id, i) => [id, i]))
+}
 
 export function tourOrder(towers: Tower[], size = TOUR_SIZE): string[] {
   return [...towers]

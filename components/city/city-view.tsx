@@ -258,6 +258,10 @@ export function CityView() {
                   <span className="whitespace-nowrap text-soft">{t('city.legendRange')}</span>
                 </span>
               </li>
+              <li className="flex items-center gap-2" data-testid="city-legend-top">
+                <span aria-hidden="true" className="rounded-full bg-[#a3e635] px-1.5 text-xs font-extrabold text-[#0b1426]">#1</span>
+                <span>{t('city.legendTop')}</span>
+              </li>
               <li className="flex items-center gap-2" data-testid="city-legend-ring">
                 <span aria-hidden="true" className="h-3.5 w-3.5 rounded-full border-2 border-[#2f6fed]" />
                 <span>{t('city.legendRing')}</span>

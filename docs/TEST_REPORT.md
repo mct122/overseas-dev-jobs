@@ -8,7 +8,7 @@ CI repeats every run below on each push (see the CI badge in the README).
 | Level | Tests | Passed | Failed | Notes |
 |---|---:|---:|---:|---|
 | Static (ESLint, `tsc --noEmit`) | 2 checks | 2 | 0 | No warnings |
-| Unit | 294 | 294 | 0 | 23 files |
+| Unit | 295 | 295 | 0 | 23 files |
 | Integration (API routes, job sources + cache with faked network) | 13 | 13 | 0 | 3 files |
 | System / E2E (production build, Chromium) | 54 | 54 | 0 | axe: 0 violations of any impact |
 | **Total** | **351** | **351** | **0** | |
@@ -55,7 +55,7 @@ Uncovered lines are defensive fallbacks (for example, re-throwing an unexpected 
 | I-08 – I-11 | Pass (4 tests) | `tests/unit/jobs.test.ts` (live, fake network, temporary cache folder) |
 | U-34 – U-35 Resume reading, scored for you or the sample | Pass (7 tests) | `tests/unit/resume.test.ts` |
 | U-37 Blind labels | Pass (7 tests) | `tests/unit/blind-label.test.ts` |
-| U-38 3D job city layout | Pass (22 tests) | `tests/unit/city.test.ts` |
+| U-38 3D job city layout | Pass (23 tests) | `tests/unit/city.test.ts` |
 | S-01 – S-54 | Pass (54 tests) | `tests/e2e/app.test.mjs` |
 
 Screens checked by eye after the E2E run (demo mode):
@@ -79,6 +79,8 @@ The city now stands on a real map of Metro Vancouver: land, lakes and rivers, pa
 ### 3D job city: labels and legend (re-review)
 
 A second review of the live page (79/100) found area names and job tags overlapping round Vancouver, a ring of remote jobs that first-time visitors could not read, and a small legend. Labels now make room for each other every frame (`separateLabels` in `lib/city.ts`: job tags stay put, area names take the smallest shift that clears them), the ring carries its own label ("Remote jobs (ring)"), and the legend is larger with an entry for the ring. Three unit tests cover the label rule.
+
+A third pass made the best matches easy to find: the three best jobs stand wider with a #1–#3 badge (`topMarks`), a picked or hovered tower shows the job title under the company and score, and the shaders compile in parallel before the first frame (`compileAsync`) so the first paint has no long shader-compile task. One unit test covers the ranks and titles.
 
 ### Blind labelling round
 
