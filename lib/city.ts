@@ -269,3 +269,29 @@ export function inRing(ring: [number, number][], x: number, z: number): boolean 
 export function inPolygons(polygons: MapPolygon[], x: number, z: number): boolean {
   return polygons.some(([outer, ...holes]) => inRing(outer, x, z) && !holes.some((h) => inRing(h, x, z)))
 }
+
+/** A label on screen, in pixels. `fixed` labels (job tags) never move; the others make room for them. */
+export type LabelBox = { left: number; right: number; top: number; bottom: number; fixed?: boolean }
+
+/**
+ * Vertical nudges (px) that keep labels from overlapping: fixed labels stay put, then each other
+ * label takes the smallest shift (0, up, down, up further…) that clears every label already placed.
+ */
+export function separateLabels(boxes: LabelBox[], gap = 2, tries = 8): number[] {
+  const dy = boxes.map(() => 0)
+  const placed: LabelBox[] = []
+  const hits = (b: LabelBox, d: number) =>
+    placed.some((p) => b.left < p.right + gap && b.right > p.left - gap && b.top + d < p.bottom + gap && b.bottom + d > p.top - gap)
+  const order = boxes.map((_, i) => i).sort((a, b) => Number(!!boxes[b].fixed) - Number(!!boxes[a].fixed))
+  for (const i of order) {
+    const b = boxes[i]
+    if (!b.fixed) {
+      const step = b.bottom - b.top + gap
+      const shifts = [0, ...Array.from({ length: tries }, (_, k) => (k % 2 ? 1 : -1) * Math.ceil((k + 1) / 2) * step)]
+      dy[i] = shifts.find((d) => !hits(b, d)) ?? 0
+    }
+    placed.push({ ...b, top: b.top + dy[i], bottom: b.bottom + dy[i] })
+  }
+  return dy
+}
+

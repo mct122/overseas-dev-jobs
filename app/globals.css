@@ -119,12 +119,17 @@ html[data-list-wait] [data-testid="job-list"] {
 }
 @media (max-width: 640px) {
   .city-area {
-    font-size: 10px;
+    font-size: 11px;
     padding: 0 6px;
   }
 }
+.city-ring {
+  color: #cfe0ff;
+  border-color: rgba(47, 111, 237, 0.9);
+  background: rgba(16, 36, 84, 0.85);
+}
 .city-tag {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   color: #fff;
   background: rgba(47, 111, 237, 0.88);

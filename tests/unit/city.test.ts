@@ -21,6 +21,7 @@ import {
   project,
   inRing,
   inPolygons,
+  separateLabels,
   type CityJob,
   type MapPolygon,
 } from '@/lib/city'
@@ -231,3 +232,32 @@ describe('3D job city: the real map', () => {
     expect(JSON.stringify(MAP_DATA).length).toBeLessThan(80_000)
   })
 })
+
+describe('3D job city: labels', () => {
+  it('leaves labels that do not touch where they are', () => {
+    expect(separateLabels([{ left: 0, right: 50, top: 0, bottom: 20 }, { left: 100, right: 150, top: 0, bottom: 20 }])).toEqual([0, 0])
+  })
+
+  it('moves an area name off a job tag, never the job tag', () => {
+    const dy = separateLabels([
+      { left: 0, right: 80, top: 100, bottom: 120 },
+      { left: 10, right: 90, top: 105, bottom: 125, fixed: true },
+    ])
+    expect(dy[1]).toBe(0)
+    expect(Math.abs(dy[0])).toBeGreaterThan(0)
+    const top = 100 + dy[0]
+    expect(top + 20 <= 105 - 2 || top >= 125 + 2).toBe(true)
+  })
+
+  it('spreads a stack of overlapping names so none overlap', () => {
+    const boxes = [0, 1, 2, 3].map((i) => ({ left: i * 5, right: 60 + i * 5, top: 200 + i * 4, bottom: 218 + i * 4 }))
+    const dy = separateLabels(boxes)
+    const placed = boxes.map((b, i) => ({ ...b, top: b.top + dy[i], bottom: b.bottom + dy[i] }))
+    for (let i = 0; i < placed.length; i++)
+      for (let j = i + 1; j < placed.length; j++) {
+        const a = placed[i], b = placed[j]
+        expect(a.top < b.bottom && a.bottom > b.top).toBe(false)
+      }
+  })
+})
+
