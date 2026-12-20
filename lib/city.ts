@@ -308,6 +308,43 @@ export function separateLabels(boxes: LabelBox[], gap = 2, tries = 8): number[] 
 }
 
 
+/** Where a label ends up: moved by (dx, dy) px, or hidden when there is no free spot inside the stage. */
+export type LabelSpot = { dx: number; dy: number; hidden: boolean }
+
+/**
+ * Like `separateLabels`, but every label also stays inside `bounds` (the stage): it is first slid
+ * sideways back inside, then takes the smallest vertical shift that is free and still inside.
+ * A label with no such spot is hidden rather than drawn over another one or off the stage;
+ * fixed labels (the picked hub) are never hidden, only kept inside.
+ */
+export function placeLabels(boxes: LabelBox[], bounds: Omit<LabelBox, 'fixed' | 'empty'>, gap = 2, tries = 6): LabelSpot[] {
+  const out: LabelSpot[] = boxes.map(() => ({ dx: 0, dy: 0, hidden: false }))
+  const placed: LabelBox[] = []
+  const hits = (l: number, r: number, t: number, b: number) =>
+    placed.some((p) => l < p.right + gap && r > p.left - gap && t < p.bottom + gap && b > p.top - gap)
+  const order = boxes.map((_, i) => i).sort((a, b) => Number(!!boxes[b].fixed) - Number(!!boxes[a].fixed))
+  for (const i of order) {
+    const b = boxes[i]
+    let dx = 0
+    if (b.left < bounds.left) dx = bounds.left - b.left
+    else if (b.right > bounds.right) dx = bounds.right - b.right
+    const step = b.bottom - b.top + gap
+    const shifts = [0, ...Array.from({ length: tries }, (_, k) => (k % 2 ? 1 : -1) * Math.ceil((k + 1) / 2) * step)]
+    const inside = (d: number) => b.top + d >= bounds.top && b.bottom + d <= bounds.bottom
+    let dy = shifts.find((d) => inside(d) && !hits(b.left + dx, b.right + dx, b.top + d, b.bottom + d))
+    if (dy === undefined) {
+      if (!b.fixed) {
+        out[i] = { dx: 0, dy: 0, hidden: true }
+        continue
+      }
+      dy = b.top < bounds.top ? bounds.top - b.top : b.bottom > bounds.bottom ? bounds.bottom - b.bottom : 0
+    }
+    out[i] = { dx, dy, hidden: false }
+    placed.push({ left: b.left + dx, right: b.right + dx, top: b.top + dy, bottom: b.bottom + dy })
+  }
+  return out
+}
+
 /** For each badge, whether it overlaps any of the tags (so it can be hidden instead of moved off its tower). */
 export function coveredBadges(tags: LabelBox[], badges: LabelBox[], gap = 2): boolean[] {
   return badges.map(

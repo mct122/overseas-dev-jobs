@@ -22,6 +22,7 @@ import {
   inRing,
   inPolygons,
   separateLabels,
+  placeLabels,
   coveredBadges,
   topMarks,
   type CityJob,
@@ -283,5 +284,43 @@ describe('3D job city: rank badges stay on their towers', () => {
     ]
     expect(coveredBadges([tag], badges)).toEqual([true, false, false])
     expect(coveredBadges([], badges)).toEqual([false, false, false])
+  })
+})
+
+describe('3D world: labels kept inside the stage', () => {
+  const stage = { left: 0, right: 300, top: 0, bottom: 200 }
+
+  it('slides a label that pokes out sideways back inside', () => {
+    const [left, right] = placeLabels([{ left: -20, right: 40, top: 50, bottom: 70 }, { left: 280, right: 330, top: 120, bottom: 140 }], stage)
+    expect(left).toEqual({ dx: 20, dy: 0, hidden: false })
+    expect(right).toEqual({ dx: -30, dy: 0, hidden: false })
+  })
+
+  it('never shifts a label above or below the stage to make room', () => {
+    const [a, b] = placeLabels([{ left: 10, right: 80, top: 2, bottom: 22 }, { left: 20, right: 90, top: 4, bottom: 24 }], stage)
+    expect(a.dy).toBe(0)
+    expect(b.dy).toBeGreaterThan(0)
+  })
+
+  it('hides a label with no free spot, but never the picked one', () => {
+    const tight = { left: 0, right: 100, top: 0, bottom: 24 }
+    const spots = placeLabels(
+      [
+        { left: 10, right: 80, top: 2, bottom: 22 },
+        { left: 12, right: 82, top: 2, bottom: 22, fixed: true },
+      ],
+      tight,
+    )
+    expect(spots[1]).toEqual({ dx: 0, dy: 0, hidden: false })
+    expect(spots[0].hidden).toBe(true)
+  })
+
+  it('keeps a picked label inside even when it starts outside', () => {
+    const [stuck] = placeLabels([{ left: 10, right: 80, top: 190, bottom: 210, fixed: true }], { left: 0, right: 300, top: 185, bottom: 200 })
+    expect(stuck).toEqual({ dx: 0, dy: -10, hidden: false })
+    const [spot] = placeLabels([{ left: 10, right: 80, top: 190, bottom: 210, fixed: true }], stage)
+    expect(spot.hidden).toBe(false)
+    expect(210 + spot.dy).toBeLessThanOrEqual(200)
+    expect(190 + spot.dy).toBeGreaterThanOrEqual(0)
   })
 })

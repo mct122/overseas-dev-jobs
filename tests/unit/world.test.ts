@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { annualPay, annualPayCommon, citiesByPay, payHeight, PER_YEAR, WORLD_PAY, worldCentre, worldJobsFor, worldPosition } from '@/lib/world'
+import { annualPay, annualPayCommon, citiesByPay, cityNote, payHeight, PER_YEAR, WORLD_PAY, worldCentre, worldJobsFor, worldPosition } from '@/lib/world'
 import MAP from '@/lib/world-map.json'
 
 describe('world city: pay data', () => {
@@ -93,5 +93,22 @@ describe('world city: map and sample jobs', () => {
       }
     }
     expect(worldJobsFor('atlantis')).toEqual([])
+  })
+})
+
+describe('world city: Japanese source notes', () => {
+  it('has a Japanese occupation, source, reference and licence for every city, and a Japanese note wherever there is a note', () => {
+    for (const c of WORLD_PAY.cities) {
+      for (const f of ['occupationJa', 'sourceJa', 'referenceJa', 'licenceJa'] as const) expect(c[f], `${c.id} ${f}`).toMatch(/[ぁ-んァ-ヶ一-龠]/)
+      if (c.note) expect(c.noteJa, c.id).toMatch(/[ぁ-んァ-ヶ一-龠]/)
+    }
+  })
+
+  it('shows the Japanese note in Japanese, the English one in English, and falls back to English', () => {
+    const tokyo = WORLD_PAY.cities.find((c) => c.id === 'tokyo')!
+    expect(cityNote(tokyo, 'reference', 'ja')).toBe('2025年6月')
+    expect(cityNote(tokyo, 'reference', 'en')).toBe('June 2025')
+    expect(cityNote({ ...tokyo, noteJa: undefined }, 'note', 'ja')).toBe(tokyo.note)
+    expect(cityNote({ ...tokyo, note: undefined, noteJa: undefined }, 'note', 'ja')).toBeUndefined()
   })
 })

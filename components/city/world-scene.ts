@@ -4,7 +4,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
-import { nearestWithin, scoreColor, separateLabels, type MapPolygon } from '@/lib/city'
+import { nearestWithin, placeLabels, scoreColor, type MapPolygon } from '@/lib/city'
 import { worldCentre, worldPosition } from '@/lib/world'
 import MAP from '@/lib/world-map.json'
 
@@ -308,19 +308,28 @@ export class WorldScene {
     return Math.max(byWidth, byDepth) / (0.75 * Math.sqrt(1 / TILT + TILT * TILT))
   }
 
-  /** The picked tag stays put; other tags are nudged apart so no two overlap. */
+  /** The picked tag stays put; other tags are nudged apart, kept inside the stage, or hidden when there is no room. */
   private layoutLabels() {
     const els = this.pillars
       .slice()
       .sort((a, b) => Number(b.id === this.selected) - Number(a.id === this.selected))
       .map((p) => p.tag.element as HTMLElement)
+    const stage = this.container.getBoundingClientRect()
+    const inset = 4
     const boxes = els.map((el, i) => {
       const r = el.getBoundingClientRect()
-      const prev = parseFloat(el.style.translate.split(' ')[1] || '0') || 0
-      return { left: r.left, right: r.right, top: r.top - prev, bottom: r.bottom - prev, fixed: i === 0 && this.selected !== null }
+      const [px, py] = el.style.translate.split(' ').map((v) => parseFloat(v) || 0)
+      const prevX = px || 0
+      const prevY = py || 0
+      return { left: r.left - prevX, right: r.right - prevX, top: r.top - prevY, bottom: r.bottom - prevY, fixed: i === 0 && this.selected !== null }
     })
-    const dy = separateLabels(boxes, 2, 6)
-    els.forEach((el, i) => (el.style.translate = dy[i] ? `0 ${dy[i]}px` : ''))
+    const spots = placeLabels(boxes, { left: stage.left + inset, right: stage.right - inset, top: stage.top + inset, bottom: stage.bottom - inset }, 2, 6)
+    els.forEach((el, i) => {
+      const { dx, dy, hidden } = spots[i]
+      el.style.translate = dx || dy ? `${dx}px ${dy}px` : ''
+      if (hidden) el.dataset.hidden = 'true'
+      else delete el.dataset.hidden
+    })
   }
 
   private pillarAt(e: PointerEvent | MouseEvent): string | null {
