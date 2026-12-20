@@ -1552,6 +1552,17 @@ test('World city: 13 hubs ranked by pay on a world map, on desktop and phone, wi
       assert.ok(Math.abs(canvas.width - box.width) < 2 && Math.abs(canvas.height - box.height) < 2, 'the scene fills its stage')
       assert.equal(await page.locator('[data-testid=world-canvas]').getAttribute('aria-hidden'), 'true')
       assert.equal(await page.locator('.world-tag').count(), 13, 'one tag per hub')
+      // Every tag that is drawn sits inside the stage and clear of the others (crowded ones are hidden).
+      await page.waitForTimeout(400)
+      const tags = await page.$$eval('.world-tag:not([data-hidden=true])', (els) => els.map((e) => e.getBoundingClientRect().toJSON()))
+      const area = await stage.boundingBox()
+      assert.ok(tags.length >= 8, `most tags are shown at ${viewport.width} px (${tags.length})`)
+      for (const t of tags) assert.ok(t.left >= area.x - 1 && t.right <= area.x + area.width + 1 && t.top >= area.y - 1 && t.bottom <= area.y + area.height + 1, 'tag inside the stage')
+      for (let i = 0; i < tags.length; i++)
+        for (let j = i + 1; j < tags.length; j++) {
+          const [a, b] = [tags[i], tags[j]]
+          assert.ok(!(a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top), 'tags do not overlap')
+        }
       const credit = page.locator('[data-testid=world-credit] a')
       assert.match(await credit.textContent(), /Natural Earth/)
     }
@@ -1619,6 +1630,12 @@ test('World city: linked from the 3D city and back, camera buttons, and Japanese
   assert.equal(await page.textContent('[data-testid=world-picked-name]'), '東京')
   assert.match(await page.textContent('[data-testid=world-pay]'), /年収 ￥5,924,000/)
   assert.match(await page.textContent('[data-testid=world-picked]'), /平均/)
+  // The source notes are in Japanese too, not only the labels.
+  assert.match(await page.textContent('[data-testid=world-source]'), /厚生労働省 job tag/)
+  assert.match(await page.textContent('[data-testid=world-note]'), /平均年収（賞与込み）/)
+  await page.click('[data-world-city=london]')
+  assert.match(await page.textContent('[data-testid=world-source]'), /英国国家統計局/)
+  assert.doesNotMatch(await page.textContent('[data-testid=world-picked]'), /full-time employees/)
   await page.click('[data-testid=world-to-city]')
   await page.waitForURL(`${BASE}/city`)
   await cityReady(page)

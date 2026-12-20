@@ -177,11 +177,11 @@ Tested at three levels, with a written plan and a report:
 
 | Level | Tests | Tool |
 |---|---:|---|
-| Unit (scoring, blockers and the role gate, ranking evaluation, label agreement, motion timings, README sync, skills, salary, job sources, cache, paste, preferences, analysis, i18n, tracker, list state, saved and hidden jobs, first-visit guide, why this score, resume reading, tie-break for equal scores, card reasons, blind labelling, 3D job city layout, world job city pay, map and sample jobs) | 304 | Vitest |
+| Unit (scoring, blockers and the role gate, ranking evaluation, label agreement, motion timings, README sync, skills, salary, job sources, cache, paste, preferences, analysis, i18n, tracker, list state, saved and hidden jobs, first-visit guide, why this score, resume reading, tie-break for equal scores, card reasons, blind labelling, 3D job city layout, world job city pay, map, sample jobs and Japanese source notes) | 310 | Vitest |
 | Integration (API routes, live search with cache and Adzuna limit, network and Anthropic SDK faked) | 13 | Vitest |
 | System / E2E (production build in Chrome: flows, first-visit guide, why this score, filters kept after reload, save/hide/undo, empty and error states, skeletons, paste-to-check, ranking check, motion and reduced motion, layout shift, axe, phone layout, keyboard, page weight, no external calls, design rules, first-time task test with step ceilings, own resume with no request carrying it, the line above the list, the first job card in a phone's first screen with the filters folded, data-source labels in demo and live, the order and note for equal scores, the role-gate cap on a pasted posting, card reasons on desktop and phone, blind labelling with export and reveal, the 3D job city on desktop and phone with Motion off and reduced motion, turning and zooming its camera, the world job city on desktop and phone with pay, source and sample jobs per city, in English and Japanese) | 57 | Playwright |
 
-Line coverage 99.7%, branch coverage 94.6% on `lib/` and `app/api/` (CI fails below 90% / 80%).
+Line coverage 99.7%, branch coverage 94.7% on `lib/` and `app/api/` (CI fails below 90% / 80%).
 
 ```bash
 npm run lint && npm run typecheck
@@ -225,7 +225,7 @@ Each of my portfolio apps has its own look on purpose, so they don't read as one
 - **Scope.** I picked the problem (my own move to Vancouver), the target (Vancouver and Canada-remote developer roles) and the four screens: ranked list, posting detail, profile and application tracker, plus a paste-a-posting check for jobs found elsewhere.
 - **Scoring design.** I chose what a "good fit" means and how much each part weighs: skills 55, location 15, level 15, pay 15, plus 5 for Japanese, then 40 off per blocker. Level and pay were added after a junior co-op role scored almost the same as a senior FDE role; blockers were added after a labelled set showed that a senior role with a perfect skill match still ranked near the top.
 - **Data choices.** Public company job boards and Job Bank open data, Adzuna only as an option, no scraping, free tiers only (Adzuna's free account allows 25 calls a month, so the app counts them), and nothing personal in the public repo.
-- **Verification.** Every change must pass lint, type checks, 304 unit, 13 integration and 57 browser tests in CI (lines 99.7%, branches 94.6%; details in [docs/TEST_REPORT.md](docs/TEST_REPORT.md)). Each version is also run as a demo build in English and Japanese, with the screenshots in docs/ regenerated from it, and goes through a separate harsh review; the score spread, the salary reference label and the yes/no ranking check came from that review.
+- **Verification.** Every change must pass lint, type checks, 310 unit, 13 integration and 57 browser tests in CI (lines 99.7%, branches 94.7%; details in [docs/TEST_REPORT.md](docs/TEST_REPORT.md)). Each version is also run as a demo build in English and Japanese, with the screenshots in docs/ regenerated from it, and goes through a separate harsh review; the score spread, the salary reference label and the yes/no ranking check came from that review.
 
 ## Case study
 
