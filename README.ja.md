@@ -129,6 +129,7 @@
 | [Adzuna API](https://developer.adzuna.com/)（任意） | カナダ全体の求人を追加 | 無料アカウントは月25回まで、有料プランは月£8から（2026年12月確認）。キーを設定したときは、規約どおり全画面のサイドバーと Adzuna の各求人に adzuna.ca への「求人データ提供 Adzuna」リンクを表示。キーが無いときは Adzuna のデータを出さないので、Adzuna の表示もしません。キーはサーバー側だけで使用。 |
 | [Job Bank オープンデータ](https://open.canada.ca/data/en/dataset/ea639e28-c0fc-48bf-b5dd-b8899bd43072) | NOC 2021 別の年収パーセンタイル（2026年11月分） | Open Government Licence – Canada。集計前に重複求人を除去。 |
 | [OpenStreetMap](https://www.openstreetmap.org/copyright) | 3D求人シティ用のメトロバンクーバーの海岸線・水域・公園・主要道路（`lib/city-map.json`、`scripts/build-city-map.py` で作成） | © OpenStreetMap contributors、ODbL。 |
+| `data/world-pay.json`（世界版の求人シティ） | 13のテック都市のソフトウェア開発者の給与の目安。国ごとに公的な出典を1つ: [BLS OEWS](https://www.bls.gov/oes/tables.htm)（米国、2025年5月、パブリックドメイン）、[Job Bank wages](https://www.jobbank.gc.ca/marketreport/wages-occupation/22548/BC)（カナダ、2026年11月、OGL – Canada）、[ONS ASHE](https://www.ons.gov.uk/employmentandlabourmarket/peopleinwork/earningsandworkinghours/datasets/regionbyoccupation4digitsoc2010ashetable15)（ロンドン、2026年4月速報、OGL v3.0）、[Entgeltatlas](https://web.arbeitsagentur.de/entgeltatlas/)（ドイツ連邦雇用庁統計、2025年）、[MOM Occupational Wages](https://data.gov.sg/datasets/d_9917e751f7498502f70052a940a3f312/view)（シンガポール、2025年6月、Singapore Open Data Licence）、[Jobs and Skills Australia](https://www.jobsandskills.gov.au/data/labour-market-insights/occupations/2613-software-and-applications-programmers)（ABS EEH 2025年5月、全国値）、[job tag](https://shigoto.mhlw.go.jp/User/Occupation/Detail/316)（日本、令和7年賃金構造基本統計調査、賞与込みの平均。出典：job tag（厚生労働省職業情報提供サイト））。[カナダ銀行](https://www.bankofcanada.ca/rates/exchange/daily-exchange-rates/)の2026年12月18日のレートで CAD に換算。 | 各数値は公表されたとおりの統計量（中央値か平均、パーセンタイル）と期間のまま持ち、都市ごとに出典・基準日・ライセンスを記録しています。 |
 
 スクレイピングは一切していません。
 
@@ -173,7 +174,7 @@ npm run dev                  # http://localhost:3000
 
 | レベル | 件数 | ツール |
 |---|---:|---|
-| 単体テスト（スコアとブロッカーと職種ゲート、並びの評価、ラベルとの一致、動きの時間、README の同期、スキル、年収、求人ソース、キャッシュ、貼り付け、応募したい？、分析、多言語、トラッカー、一覧の状態、保存と非表示、初回ガイド、なぜこのスコア？、職務経歴書の読み取り、同じスコアの並べ方、カードの理由、ブラインドでのラベル付け、3D求人シティの配置） | 296 | Vitest |
+| 単体テスト（スコアとブロッカーと職種ゲート、並びの評価、ラベルとの一致、動きの時間、README の同期、スキル、年収、求人ソース、キャッシュ、貼り付け、応募したい？、分析、多言語、トラッカー、一覧の状態、保存と非表示、初回ガイド、なぜこのスコア？、職務経歴書の読み取り、同じスコアの並べ方、カードの理由、ブラインドでのラベル付け、3D求人シティの配置） | 300 | Vitest |
 | 結合テスト（API ルート、キャッシュと Adzuna 上限を含むライブ検索。通信と Anthropic SDK は偽装） | 13 | Vitest |
 | 総合テスト / E2E（Chrome で本番ビルド: 操作の流れ、初回ガイド、なぜこのスコア？、再読み込み後も残る絞り込み、保存・非表示・元に戻す、空・エラー表示、スケルトン、貼り付けチェック、並び検証、動きと「動きを減らす」設定、レイアウトシフト、axe、スマホ表示、キーボード、ページの重さ、外部通信なし、デザインのルール、初めての人向けタスクテストの手数上限、自分の職務経歴書（どのリクエストにも含まれない）、一覧の上の行、絞り込みをたたんだスマホの最初の画面に入る最初の求人カード、デモとライブでの求人の出典表示、同じスコアの並びと注記、貼り付けた求人での職種ゲートの上限、デスクトップとスマホのカードの理由、ブラインドでのラベル付けと書き出し・一致度、PCとスマホでの3D求人シティと「動き」オフ・「動きを減らす」設定、カメラの回転とズーム） | 54 | Playwright |
 
@@ -221,7 +222,7 @@ Next.js 16 · React 19 · TypeScript · Tailwind CSS 4 · Anthropic SDK（Zod �
 - **スコープ:** 解く課題（自分のバンクーバー移住）、対象（バンクーバーとカナダ国内リモートのエンジニア職）、4つの画面（ランキング、求人詳細、プロフィール、応募管理）と、他サイトの求人を貼り付けて判定するページを決めました。
 - **スコアの設計:** 「合う」の定義と配点を決めました。スキル55・勤務地15・職位15・給与15、日本語で+5、そこからブロッカー1つにつき40点減点。職位と給与は、ジュニアのCo-op求人がシニアのFDE求人とほぼ同じ点になったのを見て追加しました。ブロッカーは、スキルが完全に一致するシニア求人が上位に来てしまうことをラベル付きセットで確かめてから加えました。
 - **データの選択:** 企業の公開求人ボードと Job Bank のオープンデータ、Adzuna は任意、スクレイピングはしない、無料枠のみ（Adzuna の無料枠は月25回なので、アプリが回数を数える）、公開リポジトリに個人情報を載せない。
-- **検証:** 変更のたびに CI で lint・型検査・単体296件・結合13件・ブラウザ54件のテストを通すことを条件にしています（行カバレッジ99.7%、分岐94.6%。詳細は [docs/TEST_REPORT.ja.md](docs/TEST_REPORT.ja.md)）。各バージョンは英語・日本語のデモビルドでも動かし、docs/ のスクリーンショットはそこから撮り直しています。さらに別の辛口レビューを通し、スコア差・年収の参考値表示・「応募したい？」での並び検証はそのレビューを受けて加えたものです。
+- **検証:** 変更のたびに CI で lint・型検査・単体300件・結合13件・ブラウザ54件のテストを通すことを条件にしています（行カバレッジ99.7%、分岐94.6%。詳細は [docs/TEST_REPORT.ja.md](docs/TEST_REPORT.ja.md)）。各バージョンは英語・日本語のデモビルドでも動かし、docs/ のスクリーンショットはそこから撮り直しています。さらに別の辛口レビューを通し、スコア差・年収の参考値表示・「応募したい？」での並び検証はそのレビューを受けて加えたものです。
 
 ## ケーススタディ
 
