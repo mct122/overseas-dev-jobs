@@ -4,7 +4,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
-import { DISTRICTS, RING, inPolygons, nearestWithin, riseEndMs, riseProgress, separateLabels, topMarks, type CityLayout, type DistrictKey, type MapPolygon } from '@/lib/city'
+import { DISTRICTS, RING, inPolygons, nearestWithin, riseEndMs, riseProgress, separateLabels, topMarks, coveredBadges, type CityLayout, type DistrictKey, type MapPolygon } from '@/lib/city'
 import MAP_DATA from '@/lib/city-map.json'
 
 // The 3D job city: an imperative Three.js scene, loaded only by the 3D page.
@@ -286,7 +286,14 @@ export class CityScene {
       const el = document.createElement('div')
       el.className = 'city-tag'
       const head = document.createElement('b')
-      head.textContent = `${t.company.replace(/\s*\(fictional\)$/i, '')} · ${t.score}`
+      // A best match keeps its rank on the tag, since the badge hides while the tag shows.
+      if (mark !== undefined) {
+        const chip = document.createElement('i')
+        chip.className = 'city-tag-rank'
+        chip.textContent = `#${mark + 1}`
+        head.append(chip)
+      }
+      head.append(`${t.company.replace(/\s*\(fictional\)$/i, '')} · ${t.score}`)
       const sub = document.createElement('span')
       sub.textContent = t.title
       el.append(head, sub)
@@ -485,7 +492,8 @@ export class CityScene {
     else this.target.lerp(goal, 0.05)
     // Portrait stages look down more steeply, so the map fills the height instead of the sky.
     const portrait = this.camera.aspect < 1
-    const distance = VIEW_DISTANCE * this.view.zoom
+    // Wide stages start a little closer, so the towers fill the frame instead of the empty south of the map.
+    const distance = VIEW_DISTANCE * this.view.zoom * (portrait ? 1 : 0.94)
     const across = (portrait ? distance * 0.62 : distance) / Math.sqrt(this.view.tilt)
     const up = (portrait ? distance * 1.05 : distance * 0.6) * this.view.tilt
     this.camera.position.set(CENTRE.x + Math.cos(angle) * across, Math.max(4, up), CENTRE.z + Math.sin(angle) * across)
@@ -501,19 +509,25 @@ export class CityScene {
 
   /** Nudge area names apart from each other and from the job tags shown, so no two labels overlap. */
   private layoutLabels() {
-    // Job tags stay put; rank badges move first, then area names.
+    // Job tags and rank badges stay on their towers (a badge that moved read as the next tower's rank); only area names move.
     const tags = this.towers.filter((tw) => tw.tag.visible).map((tw) => tw.tag.element as HTMLElement)
     const ranks = this.towers.filter((tw) => tw.rank?.visible).map((tw) => tw.rank!.element as HTMLElement)
-    const els = [...tags, ...ranks, ...this.areaTags]
-    const boxes = els.map((el, i) => {
+    const box = (el: HTMLElement) => {
       const r = el.getBoundingClientRect()
       const prev = parseFloat(el.style.translate.split(' ')[1] || '0') || 0
-      return { left: r.left, right: r.right, top: r.top - prev, bottom: r.bottom - prev, fixed: i < tags.length, empty: r.width === 0 }
-    })
+      return { left: r.left, right: r.right, top: r.top - prev, bottom: r.bottom - prev, empty: r.width === 0 }
+    }
+    const tagBoxes = tags.map(box)
+    // A badge under a job tag is hidden; the tag shows its own rank chip.
+    const covered = coveredBadges(tagBoxes, ranks.map(box))
+    ranks.forEach((el, i) => (el.style.visibility = covered[i] ? 'hidden' : ''))
+    const fixedEls = [...tags, ...ranks.filter((_, i) => !covered[i])]
+    const els = [...fixedEls, ...this.areaTags]
+    const boxes = els.map((el, i) => ({ ...box(el), fixed: i < fixedEls.length }))
     const shown = boxes.map((b, i) => [b, i] as const).filter(([b]) => !b.empty)
     const dy = separateLabels(shown.map(([b]) => b))
     shown.forEach(([, i], k) => {
-      if (i >= tags.length) els[i].style.translate = dy[k] ? `0 ${dy[k]}px` : ''
+      if (i >= fixedEls.length) els[i].style.translate = dy[k] ? `0 ${dy[k]}px` : ''
     })
   }
 

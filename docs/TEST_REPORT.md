@@ -8,7 +8,7 @@ CI repeats every run below on each push (see the CI badge in the README).
 | Level | Tests | Passed | Failed | Notes |
 |---|---:|---:|---:|---|
 | Static (ESLint, `tsc --noEmit`) | 2 checks | 2 | 0 | No warnings |
-| Unit | 295 | 295 | 0 | 23 files |
+| Unit | 296 | 296 | 0 | 23 files |
 | Integration (API routes, job sources + cache with faked network) | 13 | 13 | 0 | 3 files |
 | System / E2E (production build, Chromium) | 54 | 54 | 0 | axe: 0 violations of any impact |
 | **Total** | **351** | **351** | **0** | |
