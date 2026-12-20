@@ -7,7 +7,7 @@ import { useLang } from '@/lib/i18n'
 import type { DictKey, Lang } from '@/lib/i18n-core'
 import { scoreJob } from '@/lib/match'
 import { useActiveProfile } from '@/lib/store'
-import { annualPay, annualPayCommon, citiesByPay, payHeight, WORLD_PAY, worldJobsFor, type WorldCity } from '@/lib/world'
+import { annualPay, annualPayCommon, citiesByPay, cityNote, payHeight, WORLD_PAY, worldJobsFor, type WorldCity } from '@/lib/world'
 import { CITY_MOTION_KEY } from './city-view'
 
 const MOTION_EVENT = 'odj:city-motion'
@@ -331,17 +331,17 @@ function PayPanel({ city, name, country }: { city: WorldCity; name: string; coun
           <dt className="inline font-semibold">{t('world.source')}: </dt>
           <dd className="inline">
             <a href={city.sourceUrl} target="_blank" rel="noopener noreferrer" className="underline decoration-dim/40 underline-offset-2 hover:text-fg" data-testid="world-source">
-              {city.source}
+              {cityNote(city, 'source', lang)}
             </a>{' '}
-            ({city.occupation})
+            ({cityNote(city, 'occupation', lang)})
           </dd>
         </div>
         <div>
           <dt className="inline font-semibold">{t('world.reference')}: </dt>
-          <dd className="inline">{city.reference}</dd>
+          <dd className="inline">{cityNote(city, 'reference', lang)}</dd>
         </div>
-        <div>{city.licence}</div>
-        {city.note ? <div>{city.note}</div> : null}
+        <div>{cityNote(city, 'licence', lang)}</div>
+        {city.note ? <div data-testid="world-note">{cityNote(city, 'note', lang)}</div> : null}
       </dl>
     </div>
   )
