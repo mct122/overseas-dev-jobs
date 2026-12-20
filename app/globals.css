@@ -106,11 +106,22 @@ html[data-list-wait] [data-testid="job-list"] {
 
 /* 3D job city (components/city/): labels drawn over the WebGL scene. */
 .city-area {
-  font-size: 11px;
+  font-size: 12px;
+  font-weight: 700;
   letter-spacing: 0.04em;
-  color: #8ea0c4;
+  color: #dbe5ff;
+  background: rgba(7, 13, 26, 0.72);
+  border: 1px solid rgba(91, 135, 230, 0.45);
+  padding: 1px 8px;
+  border-radius: 999px;
   white-space: nowrap;
   pointer-events: none;
+}
+@media (max-width: 640px) {
+  .city-area {
+    font-size: 10px;
+    padding: 0 6px;
+  }
 }
 .city-tag {
   font-size: 11px;

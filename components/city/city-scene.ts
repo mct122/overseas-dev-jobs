@@ -4,7 +4,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
-import { DISTRICTS, RING, riseEndMs, riseProgress, type CityLayout, type DistrictKey } from '@/lib/city'
+import { DISTRICTS, RING, nearestWithin, riseEndMs, riseProgress, type CityLayout, type DistrictKey } from '@/lib/city'
 
 // The 3D job city: an imperative Three.js scene, loaded only by the 3D page.
 // Every rule (where a tower stands, its height and colour, the tour) is in
@@ -58,6 +58,7 @@ export class CityScene {
   private still: boolean
   private running = false
   private target = CENTRE.clone()
+  private areaTags: HTMLElement[] = []
 
   constructor(
     private container: HTMLElement,
@@ -80,8 +81,8 @@ export class CityScene {
 
     const scene = this.scene
     scene.background = new THREE.Color(BG)
-    scene.fog = new THREE.FogExp2(BG, 0.011)
-    scene.add(new THREE.HemisphereLight(0x6c8cff, 0x05070d, 0.9))
+    scene.fog = new THREE.FogExp2(BG, 0.0085)
+    scene.add(new THREE.HemisphereLight(0x6c8cff, 0x0b1426, 1.3))
     const sun = new THREE.DirectionalLight(0x9fb8ff, 1.2)
     sun.position.set(-30, 50, 20)
     scene.add(sun)
@@ -98,7 +99,8 @@ export class CityScene {
     }
 
     this.renderer.domElement.addEventListener('pointermove', this.onPointerMove)
-    this.renderer.domElement.addEventListener('click', this.onClick)
+    this.renderer.domElement.addEventListener('pointerdown', this.onDown)
+    this.renderer.domElement.addEventListener('pointerup', this.onClick)
     this.resizeObserver = new ResizeObserver(() => this.fit())
     this.resizeObserver.observe(container)
     document.addEventListener('visibilitychange', this.onVisibility)
@@ -127,13 +129,18 @@ export class CityScene {
     water.position.y = -0.05
     this.scene.add(water)
 
-    const land = this.track(new THREE.MeshStandardMaterial({ color: 0x111c33, roughness: 0.9 }))
+    const land = this.track(new THREE.MeshStandardMaterial({ color: 0x15233f, roughness: 0.9, emissive: 0x0a1630, emissiveIntensity: 0.5 }))
     const slab = (shape: THREE.Shape) => {
       const mesh = new THREE.Mesh(this.track(new THREE.ExtrudeGeometry(shape, { depth: 0.6, bevelEnabled: false })), land)
       mesh.rotation.x = -Math.PI / 2
       mesh.position.y = -0.6
       this.scene.add(mesh)
+      // A lit shoreline, so land and water read apart.
+      const pts = shape.getPoints(24).map((p) => new THREE.Vector3(p.x, 0.02, -p.y))
+      const shore = new THREE.LineLoop(this.track(new THREE.BufferGeometry().setFromPoints(pts)), shoreMat)
+      this.scene.add(shore)
     }
+    const shoreMat = this.track(new THREE.LineBasicMaterial({ color: 0x3b82f6, transparent: true, opacity: 0.7 }))
     // The mainland south of the inlet (Vancouver, Burnaby, Richmond, Surrey) as one shore, the North Shore above it, and an island for elsewhere.
     const main = new THREE.Shape()
     main.moveTo(-16, 8)
@@ -165,7 +172,7 @@ export class CityScene {
     for (let x = -38; x <= 44; x += 2.8) for (let z = -58; z <= -15; z += 2.8) if (rnd() > 0.55) cells.push([x, z, 0.3 + rnd() * 1.2])
     const geo = this.track(new THREE.BoxGeometry(1, 1, 1))
     geo.translate(0, 0.5, 0)
-    const mat = this.track(new THREE.MeshStandardMaterial({ color: 0x1a2848, roughness: 0.7, emissive: 0x0b1a3a, emissiveIntensity: 0.6 }))
+    const mat = this.track(new THREE.MeshStandardMaterial({ color: 0x223664, roughness: 0.7, emissive: 0x12285a, emissiveIntensity: 0.8 }))
     const blocks = new THREE.InstancedMesh(geo, mat, cells.length)
     const m = new THREE.Matrix4()
     cells.forEach(([x, z, h], i) => {
@@ -174,9 +181,20 @@ export class CityScene {
     })
     this.scene.add(blocks)
 
+    // Street grid on the mainland and the North Shore: faint lit lines between the blocks.
+    const roads: THREE.Vector3[] = []
+    const line = (x1: number, z1: number, x2: number, z2: number) => roads.push(new THREE.Vector3(x1, 0.03, z1), new THREE.Vector3(x2, 0.03, z2))
+    for (let x = -13.2; x <= 44; x += 7.2) { line(x, -7, x, 44); line(x, -58, x, -15) }
+    for (let z = -5; z <= 44; z += 7.2) line(-14, z, 45, z)
+    for (let z = -57; z <= -15; z += 7.2) line(-38, z, 45, z)
+    const roadMat = this.track(new THREE.LineBasicMaterial({ color: 0x4d7fe0, transparent: true, opacity: 0.28 }))
+    this.scene.add(new THREE.LineSegments(this.track(new THREE.BufferGeometry().setFromPoints(roads)), roadMat))
+
     for (const d of DISTRICTS) {
       const tag = this.label(this.options.districtLabel(d.key), 'city-area')
-      tag.position.set(d.x, 0.4, d.z + 6)
+      // Beside the area's lots (south, or north for the North Shore across the inlet), so towers do not cover it.
+      tag.position.set(d.x, 0.4, d.key === 'northVancouver' ? d.z - 7 : d.z + 8.5)
+      this.areaTags.push(tag.element as HTMLElement)
       this.scene.add(tag)
     }
   }
@@ -193,6 +211,7 @@ export class CityScene {
     if (ring.visible) {
       const tag = this.label(this.options.districtLabel('remote'), 'city-area')
       tag.position.set(0, RING.y + 1.2, RING.radius + 2)
+      this.areaTags.push(tag.element as HTMLElement)
       this.scene.add(tag)
     }
     return ring
@@ -204,8 +223,9 @@ export class CityScene {
     const capGeo = this.track(new THREE.BoxGeometry(1.16, 0.12, 1.16))
     const padGeo = this.track(new THREE.CylinderGeometry(0.9, 0.9, 0.06, 24))
     const padMat = this.track(new THREE.MeshBasicMaterial({ color: 0x2f6fed, transparent: true, opacity: 0.5 }))
-    const beamGeo = this.track(new THREE.CylinderGeometry(0.04, 0.04, 30, 6))
-    beamGeo.translate(0, 15, 0)
+    // The selected tower gets a glowing ring at its base (a thin light beam read as a rendering glitch).
+    const beamGeo = this.track(new THREE.RingGeometry(1.0, 1.45, 40))
+    beamGeo.rotateX(-Math.PI / 2)
 
     layout.towers.forEach((t, index) => {
       const color = new THREE.Color(t.color)
@@ -219,8 +239,8 @@ export class CityScene {
       body.userData.id = t.id
       const cap = new THREE.Mesh(capGeo, this.track(new THREE.MeshBasicMaterial({ color: color.clone().multiplyScalar(1.5) })))
       cap.position.y = t.height
-      const beam = new THREE.Mesh(beamGeo, this.track(new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0 })))
-      beam.position.y = t.height
+      const beam = new THREE.Mesh(beamGeo, this.track(new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, side: THREE.DoubleSide })))
+      beam.position.y = 0.08
       group.add(body, cap, beam)
       if (t.district === 'remote') group.add(new THREE.Mesh(padGeo, padMat))
       const tag = this.label(`${t.company.replace(/\s*\(fictional\)$/i, '')} · ${t.score}`, 'city-tag')
@@ -285,7 +305,18 @@ export class CityScene {
     this.pointer.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1)
     this.raycaster.setFromCamera(this.pointer, this.camera)
     const hit = this.raycaster.intersectObjects(this.towers.map((t) => t.body), false)[0]
-    return (hit?.object.userData.id as string | undefined) ?? null
+    const id = (hit?.object.userData.id as string | undefined) ?? null
+    if (id || !('pointerType' in e) || e.pointerType === 'mouse') return id
+    // Touch: towers are thin on a phone, so take the nearest tower top within a finger's width.
+    const p = new THREE.Vector3()
+    const tops = this.towers.map((tw) => {
+      tw.group.getWorldPosition(p)
+      p.y += (tw.body.scale.y * tw.group.scale.y) / 2
+      p.project(this.camera)
+      return { x: (p.x + 1) / 2 * rect.width, y: (1 - p.y) / 2 * rect.height }
+    })
+    const i = nearestWithin(tops, e.clientX - rect.left, e.clientY - rect.top, 28)
+    return i === null ? null : this.towers[i].id
   }
 
   private onPointerMove = (e: PointerEvent) => {
@@ -297,7 +328,13 @@ export class CityScene {
     this.draw()
   }
 
-  private onClick = (e: MouseEvent) => {
+  private down: { x: number; y: number } | null = null
+  private onDown = (e: PointerEvent) => {
+    this.down = { x: e.clientX, y: e.clientY }
+  }
+  private onClick = (e: PointerEvent) => {
+    // A drag or scroll is not a pick.
+    if (this.down && Math.hypot(e.clientX - this.down.x, e.clientY - this.down.y) > 10) return
     this.options.onPick(this.towerAt(e))
   }
 
@@ -310,7 +347,10 @@ export class CityScene {
       tower.group.scale.y = Math.max(0.001, k)
       const lit = tower.id === this.selected || tower.id === this.hovered
       tower.tag.visible = lit && k > 0.99
-      ;(tower.beam.material as THREE.MeshBasicMaterial).opacity = tower.id === this.selected ? (still ? 0.4 : 0.35 + Math.sin(t * 4) * 0.12) : 0
+      const sel = tower.id === this.selected
+      ;(tower.beam.material as THREE.MeshBasicMaterial).opacity = sel ? (still ? 0.85 : 0.7 + Math.sin(t * 4) * 0.2) : 0
+      tower.beam.scale.setScalar(sel && !still ? 1 + Math.sin(t * 4) * 0.08 : 1)
+      ;(tower.body.material as THREE.MeshStandardMaterial).emissiveIntensity = lit ? 1.1 : 0.55
     }
     if (!still) this.ring.rotation.z = t * 0.05
     // Camera: a slow orbit (a fixed angle when still), leaning towards the highlighted tower.
@@ -333,6 +373,9 @@ export class CityScene {
     if (this.composer) this.composer.render()
     else this.renderer.render(this.scene, this.camera)
     this.labels.render(this.scene, this.camera)
+    // The label renderer stacks by depth; area names always go under the job tags.
+    for (const el of this.areaTags) el.style.zIndex = '0'
+    for (const tw of this.towers) (tw.tag.element as HTMLElement).style.zIndex = '10000'
   }
 
   dispose() {
@@ -340,7 +383,8 @@ export class CityScene {
     this.resizeObserver.disconnect()
     document.removeEventListener('visibilitychange', this.onVisibility)
     this.renderer.domElement.removeEventListener('pointermove', this.onPointerMove)
-    this.renderer.domElement.removeEventListener('click', this.onClick)
+    this.renderer.domElement.removeEventListener('pointerdown', this.onDown)
+    this.renderer.domElement.removeEventListener('pointerup', this.onClick)
     for (const d of this.disposables) d.dispose()
     this.composer?.dispose()
     this.renderer.dispose()

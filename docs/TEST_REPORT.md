@@ -8,7 +8,7 @@ CI repeats every run below on each push (see the CI badge in the README).
 | Level | Tests | Passed | Failed | Notes |
 |---|---:|---:|---:|---|
 | Static (ESLint, `tsc --noEmit`) | 2 checks | 2 | 0 | No warnings |
-| Unit | 283 | 283 | 0 | 23 files |
+| Unit | 286 | 286 | 0 | 23 files |
 | Integration (API routes, job sources + cache with faked network) | 13 | 13 | 0 | 3 files |
 | System / E2E (production build, Chromium) | 53 | 53 | 0 | axe: 0 violations of any impact |
 | **Total** | **351** | **351** | **0** | |
@@ -55,7 +55,7 @@ Uncovered lines are defensive fallbacks (for example, re-throwing an unexpected 
 | I-08 – I-11 | Pass (4 tests) | `tests/unit/jobs.test.ts` (live, fake network, temporary cache folder) |
 | U-34 – U-35 Resume reading, scored for you or the sample | Pass (7 tests) | `tests/unit/resume.test.ts` |
 | U-37 Blind labels | Pass (7 tests) | `tests/unit/blind-label.test.ts` |
-| U-38 3D job city layout | Pass (11 tests) | `tests/unit/city.test.ts` |
+| U-38 3D job city layout | Pass (14 tests) | `tests/unit/city.test.ts` |
 | S-01 – S-53 | Pass (53 tests) | `tests/e2e/app.test.mjs` |
 
 Screens checked by eye after the E2E run (demo mode):
@@ -67,6 +67,10 @@ Screens checked by eye after the E2E run (demo mode):
 ### 3D job city
 
 A new page, `/city` (linked from the Jobs heading), shows the jobs of the last search as a 3D city (Three.js 0.187): one tower per job, scored for the active profile and filtered like the list (minimum match, remote only, hidden jobs). Office jobs stand in their area (Vancouver, North Shore, Burnaby, Richmond, Surrey, elsewhere), grouped by company; remote jobs float on a ring. Height and colour follow the match score. Nothing picked, a tour visits the six best matches; picking a tower or a job in the list beside the scene shows it, with a link that opens it in the list. Phones (≤ 640 px) get a lower pixel ratio and no bloom; a remembered Motion switch and reduced motion stand the city still; without WebGL a fallback points to the list beside it. The placement rules are pure functions in `lib/city.ts`; the scene itself is checked in the browser. New tests: eleven unit cases (U-38) and S-49 – S-53 (desktop 1440 px and phone 390 px with no horizontal scroll and axe 0, pick and open in the list, list filters, Motion off and reduced motion, links both ways in EN and JA). S-39 (the first card in a phone's first screen) and S-19 (CLS and axe on every page) still pass with the new link next to the Jobs heading.
+
+### 3D job city review fixes
+
+A harsh review of the live `/city` page found a dark scene, towers crowding each other, heights that looked equal, area labels hidden under towers, an auto tour that hid whether a click worked, towers too thin to tap on a phone and a live region that announced every tour step. Fixes: brighter lighting with a lit shoreline and street grid; wider lot and tower spacing; heights spread over the range of the scores on screen (`towerHeightIn`); area labels drawn under tower tags as high-contrast pills; a glowing base ring in place of the thin beam; a touch picks the nearest tower top within 28 px and a drag does not pick; picking stops the tour, says so, and offers "Back to the tour"; the panel is announced only after a pick. New tests: three unit cases in U-38 (height range, spacing, nearest tower) and S-50 now checks the announcement switch, the tour line and the back-to-tour button.
 
 ### Blind labelling round
 

@@ -328,6 +328,8 @@ export const JA: Dict = {
   'city.pickHint': 'タワーかリストの求人を選ぶと、ここに表示します。',
   'city.scoreLabel': '相性スコア 100点中{n}点',
   'city.open': '一覧で開く',
+  'city.touring': 'よく合う求人を順に表示中 · {total} 件中 {n} 件目',
+  'city.resumeTour': '順番の表示に戻る',
   'city.listHeading': '街の求人 · {n}件',
   'city.dropped': '見やすさのため、相性の低い{n}件は省いています。',
   'city.area.vancouver': 'バンクーバー',

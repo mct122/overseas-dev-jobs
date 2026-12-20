@@ -325,6 +325,8 @@ export const EN = {
   'city.pickHint': 'Pick a tower, or a job in the list, to see it here.',
   'city.scoreLabel': 'Match score {n} out of 100',
   'city.open': 'Open in the list',
+  'city.touring': 'Tour of the best matches · {n} of {total}',
+  'city.resumeTour': 'Back to the tour',
   'city.listHeading': 'Jobs in the city · {n}',
   'city.dropped': '{n} lower matches are left out to keep the city readable.',
   'city.area.vancouver': 'Vancouver',
