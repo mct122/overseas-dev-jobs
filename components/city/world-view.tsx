@@ -257,7 +257,7 @@ export function WorldView() {
                   <li key={job.id} className="flex items-start gap-3 rounded-[14px] bg-raised px-2 py-2" data-world-job={job.id}>
                     <ScoreRing score={match.score} size={42} label={t('world.scoreLabel', { n: match.score })} />
                     <div className="min-w-0 text-[13px]">
-                      <p className="font-bold leading-snug text-fg">{job.title}</p>
+                      <p className="font-bold leading-snug text-fg">{lang === 'ja' && job.titleJa ? job.titleJa : job.title}</p>
                       <p className="text-soft">{job.company}</p>
                       {job.summary ? <p className="mt-0.5 text-dim">{lang === 'ja' ? job.summary.ja : job.summary.en}</p> : null}
                     </div>
