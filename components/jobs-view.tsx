@@ -4,6 +4,7 @@ import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { startTransition, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from 'react'
 import { useStill } from './motion-provider'
+import { CountFlow } from './count-flow'
 import { JobCard, SkeletonCard } from './job-card'
 import { useJobsData } from './use-jobs-data'
 import { useToast } from './use-toast'
@@ -79,6 +80,7 @@ export type InitialList = { query: JobsQuery; items: ListItem[] }
  */
 export function JobsView({ initialList = null }: { initialList?: InitialList | null }) {
   const { t, lang } = useLang()
+  const locale = lang === 'ja' ? 'ja-JP' : 'en-CA'
   // Scores follow the visitor's own profile, or the sample when they switch to it.
   const { profile, setOwn, hasOwn, scoreFor, setScoreFor, loaded: profileLoaded } = useActiveProfile()
   const [tracker, setTracker] = useTracker()
@@ -298,7 +300,11 @@ export function JobsView({ initialList = null }: { initialList?: InitialList | n
           must stay on screen (S-34). */}
       <div className="mt-2 flex min-h-9 flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-soft" data-testid="ranked-for">
         <span aria-live="polite" className="font-bold text-fg tabular-nums">
-          {listed ? t('list.count', { n: ranked.length }) : t('list.loading')}
+          {listed ? (
+            <CountFlow n={ranked.length} render={(n) => t('list.count', { n })} locale={locale} />
+          ) : (
+            t('list.loading')
+          )}
         </span>
         {hasOwn ? (
           <span role="group" aria-label={t('list.scoreFor')} className="inline-flex h-9 items-center rounded-full bg-panel p-1 shadow-card" data-testid="score-for">
@@ -309,9 +315,10 @@ export function JobsView({ initialList = null }: { initialList?: InitialList | n
                 aria-pressed={scoreFor === v}
                 data-score-for={v}
                 onClick={() => setScoreFor(v)}
-                className={`h-7 rounded-full px-3 font-semibold transition-colors ${scoreFor === v ? 'bg-accent text-on-accent' : 'text-soft hover:text-fg'}`}
+                className={`relative h-7 rounded-full px-3 font-semibold transition-colors ${scoreFor === v ? `text-on-accent${reduced ? ' bg-accent' : ''}` : 'text-soft hover:text-fg'}`}
               >
-                {t(v === 'me' ? 'list.forYou' : 'list.forSample')}
+                {scoreFor === v && !reduced && <SelectedPill id="score-for-pill" />}
+                <span className="relative">{t(v === 'me' ? 'list.forYou' : 'list.forSample')}</span>
               </button>
             ))}
           </span>
@@ -456,9 +463,12 @@ export function JobsView({ initialList = null }: { initialList?: InitialList | n
               aria-pressed={state.view === v}
               data-view={v}
               onClick={() => update({ view: v })}
-              className={`whitespace-nowrap rounded-full px-3.5 py-1 font-semibold tabular-nums transition-colors ${state.view === v ? 'bg-accent text-on-accent' : 'text-soft hover:text-fg'}`}
+              className={`relative whitespace-nowrap rounded-full px-3.5 py-1 font-semibold tabular-nums transition-colors ${state.view === v ? `text-on-accent${reduced ? ' bg-accent' : ''}` : 'text-soft hover:text-fg'}`}
             >
-              {t(`view.${v}` as DictKey, { n: listed ? counts[v] : '…' })}
+              {state.view === v && !reduced && <SelectedPill id="view-pill" />}
+              <span className="relative">
+                <CountFlow n={listed ? counts[v] : null} render={(n) => t(`view.${v}` as DictKey, { n })} locale={locale} />
+              </span>
             </button>
           ))}
         </div>
@@ -626,5 +636,17 @@ export function JobsView({ initialList = null }: { initialList?: InitialList | n
 
       {(showGuide || !onboardingLoaded) && <Onboarding onClose={closeGuide} prerender={!onboardingLoaded} />}
     </div>
+  )
+}
+
+/** The filled background of the chosen option; it slides from the old choice to the new one (shared layout). */
+function SelectedPill({ id }: { id: string }) {
+  return (
+    <m.span
+      layoutId={id}
+      aria-hidden="true"
+      className="absolute inset-0 rounded-full bg-accent"
+      transition={{ layout: tween(MOTION.layoutMs, false) }}
+    />
   )
 }

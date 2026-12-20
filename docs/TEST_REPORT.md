@@ -8,9 +8,9 @@ CI repeats every run below on each push (see the CI badge in the README).
 | Level | Tests | Passed | Failed | Notes |
 |---|---:|---:|---:|---|
 | Static (ESLint, `tsc --noEmit`) | 2 checks | 2 | 0 | No warnings |
-| Unit | 296 | 296 | 0 | 23 files |
+| Unit | 298 | 298 | 0 | 24 files |
 | Integration (API routes, job sources + cache with faked network) | 13 | 13 | 0 | 3 files |
-| System / E2E (production build, Chromium) | 54 | 54 | 0 | axe: 0 violations of any impact |
+| System / E2E (production build, Chromium) | 55 | 55 | 0 | axe: 0 violations of any impact |
 | **Total** | **351** | **351** | **0** | |
 
 Exit criteria from the plan: **met**.
@@ -56,7 +56,7 @@ Uncovered lines are defensive fallbacks (for example, re-throwing an unexpected 
 | U-34 – U-35 Resume reading, scored for you or the sample | Pass (7 tests) | `tests/unit/resume.test.ts` |
 | U-37 Blind labels | Pass (7 tests) | `tests/unit/blind-label.test.ts` |
 | U-38 3D job city layout | Pass (23 tests) | `tests/unit/city.test.ts` |
-| S-01 – S-54 | Pass (54 tests) | `tests/e2e/app.test.mjs` |
+| S-01 – S-55 | Pass (55 tests) | `tests/e2e/app.test.mjs` |
 
 Screens checked by eye after the E2E run (demo mode):
 
@@ -71,6 +71,10 @@ A new page, `/city` (linked from the Jobs heading), shows the jobs of the last s
 ### 3D job city review fixes
 
 A harsh review of the live `/city` page found a dark scene, towers crowding each other, heights that looked equal, area labels hidden under towers, an auto tour that hid whether a click worked, towers too thin to tap on a phone and a live region that announced every tour step. Fixes: brighter lighting with a lit shoreline and street grid; wider lot and tower spacing; heights spread over the range of the scores on screen (`towerHeightIn`); area labels drawn under tower tags as high-contrast pills; a glowing base ring in place of the thin beam; a touch picks the nearest tower top within 28 px and a drag does not pick; picking stops the tour, says so, and offers "Back to the tour"; the panel is announced only after a pick. New tests: three unit cases in U-38 (height range, spacing, nearest tower) and S-50 now checks the announcement switch, the tour line and the back-to-tour button.
+
+### Counts that roll, a pill that slides
+
+Two small touches from a list of free UI libraries. The job count above the list and the counts in the All / Saved / Hidden buttons now roll only the digits that changed (NumberFlow, MIT), so saving or filtering shows what moved; the plain sentence stays in a visually hidden span, so each button is still named once ("Saved (1)") and screen readers never hear the rolling copy. The filled background of the chosen view and of "Scored for you / sample" is one shared-layout element (Motion `layoutId`, 250 ms) that slides to the new choice instead of jumping. Until the motion code has loaded, or with reduced motion, both show the plain text and a plain filled button. New tests: `tests/unit/count-text.test.ts` (2: the words around the number in both languages) and S-55 (rolling digits hidden from screen readers with one accessible name, the pill moves to the chosen view, nothing rolls or slides with reduced motion). Run locally on Linux (Node 22, Playwright Chromium): 311 / 311 Vitest (lines 99.68%, branches 94.61%), 55 / 55 browser tests.
 
 ### 3D job city on a real map, with camera controls
 
