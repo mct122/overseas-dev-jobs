@@ -280,7 +280,16 @@ export function JobsView({ initialList = null }: { initialList?: InitialList | n
 
   return (
     <div className={`px-6 pb-24 pt-6 md:px-10${intro ? ' odj-intro' : ''}`} data-intro={intro ? 'on' : undefined}>
-      <h1 className="text-3xl font-extrabold md:text-4xl">{t('nav.jobs')}</h1>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+        <h1 className="text-3xl font-extrabold md:text-4xl">{t('nav.jobs')}</h1>
+        <Link
+          href="/city"
+          className="text-sm font-semibold text-accent underline decoration-accent/40 underline-offset-2 hover:decoration-accent"
+          data-testid="open-city"
+        >
+          {t('list.toCity')}
+        </Link>
+      </div>
       {/* Who the list is ranked for, with one main action: a first-time visitor
           gets "Use your resume"; once they have a profile of their own, the
           switch between it and the sample takes its place (the resume stays on

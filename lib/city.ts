@@ -1,0 +1,200 @@
+import type { Job } from './types'
+
+// Layout rules for the 3D job city (components/city/). Pure functions, so they
+// can be unit tested without WebGL: where each job's tower stands, how tall
+// it is and its colour. One tower per job; office jobs stand in their area of
+// a stylised Lower Mainland, grouped by company, and remote jobs float on a ring.
+
+/** What the city needs from a scored job. */
+export type CityJob = Pick<Job, 'id' | 'title' | 'company' | 'location' | 'remote'> & { score: number }
+
+export type DistrictKey = 'vancouver' | 'northVancouver' | 'burnaby' | 'richmond' | 'surrey' | 'elsewhere' | 'remote'
+
+/**
+ * Areas on the map, in scene units (x east, z south). Order matters: the
+ * first pattern that matches the location wins ("North Vancouver" before
+ * "Vancouver"). Anything else in an office goes to "elsewhere", an island
+ * to the south-west (Victoria, other cities).
+ */
+export const DISTRICTS: { key: Exclude<DistrictKey, 'remote'>; x: number; z: number; pattern: RegExp | null }[] = [
+  { key: 'northVancouver', x: 2, z: -17, pattern: /north\s+vancouver|west\s+vancouver/i },
+  { key: 'vancouver', x: -4, z: -2, pattern: /vancouver/i },
+  { key: 'burnaby', x: 18, z: 0, pattern: /burnaby|new\s+westminster|coquitlam/i },
+  { key: 'richmond', x: -4, z: 16, pattern: /richmond|delta/i },
+  { key: 'surrey', x: 30, z: 16, pattern: /surrey|langley/i },
+  { key: 'elsewhere', x: -30, z: 24, pattern: null },
+]
+
+/** The ring of remote jobs: radius and height above the water. */
+export const RING = { radius: 30, y: 9 } as const
+/** Most towers drawn; the best scores are kept. */
+export const MAX_TOWERS = 80
+/** Distance between company lots in an area, and between towers of one company. */
+export const LOT_SPACING = 4.2
+export const TOWER_SPACING = 1.5
+/** Towers per row inside a company lot. */
+export const LOT_COLUMNS = 2
+
+/** The area a job stands in: remote first (a remote job floats on the ring wherever its company is). */
+export function districtOf(job: Pick<CityJob, 'location' | 'remote'>): DistrictKey {
+  if (job.remote) return 'remote'
+  for (const d of DISTRICTS) if (d.pattern?.test(job.location)) return d.key
+  return 'elsewhere'
+}
+
+/** Tower height for a score (0–100 is clamped): 1 unit for 0, 13 for 100. */
+export function towerHeight(score: number): number {
+  return 1 + Math.min(100, Math.max(0, score)) * 0.12
+}
+
+// Colour ramp from a weak to a strong match: navy, the app's cobalt, cyan, lime.
+const RAMP = [0x1d3a8a, 0x2f6fed, 0x22d3ee, 0xa3e635]
+/** Scores at or below LOW are the first colour, at or above HIGH the last. */
+export const COLOR_RANGE = { low: 40, high: 85 } as const
+
+/** Tower colour (0xRRGGBB) for a score, interpolated along the ramp. */
+export function scoreColor(score: number): number {
+  const t = Math.min(1, Math.max(0, (score - COLOR_RANGE.low) / (COLOR_RANGE.high - COLOR_RANGE.low))) * (RAMP.length - 1)
+  const i = Math.min(RAMP.length - 2, Math.floor(t))
+  const f = t - i
+  const a = RAMP[i]
+  const b = RAMP[i + 1]
+  const mix = (shift: number) => Math.round(((a >> shift) & 0xff) * (1 - f) + ((b >> shift) & 0xff) * f)
+  return (mix(16) << 16) | (mix(8) << 8) | mix(0)
+}
+
+/**
+ * Offset of the n-th lot from its area's centre: the first in the middle,
+ * then rings of 6, 12, 18 … lots around it.
+ */
+export function lotOffset(n: number, spacing = LOT_SPACING): { x: number; z: number } {
+  if (n <= 0) return { x: 0, z: 0 }
+  let ring = 1
+  let first = 1
+  while (n >= first + 6 * ring) {
+    first += 6 * ring
+    ring += 1
+  }
+  const slots = 6 * ring
+  const angle = ((n - first) / slots) * Math.PI * 2 + ring * 0.5
+  return { x: Math.cos(angle) * ring * spacing, z: Math.sin(angle) * ring * spacing }
+}
+
+export type Tower = {
+  id: string
+  district: DistrictKey
+  company: string
+  score: number
+  x: number
+  /** Height of the tower's base: 0 on land, RING.y on the remote ring. */
+  y: number
+  z: number
+  height: number
+  color: number
+}
+
+export type CityLayout = {
+  towers: Tower[]
+  /** One tag per company lot on land. */
+  companies: { name: string; district: DistrictKey; x: number; z: number }[]
+  /** Areas with at least one tower, and how many. */
+  districts: { key: DistrictKey; count: number }[]
+  /** Jobs left out because of MAX_TOWERS. */
+  dropped: number
+}
+
+const byScore = (a: CityJob, b: CityJob) => b.score - a.score || a.company.localeCompare(b.company) || a.id.localeCompare(b.id)
+
+/** Places every job (best MAX_TOWERS) in the city. The same jobs always give the same layout. */
+export function layoutCity(jobs: CityJob[], max = MAX_TOWERS): CityLayout {
+  const kept = [...jobs].sort(byScore).slice(0, max)
+  const towers: Tower[] = []
+  const companies: CityLayout['companies'] = []
+  const counts = new Map<DistrictKey, number>()
+
+  // Land: per area, companies by their best score (the best stands in the middle).
+  for (const d of DISTRICTS) {
+    const here = kept.filter((j) => districtOf(j) === d.key)
+    if (!here.length) continue
+    counts.set(d.key, here.length)
+    const order: string[] = []
+    for (const j of here) if (!order.includes(j.company)) order.push(j.company)
+    order.forEach((company, n) => {
+      const lot = lotOffset(n)
+      const cx = d.x + lot.x
+      const cz = d.z + lot.z
+      companies.push({ name: company, district: d.key, x: cx, z: cz })
+      const own = here.filter((j) => j.company === company)
+      const rows = Math.ceil(own.length / LOT_COLUMNS)
+      own.forEach((j, k) => {
+        const col = k % LOT_COLUMNS
+        const row = Math.floor(k / LOT_COLUMNS)
+        const cols = Math.min(LOT_COLUMNS, own.length)
+        towers.push({
+          id: j.id,
+          district: d.key,
+          company,
+          score: j.score,
+          x: cx + (col - (cols - 1) / 2) * TOWER_SPACING,
+          y: 0,
+          z: cz + (row - (rows - 1) / 2) * TOWER_SPACING,
+          height: towerHeight(j.score),
+          color: scoreColor(j.score),
+        })
+      })
+    })
+  }
+
+  // Remote: evenly round the ring, best score at the front (towards the camera's start).
+  const remote = kept.filter((j) => districtOf(j) === 'remote')
+  if (remote.length) counts.set('remote', remote.length)
+  remote.forEach((j, k) => {
+    const angle = Math.PI / 2 + (k / remote.length) * Math.PI * 2
+    towers.push({
+      id: j.id,
+      district: 'remote',
+      company: j.company,
+      score: j.score,
+      x: Math.cos(angle) * RING.radius,
+      y: RING.y,
+      z: Math.sin(angle) * RING.radius,
+      height: towerHeight(j.score),
+      color: scoreColor(j.score),
+    })
+  })
+
+  const districts = [...DISTRICTS.map((d) => d.key), 'remote' as const]
+    .filter((key) => counts.has(key))
+    .map((key) => ({ key, count: counts.get(key) ?? 0 }))
+  return { towers, companies, districts, dropped: jobs.length - kept.length }
+}
+
+/** Towers the tour visits in turn when nothing is picked: the best scores first. */
+export const TOUR_SIZE = 6
+/** How long the tour stays on one tower. */
+export const TOUR_MS = 4000
+
+export function tourOrder(towers: Tower[], size = TOUR_SIZE): string[] {
+  return [...towers]
+    .sort((a, b) => b.score - a.score || a.id.localeCompare(b.id))
+    .slice(0, size)
+    .map((t) => t.id)
+}
+
+/** The tower the tour shows `ms` after it started (null when there are none). */
+export function tourAt(order: string[], ms: number, stepMs = TOUR_MS): string | null {
+  if (!order.length) return null
+  return order[Math.floor(Math.max(0, ms) / stepMs) % order.length]
+}
+
+/** How far a tower has risen (0–1), `ms` after the city appeared; tower `index` starts a little later than the one before. */
+export function riseProgress(ms: number, index: number): number {
+  const t = (ms - 300 - index * 60) / 900
+  const k = Math.min(1, Math.max(0, t))
+  return 1 - Math.pow(1 - k, 3)
+}
+
+/** The whole intro has ended (every tower is up) after this long. */
+export function riseEndMs(count: number): number {
+  return 300 + Math.max(0, count - 1) * 60 + 900
+}

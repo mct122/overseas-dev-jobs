@@ -1358,3 +1358,115 @@ test('blind labelling: no score until revealed, labels kept, JSON/CSV export, ag
   assert.equal(await page.evaluate(() => localStorage.getItem('odj.blindLabels')), null)
   await context.close()
 })
+
+// ---- 3D job city -----------------------------------------------------------
+
+/** The city drew its canvas, or (no WebGL in this browser) its fallback. Returns which. */
+async function cityReady(page) {
+  await page.waitForSelector('[data-testid=city-canvas], [data-testid=city-fallback]', { timeout: 20000 })
+  return (await page.$('[data-testid=city-canvas]')) ? 'canvas' : 'fallback'
+}
+
+test('3D city: the jobs of the list as towers, on desktop and phone, with no horizontal scroll and axe 0', async () => {
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+    const page = await newPage({ viewport })
+    const errors = []
+    page.on('pageerror', (e) => errors.push(String(e)))
+    page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
+    await page.goto(`${BASE}/city`)
+    assert.equal(await page.title(), '3D job city · Overseas Dev Jobs')
+    const drawn = await cityReady(page)
+    const stage = page.locator('[data-testid=city-stage]')
+    assert.equal(await stage.getAttribute('data-towers'), '12', 'one tower per job of the default search')
+    assert.equal(await page.locator('[data-testid=city-list] button').count(), 12)
+    if (drawn === 'canvas') {
+      const [canvas, box] = [await page.locator('[data-testid=city-canvas]').boundingBox(), await stage.boundingBox()]
+      assert.ok(Math.abs(canvas.width - box.width) < 2 && Math.abs(canvas.height - box.height) < 2, 'the scene fills its stage')
+      assert.equal(await page.locator('[data-testid=city-canvas]').getAttribute('aria-hidden'), 'true')
+    }
+    // The list beside the scene is ranked like the Jobs list.
+    const listed = await page.$$eval('[data-testid=city-list] button span:first-child', (els) => els.map((e) => Number(e.textContent)))
+    assert.deepEqual(listed, [...listed].sort((a, b) => b - a))
+    // Nothing picked: the best match is shown.
+    assert.match(await page.textContent('[data-testid=city-picked]'), new RegExp(String(listed[0])))
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+    assert.ok(overflow <= 0, `no horizontal scroll at ${viewport.width} px`)
+    assert.deepEqual(await axeAll(page), [], `no axe violation at ${viewport.width} px`)
+    assert.deepEqual(errors, [])
+    await page.context().close()
+  }
+})
+
+test('3D city: picking a job shows it and "Open in the list" opens its detail', async () => {
+  const page = await newPage()
+  await page.goto(`${BASE}/city`)
+  await cityReady(page)
+  const third = page.locator('[data-testid=city-list] button').nth(2)
+  const id = await third.getAttribute('data-city-job')
+  const title = await third.locator('span.block').first().textContent()
+  await third.click()
+  assert.equal(await third.getAttribute('aria-pressed'), 'true')
+  assert.equal(await page.textContent('[data-testid=city-picked-title]'), title)
+  await page.click('[data-testid=city-open]')
+  await page.waitForURL((u) => new URL(u).pathname === '/' && decodeURIComponent(new URL(u).hash) === `#${id}`)
+  await page.waitForSelector('#detail-title')
+  assert.equal(await page.textContent('#detail-title'), title)
+  await page.context().close()
+})
+
+test('3D city: follows the list filters and the hidden jobs', async () => {
+  const context = await newContext()
+  await context.addInitScript(() =>
+    localStorage.setItem('odj.list', JSON.stringify({ q: 'developer', where: 'Vancouver', remote: true, min: 0, sort: 'match', view: 'all' })),
+  )
+  const page = await context.newPage()
+  await page.goto(`${BASE}/city`)
+  await cityReady(page)
+  const remote = await page.locator('[data-testid=city-list] button').count()
+  assert.ok(remote > 0 && remote < 12, `remote only keeps the remote jobs (${remote})`)
+  assert.equal(await page.locator('[data-testid=city-stage]').getAttribute('data-towers'), String(remote))
+  await context.close()
+})
+
+test('3D city: Motion off stands it still and is remembered; reduced motion does the same and locks the switch', async () => {
+  const page = await newPage()
+  await page.goto(`${BASE}/city`)
+  await cityReady(page)
+  const stage = page.locator('[data-testid=city-stage]')
+  const motion = page.locator('[data-testid=city-motion]')
+  assert.equal(await stage.getAttribute('data-still'), 'false')
+  assert.equal(await motion.getAttribute('aria-checked'), 'true')
+  await motion.click()
+  assert.equal(await stage.getAttribute('data-still'), 'true')
+  assert.equal(await motion.getAttribute('aria-checked'), 'false')
+  await page.reload()
+  await cityReady(page)
+  assert.equal(await stage.getAttribute('data-still'), 'true', 'remembered after a reload')
+  await motion.click()
+  assert.equal(await stage.getAttribute('data-still'), 'false')
+  await page.context().close()
+
+  const reduced = await newPage({ reducedMotion: 'reduce' })
+  await reduced.goto(`${BASE}/city`)
+  await cityReady(reduced)
+  assert.equal(await reduced.locator('[data-testid=city-stage]').getAttribute('data-still'), 'true')
+  assert.ok(await reduced.locator('[data-testid=city-motion]').isDisabled(), 'the switch cannot turn motion on')
+  await reduced.context().close()
+})
+
+test('3D city: linked from the Jobs list and back, in English and Japanese', async () => {
+  const page = await newPage()
+  await page.goto(BASE)
+  await page.waitForSelector('[data-job-id]')
+  await page.click('[data-testid=open-city]')
+  await page.waitForURL(`${BASE}/city`)
+  await cityReady(page)
+  await page.click('[data-lang=ja]')
+  await page.waitForFunction(() => document.querySelector('h1')?.textContent === '3D求人シティ')
+  assert.equal(await page.textContent('[data-testid=city-to-list]'), '一覧に戻る')
+  await page.click('[data-testid=city-to-list]')
+  await page.waitForURL(`${BASE}/`)
+  await page.waitForSelector('[data-job-id]')
+  assert.equal(await page.textContent('[data-testid=open-city]'), '3Dの街で見る')
+  await page.context().close()
+})
