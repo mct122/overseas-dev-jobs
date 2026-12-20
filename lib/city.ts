@@ -308,8 +308,22 @@ export function separateLabels(boxes: LabelBox[], gap = 2, tries = 8): number[] 
 }
 
 
-/** Where a label ends up: moved by (dx, dy) px, or hidden when there is no free spot inside the stage. */
-export type LabelSpot = { dx: number; dy: number; hidden: boolean }
+/** Which edge of the stage a label's own spot lies beyond (its centre is outside), or null when it is on the stage. */
+export type LabelEdge = 'left' | 'right' | 'top' | 'bottom' | null
+
+/** Where a label ends up: moved by (dx, dy) px, or hidden when there is no free spot inside the stage; `edge` marks a label whose hub is off the stage. */
+export type LabelSpot = { dx: number; dy: number; hidden: boolean; edge: LabelEdge }
+
+/** The edge a box's centre lies beyond, if any (left/right first). */
+export function labelEdge(b: Omit<LabelBox, 'fixed' | 'empty'>, bounds: Omit<LabelBox, 'fixed' | 'empty'>): LabelEdge {
+  const cx = (b.left + b.right) / 2
+  const cy = (b.top + b.bottom) / 2
+  if (cx < bounds.left) return 'left'
+  if (cx > bounds.right) return 'right'
+  if (cy < bounds.top) return 'top'
+  if (cy > bounds.bottom) return 'bottom'
+  return null
+}
 
 /**
  * Like `separateLabels`, but every label also stays inside `bounds` (the stage): it is first slid
@@ -318,13 +332,14 @@ export type LabelSpot = { dx: number; dy: number; hidden: boolean }
  * fixed labels (the picked hub) are never hidden, only kept inside.
  */
 export function placeLabels(boxes: LabelBox[], bounds: Omit<LabelBox, 'fixed' | 'empty'>, gap = 2, tries = 6): LabelSpot[] {
-  const out: LabelSpot[] = boxes.map(() => ({ dx: 0, dy: 0, hidden: false }))
+  const out: LabelSpot[] = boxes.map(() => ({ dx: 0, dy: 0, hidden: false, edge: null }))
   const placed: LabelBox[] = []
   const hits = (l: number, r: number, t: number, b: number) =>
     placed.some((p) => l < p.right + gap && r > p.left - gap && t < p.bottom + gap && b > p.top - gap)
   const order = boxes.map((_, i) => i).sort((a, b) => Number(!!boxes[b].fixed) - Number(!!boxes[a].fixed))
   for (const i of order) {
     const b = boxes[i]
+    const edge = labelEdge(b, bounds)
     let dx = 0
     if (b.left < bounds.left) dx = bounds.left - b.left
     else if (b.right > bounds.right) dx = bounds.right - b.right
@@ -334,12 +349,12 @@ export function placeLabels(boxes: LabelBox[], bounds: Omit<LabelBox, 'fixed' | 
     let dy = shifts.find((d) => inside(d) && !hits(b.left + dx, b.right + dx, b.top + d, b.bottom + d))
     if (dy === undefined) {
       if (!b.fixed) {
-        out[i] = { dx: 0, dy: 0, hidden: true }
+        out[i] = { dx: 0, dy: 0, hidden: true, edge }
         continue
       }
       dy = b.top < bounds.top ? bounds.top - b.top : b.bottom > bounds.bottom ? bounds.bottom - b.bottom : 0
     }
-    out[i] = { dx, dy, hidden: false }
+    out[i] = { dx, dy, hidden: false, edge }
     placed.push({ left: b.left + dx, right: b.right + dx, top: b.top + dy, bottom: b.bottom + dy })
   }
   return out
