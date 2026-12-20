@@ -4,7 +4,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
-import { DISTRICTS, RING, inPolygons, nearestWithin, riseEndMs, riseProgress, type CityLayout, type DistrictKey, type MapPolygon } from '@/lib/city'
+import { DISTRICTS, RING, inPolygons, nearestWithin, riseEndMs, riseProgress, separateLabels, type CityLayout, type DistrictKey, type MapPolygon } from '@/lib/city'
 import MAP_DATA from '@/lib/city-map.json'
 
 // The 3D job city: an imperative Three.js scene, loaded only by the 3D page.
@@ -29,6 +29,8 @@ export type CitySceneOptions = {
   still: boolean
   /** Area names in the current language. */
   districtLabel: (key: DistrictKey) => string
+  /** Name of the ring of remote jobs, shown on the ring itself. */
+  ringLabel?: string
   /** A tower was clicked or tapped (null: empty space). */
   onPick: (id: string | null) => void
   /** The visitor turned or zoomed the camera. */
@@ -230,7 +232,7 @@ export class CityScene {
     ring.visible = layout.towers.some((t) => t.district === 'remote')
     this.scene.add(ring)
     if (ring.visible) {
-      const tag = this.label(this.options.districtLabel('remote'), 'city-area')
+      const tag = this.label(this.options.ringLabel ?? this.options.districtLabel('remote'), 'city-area city-ring')
       tag.position.set(0, RING.y + 1.2, RING.radius + 2)
       this.areaTags.push(tag.element as HTMLElement)
       this.scene.add(tag)
@@ -462,6 +464,23 @@ export class CityScene {
     // The label renderer stacks by depth; area names always go under the job tags.
     for (const el of this.areaTags) el.style.zIndex = '0'
     for (const tw of this.towers) (tw.tag.element as HTMLElement).style.zIndex = '10000'
+    this.layoutLabels()
+  }
+
+  /** Nudge area names apart from each other and from the job tags shown, so no two labels overlap. */
+  private layoutLabels() {
+    const tags = this.towers.filter((tw) => tw.tag.visible).map((tw) => tw.tag.element as HTMLElement)
+    const els = [...tags, ...this.areaTags]
+    const boxes = els.map((el, i) => {
+      const r = el.getBoundingClientRect()
+      const prev = parseFloat(el.style.translate.split(' ')[1] || '0') || 0
+      return { left: r.left, right: r.right, top: r.top - prev, bottom: r.bottom - prev, fixed: i < tags.length, empty: r.width === 0 }
+    })
+    const shown = boxes.map((b, i) => [b, i] as const).filter(([b]) => !b.empty)
+    const dy = separateLabels(shown.map(([b]) => b))
+    shown.forEach(([, i], k) => {
+      if (i >= tags.length) els[i].style.translate = dy[k] ? `0 ${dy[k]}px` : ''
+    })
   }
 
   dispose() {

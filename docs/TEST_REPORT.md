@@ -8,7 +8,7 @@ CI repeats every run below on each push (see the CI badge in the README).
 | Level | Tests | Passed | Failed | Notes |
 |---|---:|---:|---:|---|
 | Static (ESLint, `tsc --noEmit`) | 2 checks | 2 | 0 | No warnings |
-| Unit | 291 | 291 | 0 | 23 files |
+| Unit | 294 | 294 | 0 | 23 files |
 | Integration (API routes, job sources + cache with faked network) | 13 | 13 | 0 | 3 files |
 | System / E2E (production build, Chromium) | 54 | 54 | 0 | axe: 0 violations of any impact |
 | **Total** | **351** | **351** | **0** | |
@@ -55,7 +55,7 @@ Uncovered lines are defensive fallbacks (for example, re-throwing an unexpected 
 | I-08 – I-11 | Pass (4 tests) | `tests/unit/jobs.test.ts` (live, fake network, temporary cache folder) |
 | U-34 – U-35 Resume reading, scored for you or the sample | Pass (7 tests) | `tests/unit/resume.test.ts` |
 | U-37 Blind labels | Pass (7 tests) | `tests/unit/blind-label.test.ts` |
-| U-38 3D job city layout | Pass (19 tests) | `tests/unit/city.test.ts` |
+| U-38 3D job city layout | Pass (22 tests) | `tests/unit/city.test.ts` |
 | S-01 – S-54 | Pass (54 tests) | `tests/e2e/app.test.mjs` |
 
 Screens checked by eye after the E2E run (demo mode):
@@ -75,6 +75,10 @@ A harsh review of the live `/city` page found a dark scene, towers crowding each
 ### 3D job city on a real map, with camera controls
 
 The city now stands on a real map of Metro Vancouver: land, lakes and rivers, parks, highways and primary roads from OpenStreetMap, baked by `scripts/build-city-map.py` into `lib/city-map.json` (about 15 KB gzipped; the page still makes no outside requests). Each area sits at its real place (`project` in `lib/city.ts`, the same projection as the script); jobs from other cities stand on an island in the Strait of Georgia. The map credit links to the OpenStreetMap copyright page. Visitors can turn the camera (drag; on touch a sideways drag, so an up-down swipe still scrolls the page), zoom (wheel, pinch or the + and − buttons) and reset it (the button or a double-click); a drag never picks a tower, and moving the camera stops the automatic orbit until reset. New tests: five unit cases in U-38 (same projection as the baked map, areas on land at their real place, water and land checks, point in polygon, data size) and S-54 (drag without a pick, zoom, reset, double-click, wheel without page scroll, touch-action, credit and button names).
+
+### 3D job city: labels and legend (re-review)
+
+A second review of the live page (79/100) found area names and job tags overlapping round Vancouver, a ring of remote jobs that first-time visitors could not read, and a small legend. Labels now make room for each other every frame (`separateLabels` in `lib/city.ts`: job tags stay put, area names take the smallest shift that clears them), the ring carries its own label ("Remote jobs (ring)"), and the legend is larger with an entry for the ring. Three unit tests cover the label rule.
 
 ### Blind labelling round
 

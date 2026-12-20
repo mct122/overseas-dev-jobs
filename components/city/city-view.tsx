@@ -142,6 +142,7 @@ export function CityView() {
           small,
           still: stillRef.current,
           districtLabel: (key) => t(DISTRICT_KEYS[key]),
+          ringLabel: t('city.ringLabel'),
           // An empty tap keeps the current job; the list or "Back to the tour" clears it.
           onPick: (id) => id && setPicked(id),
         })
@@ -248,12 +249,20 @@ export function CityView() {
               </div>
             ) : null}
           </div>
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-[13px] text-soft">
-            <div className="flex items-center gap-2" data-testid="city-legend">
-              <span>{t('city.legend')}</span>
-              <span aria-hidden="true" className="h-2 w-28 rounded-full bg-[linear-gradient(90deg,#1d3a8a,#2f6fed,#22d3ee,#a3e635)]" />
-              <span>{t('city.legendRange')}</span>
-            </div>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-sm text-fg">
+            <ul className="flex flex-wrap items-center gap-x-5 gap-y-1.5" data-testid="city-legend" aria-label={t('city.legendTitle')}>
+              <li className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="whitespace-nowrap">{t('city.legend')}</span>
+                <span className="flex items-center gap-2">
+                  <span aria-hidden="true" className="h-2.5 w-28 rounded-full bg-[linear-gradient(90deg,#1d3a8a,#2f6fed,#22d3ee,#a3e635)]" />
+                  <span className="whitespace-nowrap text-soft">{t('city.legendRange')}</span>
+                </span>
+              </li>
+              <li className="flex items-center gap-2" data-testid="city-legend-ring">
+                <span aria-hidden="true" className="h-3.5 w-3.5 rounded-full border-2 border-[#2f6fed]" />
+                <span>{t('city.legendRing')}</span>
+              </li>
+            </ul>
             <button
               type="button"
               role="switch"
