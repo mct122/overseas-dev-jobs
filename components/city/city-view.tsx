@@ -181,9 +181,14 @@ export function CityView() {
     <div className="px-6 pb-24 pt-6 md:px-10" data-testid="city">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h1 className="text-3xl font-extrabold md:text-4xl">{t('city.title')}</h1>
-        <Link href="/" className={link} data-testid="city-to-list">
-          {t('city.toList')}
-        </Link>
+        <span className="flex flex-wrap gap-x-4">
+          <Link href="/city/world" className={link} data-testid="city-to-world">
+            {t('city.toWorld')}
+          </Link>
+          <Link href="/" className={link} data-testid="city-to-list">
+            {t('city.toList')}
+          </Link>
+        </span>
       </div>
       <p className="mt-2 max-w-3xl text-sm text-soft">{t('city.lead', { what: search.q, where: search.where })}</p>
 

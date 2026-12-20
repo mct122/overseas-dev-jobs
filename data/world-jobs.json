@@ -1,0 +1,602 @@
+[
+ {
+  "id": "world-san-francisco-1",
+  "source": "demo",
+  "title": "AI Engineer, LLM Applications",
+  "company": "Presidio Labs (fictional)",
+  "location": "San Francisco, CA, USA",
+  "remote": false,
+  "description": "Presidio Labs builds an AI assistant for legal teams. You will design retrieval (RAG) pipelines, call LLM APIs from Python and TypeScript services, and measure answer quality with evaluations. We look for 3+ years of experience, Python, and experience shipping an LLM feature to production.",
+  "url": "https://example.com/jobs/presidio-labs",
+  "salaryMin": null,
+  "salaryMax": null,
+  "salaryPredicted": false,
+  "contractType": "full_time",
+  "postedAt": "2026-12-15T17:00:00Z",
+  "summary": {
+   "en": "LLM features (RAG, evaluations) in Python and TypeScript. 3+ years.",
+   "ja": "PythonとTypeScriptでLLM機能（RAG・評価）を作る。経験3年以上。"
+  },
+  "city": "san-francisco"
+ },
+ {
+  "id": "world-san-francisco-2",
+  "source": "demo",
+  "title": "Full-Stack Engineer (TypeScript / React)",
+  "company": "Mission Robotics (fictional)",
+  "location": "San Francisco, CA, USA",
+  "remote": false,
+  "description": "Mission Robotics builds software for warehouse robots. You will ship features end to end with TypeScript, React and Next.js on the front end and Node.js services on AWS. We look for 3+ years of software development experience, PostgreSQL, and a habit of writing tests.",
+  "url": "https://example.com/jobs/mission-robotics",
+  "salaryMin": null,
+  "salaryMax": null,
+  "salaryPredicted": false,
+  "contractType": "full_time",
+  "postedAt": "2026-12-15T17:00:00Z",
+  "summary": {
+   "en": "Full-stack TypeScript, React/Next.js, Node.js on AWS. 3+ years.",
+   "ja": "TypeScript・React/Next.js・AWS上のNode.jsでのフルスタック開発。経験3年以上。"
+  },
+  "city": "san-francisco"
+ },
+ {
+  "id": "world-san-francisco-3",
+  "source": "demo",
+  "title": "Backend Engineer (Python / AWS)",
+  "company": "Embarcadero Health (fictional)",
+  "location": "San Francisco, CA, USA",
+  "remote": false,
+  "description": "Embarcadero Health builds scheduling tools for clinics. You will build APIs in Python (FastAPI), model data in PostgreSQL, and run services on AWS with Docker and CI/CD. We look for 3+ years of backend experience.",
+  "url": "https://example.com/jobs/embarcadero-health",
+  "salaryMin": null,
+  "salaryMax": null,
+  "salaryPredicted": false,
+  "contractType": "full_time",
+  "postedAt": "2026-12-15T17:00:00Z",
+  "summary": {
+   "en": "Python (FastAPI) APIs, PostgreSQL, AWS, Docker. 3+ years.",
+   "ja": "Python（FastAPI）のAPI、PostgreSQL、AWS、Docker。経験3年以上。"
+  },
+  "city": "san-francisco"
+ },
+ {
+  "id": "world-seattle-1",
+  "source": "demo",
+  "title": "Backend Engineer (Python / AWS)",
+  "company": "Rainier Cloud (fictional)",
+  "location": "Seattle, WA, USA",
+  "remote": false,
+  "description": "Rainier Cloud builds a data platform for retailers. You will build APIs in Python (FastAPI), model data in PostgreSQL, and run services on AWS with Docker and CI/CD. We look for 3+ years of backend experience.",
+  "url": "https://example.com/jobs/rainier-cloud",
+  "salaryMin": null,
+  "salaryMax": null,
+  "salaryPredicted": false,
+  "contractType": "full_time",
+  "postedAt": "2026-12-15T17:00:00Z",
+  "summary": {
+   "en": "Python (FastAPI) APIs, PostgreSQL, AWS, Docker. 3+ years.",
+   "ja": "Python（FastAPI）のAPI、PostgreSQL、AWS、Docker。経験3年以上。"
+  },
+  "city": "seattle"
+ },
+ {
+  "id": "world-seattle-2",
+  "source": "demo",
+  "title": "AI Engineer, LLM Applications",
+  "company": "Puget Health AI (fictional)",
+  "location": "Seattle, WA, USA",
+  "remote": false,
+  "description": "Puget Health AI builds triage tools for hospitals. You will design retrieval (RAG) pipelines, call LLM APIs from Python and TypeScript services, and measure answer quality with evaluations. We look for 3+ years of experience, Python, and experience shipping an LLM feature to production.",
+  "url": "https://example.com/jobs/puget-health-ai",
+  "salaryMin": null,
+  "salaryMax": null,
+  "salaryPredicted": false,
+  "contractType": "full_time",
+  "postedAt": "2026-12-15T17:00:00Z",
+  "summary": {
+   "en": "LLM features (RAG, evaluations) in Python and TypeScript. 3+ years.",
+   "ja": "PythonとTypeScriptでLLM機能（RAG・評価）を作る。経験3年以上。"
+  },
+  "city": "seattle"
+ },
+ {
+  "id": "world-seattle-3",
+  "source": "demo",
+  "title": "Frontend Developer (React)",
+  "company": "Ballard Games (fictional)",
+  "location": "Seattle, WA, USA",
+  "remote": false,
+  "description": "Ballard Games builds tools for indie game studios. You will build accessible React and TypeScript interfaces, work closely with designers, and improve performance. We look for 2+ years of frontend experience and care for accessibility.",
+  "url": "https://example.com/jobs/ballard-games",
+  "salaryMin": null,
+  "salaryMax": null,
+  "salaryPredicted": false,
+  "contractType": "full_time",
+  "postedAt": "2026-12-15T17:00:00Z",
+  "summary": {
+   "en": "Accessible React/TypeScript UI with designers. 2+ years.",
+   "ja": "デザイナーと組んでアクセシブルなReact/TypeScriptのUIを作る。経験2年以上。"
+  },
+  "city": "seattle"
+ },
+ {
+  "id": "world-new-york-1",
+  "source": "demo",
+  "title": "Full-Stack Engineer (TypeScript / React)",
+  "company": "Hudson Ledger (fictional)",
+  "location": "New York, NY, USA",
+  "remote": false,
+  "description": "Hudson Ledger builds software for small-business accounting. You will ship features end to end with TypeScript, React and Next.js on the front end and Node.js services on AWS. We look for 3+ years of software development experience, PostgreSQL, and a habit of writing tests.",
+  "url": "https://example.com/jobs/hudson-ledger",
+  "salaryMin": null,
+  "salaryMax": null,
+  "salaryPredicted": false,
+  "contractType": "full_time",
+  "postedAt": "2026-12-15T17:00:00Z",
+  "summary": {
+   "en": "Full-stack TypeScript, React/Next.js, Node.js on AWS. 3+ years.",
+   "ja": "TypeScript・React/Next.js・AWS上のNode.jsでのフルスタック開発。経験3年以上。"
+  },
+  "city": "new-york"
+ },
+ {
+  "id": "world-new-york-2",
+  "source": "demo",
+  "title": "AI Engineer, LLM Applications",
+  "company": "Chelsea Media AI (fictional)",
+  "location": "New York, NY, USA",
+  "remote": false,
+  "description": "Chelsea Media AI builds a newsroom research assistant. You will design retrieval (RAG) pipelines, call LLM APIs from Python and TypeScript services, and measure answer quality with evaluations. We look for 3+ years of experience, Python, and experience shipping an LLM feature to production.",
+  "url": "https://example.com/jobs/chelsea-media-ai",
+  "salaryMin": null,
+  "salaryMax": null,
+  "salaryPredicted": false,
+  "contractType": "full_time",
+  "postedAt": "2026-12-15T17:00:00Z",
+  "summary": {
+   "en": "LLM features (RAG, evaluations) in Python and TypeScript. 3+ years.",
+   "ja": "PythonとTypeScriptでLLM機能（RAG・評価）を作る。経験3年以上。"
+  },
+  "city": "new-york"
+ },
+ {
+  "id": "world-new-york-3",
+  "source": "demo",
+  "title": "Technical Project Manager, Software",
+  "company": "Queensbridge Logistics (fictional)",
+  "location": "New York, NY, USA",
+  "remote": false,
+  "description": "Queensbridge Logistics builds delivery planning for city couriers. You will plan releases with engineering and client teams, run agile ceremonies, and keep scope, budget and risks visible. We look for 4+ years delivering software projects, Jira, and clear written English.",
+  "url": "https://example.com/jobs/queensbridge-logistics",
+  "salaryMin": null,
+  "salaryMax": null,
+  "salaryPredicted": false,
+  "contractType": "full_time",
+  "postedAt": "2026-12-15T17:00:00Z",
+  "summary": {
+   "en": "Plans and delivers software releases with engineers and clients. 4+ years.",
+   "ja": "エンジニアと顧客と一緒にソフトウェアのリリースを計画・推進。経験4年以上。"
+  },
+  "city": "new-york"
+ },
+ {
+  "id": "world-austin-1",
+  "source": "demo",
+  "title": "Backend Engineer (Python / AWS)",
+  "company": "Barton Energy Tech (fictional)",
+  "location": "Austin, TX, USA",
+  "remote": false,
+  "description": "Barton Energy Tech builds tools for solar installers. You will build APIs in Python (FastAPI), model data in PostgreSQL, and run services on AWS with Docker and CI/CD. We look for 3+ years of backend experience.",
+  "url": "https://example.com/jobs/barton-energy-tech",
+  "salaryMin": null,
+  "salaryMax": null,
+  "salaryPredicted": false,
+  "contractType": "full_time",
+  "postedAt": "2026-12-15T17:00:00Z",
+  "summary": {
+   "en": "Python (FastAPI) APIs, PostgreSQL, AWS, Docker. 3+ years.",
+   "ja": "Python（FastAPI）のAPI、PostgreSQL、AWS、Docker。経験3年以上。"
+  },
+  "city": "austin"
+ },
+ {
+  "id": "world-austin-2",
+  "source": "demo",
+  "title": "Full-Stack Engineer (TypeScript / React)",
+  "company": "Congress Ave Software (fictional)",
+  "location": "Austin, TX, USA",
+  "remote": false,
+  "description": "Congress Ave Software builds a booking platform for clinics. You will ship features end to end with TypeScript, React and Next.js on the front end and Node.js services on AWS. We look for 3+ years of software development experience, PostgreSQL, and a habit of writing tests.",
+  "url": "https://example.com/jobs/congress-ave-software",
+  "salaryMin": null,
+  "salaryMax": null,
+  "salaryPredicted": false,
+  "contractType": "full_time",
+  "postedAt": "2026-12-15T17:00:00Z",
+  "summary": {
+   "en": "Full-stack TypeScript, React/Next.js, Node.js on AWS. 3+ years.",
+   "ja": "TypeScript・React/Next.js・AWS上のNode.jsでのフルスタック開発。経験3年以上。"
+  },
+  "city": "austin"
+ },
+ {
+  "id": "world-london-1",
+  "source": "demo",
+  "title": "Backend Engineer (Python / AWS)",
+  "company": "Thames Fintech (fictional)",
+  "location": "London, UK",
+  "remote": false,
+  "description": "Thames Fintech builds payments for marketplaces. You will build APIs in Python (FastAPI), model data in PostgreSQL, and run services on AWS with Docker and CI/CD. We look for 3+ years of backend experience.",
+  "url": "https://example.com/jobs/thames-fintech",
+  "salaryMin": null,
+  "salaryMax": null,
+  "salaryPredicted": false,
+  "contractType": "full_time",
+  "postedAt": "2026-12-15T17:00:00Z",
+  "summary": {
+   "en": "Python (FastAPI) APIs, PostgreSQL, AWS, Docker. 3+ years.",
+   "ja": "Python（FastAPI）のAPI、PostgreSQL、AWS、Docker。経験3年以上。"
+  },
+  "city": "london"
+ },
+ {
+  "id": "world-london-2",
+  "source": "demo",
+  "title": "AI Engineer, LLM Applications",
+  "company": "Shoreditch AI (fictional)",
+  "location": "London, UK",
+  "remote": false,
+  "description": "Shoreditch AI builds an assistant for customer support teams. You will design retrieval (RAG) pipelines, call LLM APIs from Python and TypeScript services, and measure answer quality with evaluations. We look for 3+ years of experience, Python, and experience shipping an LLM feature to production.",
+  "url": "https://example.com/jobs/shoreditch-ai",
+  "salaryMin": null,
+  "salaryMax": null,
+  "salaryPredicted": false,
+  "contractType": "full_time",
+  "postedAt": "2026-12-15T17:00:00Z",
+  "summary": {
+   "en": "LLM features (RAG, evaluations) in Python and TypeScript. 3+ years.",
+   "ja": "PythonとTypeScriptでLLM機能（RAG・評価）を作る。経験3年以上。"
+  },
+  "city": "london"
+ },
+ {
+  "id": "world-london-3",
+  "source": "demo",
+  "title": "Frontend Developer (React)",
+  "company": "Camden Studio (fictional)",
+  "location": "London, UK",
+  "remote": false,
+  "description": "Camden Studio builds websites for charities. You will build accessible React and TypeScript interfaces, work closely with designers, and improve performance. We look for 2+ years of frontend experience and care for accessibility.",
+  "url": "https://example.com/jobs/camden-studio",
+  "salaryMin": null,
+  "salaryMax": null,
+  "salaryPredicted": false,
+  "contractType": "full_time",
+  "postedAt": "2026-12-15T17:00:00Z",
+  "summary": {
+   "en": "Accessible React/TypeScript UI with designers. 2+ years.",
+   "ja": "デザイナーと組んでアクセシブルなReact/TypeScriptのUIを作る。経験2年以上。"
+  },
+  "city": "london"
+ },
+ {
+  "id": "world-berlin-1",
+  "source": "demo",
+  "title": "Full-Stack Engineer (TypeScript / React)",
+  "company": "Spree Mobility (fictional)",
+  "location": "Berlin, Germany",
+  "remote": false,
+  "description": "Spree Mobility builds route planning for bike couriers. You will ship features end to end with TypeScript, React and Next.js on the front end and Node.js services on AWS. We look for 3+ years of software development experience, PostgreSQL, and a habit of writing tests.",
+  "url": "https://example.com/jobs/spree-mobility",
+  "salaryMin": null,
+  "salaryMax": null,
+  "salaryPredicted": false,
+  "contractType": "full_time",
+  "postedAt": "2026-12-15T17:00:00Z",
+  "summary": {
+   "en": "Full-stack TypeScript, React/Next.js, Node.js on AWS. 3+ years.",
+   "ja": "TypeScript・React/Next.js・AWS上のNode.jsでのフルスタック開発。経験3年以上。"
+  },
+  "city": "berlin"
+ },
+ {
+  "id": "world-berlin-2",
+  "source": "demo",
+  "title": "Backend Engineer (Python / AWS)",
+  "company": "Kreuzberg Data (fictional)",
+  "location": "Berlin, Germany",
+  "remote": false,
+  "description": "Kreuzberg Data builds analytics for online shops. You will build APIs in Python (FastAPI), model data in PostgreSQL, and run services on AWS with Docker and CI/CD. We look for 3+ years of backend experience.",
+  "url": "https://example.com/jobs/kreuzberg-data",
+  "salaryMin": null,
+  "salaryMax": null,
+  "salaryPredicted": false,
+  "contractType": "full_time",
+  "postedAt": "2026-12-15T17:00:00Z",
+  "summary": {
+   "en": "Python (FastAPI) APIs, PostgreSQL, AWS, Docker. 3+ years.",
+   "ja": "Python（FastAPI）のAPI、PostgreSQL、AWS、Docker。経験3年以上。"
+  },
+  "city": "berlin"
+ },
+ {
+  "id": "world-munich-1",
+  "source": "demo",
+  "title": "Technical Project Manager, Software",
+  "company": "Isar Automotive Software (fictional)",
+  "location": "Munich, Germany",
+  "remote": false,
+  "description": "Isar Automotive Software builds in-car apps for carmakers. You will plan releases with engineering and client teams, run agile ceremonies, and keep scope, budget and risks visible. We look for 4+ years delivering software projects, Jira, and clear written English.",
+  "url": "https://example.com/jobs/isar-automotive-software",
+  "salaryMin": null,
+  "salaryMax": null,
+  "salaryPredicted": false,
+  "contractType": "full_time",
+  "postedAt": "2026-12-15T17:00:00Z",
+  "summary": {
+   "en": "Plans and delivers software releases with engineers and clients. 4+ years.",
+   "ja": "エンジニアと顧客と一緒にソフトウェアのリリースを計画・推進。経験4年以上。"
+  },
+  "city": "munich"
+ },
+ {
+  "id": "world-munich-2",
+  "source": "demo",
+  "title": "AI Engineer, LLM Applications",
+  "company": "Bavaria AI Works (fictional)",
+  "location": "Munich, Germany",
+  "remote": false,
+  "description": "Bavaria AI Works builds document search for manufacturers. You will design retrieval (RAG) pipelines, call LLM APIs from Python and TypeScript services, and measure answer quality with evaluations. We look for 3+ years of experience, Python, and experience shipping an LLM feature to production.",
+  "url": "https://example.com/jobs/bavaria-ai-works",
+  "salaryMin": null,
+  "salaryMax": null,
+  "salaryPredicted": false,
+  "contractType": "full_time",
+  "postedAt": "2026-12-15T17:00:00Z",
+  "summary": {
+   "en": "LLM features (RAG, evaluations) in Python and TypeScript. 3+ years.",
+   "ja": "PythonとTypeScriptでLLM機能（RAG・評価）を作る。経験3年以上。"
+  },
+  "city": "munich"
+ },
+ {
+  "id": "world-singapore-1",
+  "source": "demo",
+  "title": "Backend Engineer (Python / AWS)",
+  "company": "Marina Pay (fictional)",
+  "location": "Singapore",
+  "remote": false,
+  "description": "Marina Pay builds cross-border payments for SMEs. You will build APIs in Python (FastAPI), model data in PostgreSQL, and run services on AWS with Docker and CI/CD. We look for 3+ years of backend experience.",
+  "url": "https://example.com/jobs/marina-pay",
+  "salaryMin": null,
+  "salaryMax": null,
+  "salaryPredicted": false,
+  "contractType": "full_time",
+  "postedAt": "2026-12-15T17:00:00Z",
+  "summary": {
+   "en": "Python (FastAPI) APIs, PostgreSQL, AWS, Docker. 3+ years.",
+   "ja": "Python（FastAPI）のAPI、PostgreSQL、AWS、Docker。経験3年以上。"
+  },
+  "city": "singapore"
+ },
+ {
+  "id": "world-singapore-2",
+  "source": "demo",
+  "title": "AI Engineer, LLM Applications",
+  "company": "Lion City AI (fictional)",
+  "location": "Singapore",
+  "remote": false,
+  "description": "Lion City AI builds a multilingual support assistant. You will design retrieval (RAG) pipelines, call LLM APIs from Python and TypeScript services, and measure answer quality with evaluations. We look for 3+ years of experience, Python, and experience shipping an LLM feature to production.",
+  "url": "https://example.com/jobs/lion-city-ai",
+  "salaryMin": null,
+  "salaryMax": null,
+  "salaryPredicted": false,
+  "contractType": "full_time",
+  "postedAt": "2026-12-15T17:00:00Z",
+  "summary": {
+   "en": "LLM features (RAG, evaluations) in Python and TypeScript. 3+ years.",
+   "ja": "PythonとTypeScriptでLLM機能（RAG・評価）を作る。経験3年以上。"
+  },
+  "city": "singapore"
+ },
+ {
+  "id": "world-singapore-3",
+  "source": "demo",
+  "title": "Technical Project Manager, Software",
+  "company": "Straits Logistics (fictional)",
+  "location": "Singapore",
+  "remote": false,
+  "description": "Straits Logistics builds port scheduling software. You will plan releases with engineering and client teams, run agile ceremonies, and keep scope, budget and risks visible. We look for 4+ years delivering software projects, Jira, and clear written English.",
+  "url": "https://example.com/jobs/straits-logistics",
+  "salaryMin": null,
+  "salaryMax": null,
+  "salaryPredicted": false,
+  "contractType": "full_time",
+  "postedAt": "2026-12-15T17:00:00Z",
+  "summary": {
+   "en": "Plans and delivers software releases with engineers and clients. 4+ years.",
+   "ja": "エンジニアと顧客と一緒にソフトウェアのリリースを計画・推進。経験4年以上。"
+  },
+  "city": "singapore"
+ },
+ {
+  "id": "world-sydney-1",
+  "source": "demo",
+  "title": "Full-Stack Engineer (TypeScript / React)",
+  "company": "Harbour Health Tech (fictional)",
+  "location": "Sydney, NSW, Australia",
+  "remote": false,
+  "description": "Harbour Health Tech builds telehealth booking tools. You will ship features end to end with TypeScript, React and Next.js on the front end and Node.js services on AWS. We look for 3+ years of software development experience, PostgreSQL, and a habit of writing tests.",
+  "url": "https://example.com/jobs/harbour-health-tech",
+  "salaryMin": null,
+  "salaryMax": null,
+  "salaryPredicted": false,
+  "contractType": "full_time",
+  "postedAt": "2026-12-15T17:00:00Z",
+  "summary": {
+   "en": "Full-stack TypeScript, React/Next.js, Node.js on AWS. 3+ years.",
+   "ja": "TypeScript・React/Next.js・AWS上のNode.jsでのフルスタック開発。経験3年以上。"
+  },
+  "city": "sydney"
+ },
+ {
+  "id": "world-sydney-2",
+  "source": "demo",
+  "title": "Frontend Developer (React)",
+  "company": "Bondi Analytics (fictional)",
+  "location": "Sydney, NSW, Australia",
+  "remote": false,
+  "description": "Bondi Analytics builds dashboards for retailers. You will build accessible React and TypeScript interfaces, work closely with designers, and improve performance. We look for 2+ years of frontend experience and care for accessibility.",
+  "url": "https://example.com/jobs/bondi-analytics",
+  "salaryMin": null,
+  "salaryMax": null,
+  "salaryPredicted": false,
+  "contractType": "full_time",
+  "postedAt": "2026-12-15T17:00:00Z",
+  "summary": {
+   "en": "Accessible React/TypeScript UI with designers. 2+ years.",
+   "ja": "デザイナーと組んでアクセシブルなReact/TypeScriptのUIを作る。経験2年以上。"
+  },
+  "city": "sydney"
+ },
+ {
+  "id": "world-tokyo-1",
+  "source": "demo",
+  "title": "Full-Stack Engineer (TypeScript / React)",
+  "company": "Shibuya Commerce (fictional)",
+  "location": "Tokyo, Japan",
+  "remote": false,
+  "description": "Shibuya Commerce builds an e-commerce platform for brands. You will ship features end to end with TypeScript, React and Next.js on the front end and Node.js services on AWS. We look for 3+ years of software development experience, PostgreSQL, and a habit of writing tests.",
+  "url": "https://example.com/jobs/shibuya-commerce",
+  "salaryMin": null,
+  "salaryMax": null,
+  "salaryPredicted": false,
+  "contractType": "full_time",
+  "postedAt": "2026-12-15T17:00:00Z",
+  "summary": {
+   "en": "Full-stack TypeScript, React/Next.js, Node.js on AWS. 3+ years.",
+   "ja": "TypeScript・React/Next.js・AWS上のNode.jsでのフルスタック開発。経験3年以上。"
+  },
+  "city": "tokyo"
+ },
+ {
+  "id": "world-tokyo-2",
+  "source": "demo",
+  "title": "AI Engineer, LLM Applications",
+  "company": "Marunouchi AI (fictional)",
+  "location": "Tokyo, Japan",
+  "remote": false,
+  "description": "Marunouchi AI builds an assistant for bank operations teams. You will design retrieval (RAG) pipelines, call LLM APIs from Python and TypeScript services, and measure answer quality with evaluations. We look for 3+ years of experience, Python, and experience shipping an LLM feature to production.",
+  "url": "https://example.com/jobs/marunouchi-ai",
+  "salaryMin": null,
+  "salaryMax": null,
+  "salaryPredicted": false,
+  "contractType": "full_time",
+  "postedAt": "2026-12-15T17:00:00Z",
+  "summary": {
+   "en": "LLM features (RAG, evaluations) in Python and TypeScript. 3+ years.",
+   "ja": "PythonとTypeScriptでLLM機能（RAG・評価）を作る。経験3年以上。"
+  },
+  "city": "tokyo"
+ },
+ {
+  "id": "world-tokyo-3",
+  "source": "demo",
+  "title": "Frontend Developer (React)",
+  "company": "Akihabara Devices (fictional)",
+  "location": "Tokyo, Japan",
+  "remote": false,
+  "description": "Akihabara Devices builds apps for smart home devices. You will build accessible React and TypeScript interfaces, work closely with designers, and improve performance. We look for 2+ years of frontend experience and care for accessibility.",
+  "url": "https://example.com/jobs/akihabara-devices",
+  "salaryMin": null,
+  "salaryMax": null,
+  "salaryPredicted": false,
+  "contractType": "full_time",
+  "postedAt": "2026-12-15T17:00:00Z",
+  "summary": {
+   "en": "Accessible React/TypeScript UI with designers. 2+ years.",
+   "ja": "デザイナーと組んでアクセシブルなReact/TypeScriptのUIを作る。経験2年以上。"
+  },
+  "city": "tokyo"
+ },
+ {
+  "id": "world-osaka-1",
+  "source": "demo",
+  "title": "Technical Project Manager, Software",
+  "company": "Umeda Systems (fictional)",
+  "location": "Osaka, Japan",
+  "remote": false,
+  "description": "Umeda Systems builds scheduling software for factories. You will plan releases with engineering and client teams, run agile ceremonies, and keep scope, budget and risks visible. We look for 4+ years delivering software projects, Jira, and clear written English.",
+  "url": "https://example.com/jobs/umeda-systems",
+  "salaryMin": null,
+  "salaryMax": null,
+  "salaryPredicted": false,
+  "contractType": "full_time",
+  "postedAt": "2026-12-15T17:00:00Z",
+  "summary": {
+   "en": "Plans and delivers software releases with engineers and clients. 4+ years.",
+   "ja": "エンジニアと顧客と一緒にソフトウェアのリリースを計画・推進。経験4年以上。"
+  },
+  "city": "osaka"
+ },
+ {
+  "id": "world-osaka-2",
+  "source": "demo",
+  "title": "Full-Stack Engineer (TypeScript / React)",
+  "company": "Namba Travel Tech (fictional)",
+  "location": "Osaka, Japan",
+  "remote": false,
+  "description": "Namba Travel Tech builds booking tools for inbound travel. You will ship features end to end with TypeScript, React and Next.js on the front end and Node.js services on AWS. We look for 3+ years of software development experience, PostgreSQL, and a habit of writing tests.",
+  "url": "https://example.com/jobs/namba-travel-tech",
+  "salaryMin": null,
+  "salaryMax": null,
+  "salaryPredicted": false,
+  "contractType": "full_time",
+  "postedAt": "2026-12-15T17:00:00Z",
+  "summary": {
+   "en": "Full-stack TypeScript, React/Next.js, Node.js on AWS. 3+ years.",
+   "ja": "TypeScript・React/Next.js・AWS上のNode.jsでのフルスタック開発。経験3年以上。"
+  },
+  "city": "osaka"
+ },
+ {
+  "id": "world-toronto-1",
+  "source": "demo",
+  "title": "Backend Engineer (Python / AWS)",
+  "company": "Lakeshore Insurance Tech (fictional)",
+  "location": "Toronto, ON, Canada",
+  "remote": false,
+  "description": "Lakeshore Insurance Tech builds claims software for insurers. You will build APIs in Python (FastAPI), model data in PostgreSQL, and run services on AWS with Docker and CI/CD. We look for 3+ years of backend experience.",
+  "url": "https://example.com/jobs/lakeshore-insurance-tech",
+  "salaryMin": null,
+  "salaryMax": null,
+  "salaryPredicted": false,
+  "contractType": "full_time",
+  "postedAt": "2026-12-15T17:00:00Z",
+  "summary": {
+   "en": "Python (FastAPI) APIs, PostgreSQL, AWS, Docker. 3+ years.",
+   "ja": "Python（FastAPI）のAPI、PostgreSQL、AWS、Docker。経験3年以上。"
+  },
+  "city": "toronto"
+ },
+ {
+  "id": "world-toronto-2",
+  "source": "demo",
+  "title": "AI Engineer, LLM Applications",
+  "company": "Queen West AI (fictional)",
+  "location": "Toronto, ON, Canada",
+  "remote": false,
+  "description": "Queen West AI builds an assistant for accounting firms. You will design retrieval (RAG) pipelines, call LLM APIs from Python and TypeScript services, and measure answer quality with evaluations. We look for 3+ years of experience, Python, and experience shipping an LLM feature to production.",
+  "url": "https://example.com/jobs/queen-west-ai",
+  "salaryMin": null,
+  "salaryMax": null,
+  "salaryPredicted": false,
+  "contractType": "full_time",
+  "postedAt": "2026-12-15T17:00:00Z",
+  "summary": {
+   "en": "LLM features (RAG, evaluations) in Python and TypeScript. 3+ years.",
+   "ja": "PythonとTypeScriptでLLM機能（RAG・評価）を作る。経験3年以上。"
+  },
+  "city": "toronto"
+ }
+]
