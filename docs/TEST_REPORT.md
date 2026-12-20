@@ -1,6 +1,6 @@
 # Test report
 
-**Run date:** 2026-12-19 · **Build:** this pull request · **Plan:** [TEST_PLAN.md](TEST_PLAN.md) · Japanese: [TEST_REPORT.ja.md](TEST_REPORT.ja.md)
+**Run date:** 2026-12-20 · **Build:** this pull request · **Plan:** [TEST_PLAN.md](TEST_PLAN.md) · Japanese: [TEST_REPORT.ja.md](TEST_REPORT.ja.md)
 CI repeats every run below on each push (see the CI badge in the README).
 
 ## 1. Summary
@@ -8,10 +8,10 @@ CI repeats every run below on each push (see the CI badge in the README).
 | Level | Tests | Passed | Failed | Notes |
 |---|---:|---:|---:|---|
 | Static (ESLint, `tsc --noEmit`) | 2 checks | 2 | 0 | No warnings |
-| Unit | 272 | 272 | 0 | 22 files |
+| Unit | 283 | 283 | 0 | 23 files |
 | Integration (API routes, job sources + cache with faked network) | 13 | 13 | 0 | 3 files |
-| System / E2E (production build, Chromium) | 48 | 48 | 0 | axe: 0 violations of any impact |
-| **Total** | **335** | **335** | **0** | |
+| System / E2E (production build, Chromium) | 53 | 53 | 0 | axe: 0 violations of any impact |
+| **Total** | **351** | **351** | **0** | |
 
 Exit criteria from the plan: **met**.
 
@@ -21,8 +21,8 @@ Run on Linux with Playwright Chromium (Node 22) for the first-view motion change
 
 | Metric | Result | Threshold |
 |---|---:|---:|
-| Lines | **99.65%** | 90% |
-| Branches | **94.71%** | 80% |
+| Lines | **99.67%** | 90% |
+| Branches | **94.55%** | 80% |
 | Functions | 99.61% | - |
 | Statements | 98.9% | - |
 
@@ -55,13 +55,18 @@ Uncovered lines are defensive fallbacks (for example, re-throwing an unexpected 
 | I-08 – I-11 | Pass (4 tests) | `tests/unit/jobs.test.ts` (live, fake network, temporary cache folder) |
 | U-34 – U-35 Resume reading, scored for you or the sample | Pass (7 tests) | `tests/unit/resume.test.ts` |
 | U-37 Blind labels | Pass (7 tests) | `tests/unit/blind-label.test.ts` |
-| S-01 – S-48 | Pass (48 tests) | `tests/e2e/app.test.mjs` |
+| U-38 3D job city layout | Pass (11 tests) | `tests/unit/city.test.ts` |
+| S-01 – S-53 | Pass (53 tests) | `tests/e2e/app.test.mjs` |
 
 Screens checked by eye after the E2E run (demo mode):
 
 | Desktop, English | Desktop, Japanese | Phone (390 px) | Check a posting |
 |---|---|---|---|
 | ![Jobs EN](screenshot-jobs-en.png) | ![Jobs JA](screenshot-jobs-ja.png) | ![Phone](evidence/mobile-jobs.png) | ![Check](screenshot-check.png) |
+
+### 3D job city
+
+A new page, `/city` (linked from the Jobs heading), shows the jobs of the last search as a 3D city (Three.js 0.187): one tower per job, scored for the active profile and filtered like the list (minimum match, remote only, hidden jobs). Office jobs stand in their area (Vancouver, North Shore, Burnaby, Richmond, Surrey, elsewhere), grouped by company; remote jobs float on a ring. Height and colour follow the match score. Nothing picked, a tour visits the six best matches; picking a tower or a job in the list beside the scene shows it, with a link that opens it in the list. Phones (≤ 640 px) get a lower pixel ratio and no bloom; a remembered Motion switch and reduced motion stand the city still; without WebGL a fallback points to the list beside it. The placement rules are pure functions in `lib/city.ts`; the scene itself is checked in the browser. New tests: eleven unit cases (U-38) and S-49 – S-53 (desktop 1440 px and phone 390 px with no horizontal scroll and axe 0, pick and open in the list, list filters, Motion off and reduced motion, links both ways in EN and JA). S-39 (the first card in a phone's first screen) and S-19 (CLS and axe on every page) still pass with the new link next to the Jobs heading.
 
 ### Blind labelling round
 
