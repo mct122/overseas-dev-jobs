@@ -1660,6 +1660,10 @@ test('World city: linked from the 3D city and back, camera buttons, and Japanese
     }
     await page.click('[data-testid=world-zoom-in]')
     assert.equal(await stage.getAttribute('data-camera'), 'moved')
+    // Zoomed in, hubs that leave the stage keep a marker at its edge that points their way.
+    await page.click('[data-testid=world-zoom-in]')
+    await page.waitForTimeout(600)
+    assert.ok((await page.locator('.world-tag[data-edge]:not([data-hidden=true])').count()) >= 1, 'an edge marker for an off-stage hub')
     await page.click('[data-testid=world-reset-view]')
     assert.equal(await stage.getAttribute('data-camera'), 'auto')
   }
@@ -1672,6 +1676,8 @@ test('World city: linked from the 3D city and back, camera buttons, and Japanese
   // The source notes are in Japanese too, not only the labels.
   assert.match(await page.textContent('[data-testid=world-source]'), /厚生労働省 job tag/)
   assert.match(await page.textContent('[data-testid=world-note]'), /平均年収（賞与込み）/)
+  // Sample job titles are in Japanese too.
+  assert.match(await page.textContent('[data-testid=world-jobs] [data-world-job] p'), /エンジニア|開発者|マネージャー/)
   await page.click('[data-world-city=london]')
   assert.match(await page.textContent('[data-testid=world-source]'), /英国国家統計局/)
   assert.doesNotMatch(await page.textContent('[data-testid=world-picked]'), /full-time employees/)
