@@ -1007,6 +1007,45 @@ test('save, hide and undo, with saved and hidden lists', async () => {
   await page.context().close()
 })
 
+test('counts roll their changed digits and the chosen view pill slides', async () => {
+  const page = await newPage()
+  await page.goto(BASE)
+  await page.waitForSelector('[data-job-id]')
+  // The motion code loads on the first input; before that the plain text is shown.
+  await page.click('li:has([data-job-id=demo-02]) [data-action=save]')
+  await page.waitForFunction(() => document.documentElement.dataset.motion === 'ready')
+  const saved = page.locator('[data-view=saved]')
+  await saved.locator('number-flow-react[aria-hidden=true]').waitFor({ state: 'attached' })
+  // The button is named once, by the plain sentence; the rolling digits are hidden from screen readers.
+  assert.equal(await saved.locator('.sr-only').textContent(), 'Saved (1)')
+  assert.ok(await page.getByRole('button', { name: 'Saved (1)', exact: true }).isVisible())
+  assert.ok(await page.locator('[data-testid=ranked-for] number-flow-react').count() >= 1, 'the job count rolls too')
+
+  // One filled pill marks the chosen view and moves with the choice.
+  const pill = '[data-testid=views] button > span[aria-hidden=true].bg-accent'
+  assert.equal(await page.locator(pill).count(), 1)
+  const before = await page.locator(pill).boundingBox()
+  await saved.click()
+  await page.waitForSelector('[data-view=saved][aria-pressed=true] > span[aria-hidden=true].bg-accent')
+  await page.waitForTimeout(400)
+  assert.equal(await page.locator(pill).count(), 1)
+  const after = await page.locator(pill).boundingBox()
+  assert.ok(after.x > before.x, `pill moved right: ${before.x} -> ${after.x}`)
+  await page.context().close()
+
+  // With reduced motion: plain text and a plain filled button, no rolling digits or sliding pill.
+  const still = await newPage({ reducedMotion: 'reduce' })
+  await still.goto(BASE)
+  await still.waitForSelector('[data-job-id]')
+  await still.click('li:has([data-job-id=demo-02]) [data-action=save]')
+  await still.waitForFunction(() => document.documentElement.dataset.motion === 'ready')
+  await still.waitForSelector('[data-view=saved]:has-text("Saved (1)")')
+  assert.equal(await still.locator('[data-testid=views] number-flow-react, [data-testid=ranked-for] number-flow-react').count(), 0)
+  assert.equal(await still.locator(pill).count(), 0)
+  assert.match(await still.getAttribute('[data-view=all]', 'class'), /bg-accent/)
+  await still.context().close()
+})
+
 test('no-results, empty search and error states each offer a next step', async () => {
   const page = await newPage()
   await page.goto(BASE)

@@ -18,6 +18,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",
+    "@number-flow/react": "0.6.2",
     "motion": "^15.0.2",
     "next": "16.5.1",
     "react": "19.3.1",
