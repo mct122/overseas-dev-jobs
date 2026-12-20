@@ -1463,6 +1463,48 @@ test('3D city: Motion off stands it still and is remembered; reduced motion does
   await reduced.context().close()
 })
 
+test('3D city: drag turns the camera without picking, zoom and reset buttons, map credit', async () => {
+  const page = await newPage({ viewport: { width: 1440, height: 900 } })
+  await page.goto(`${BASE}/city`)
+  // Without WebGL the list beside the scene is the whole page; nothing to turn.
+  if ((await cityReady(page)) !== 'canvas') return page.context().close()
+  // The map credit and the camera buttons, each with an accessible name.
+  const credit = page.locator('[data-testid=city-credit] a')
+  assert.match(await credit.textContent(), /OpenStreetMap contributors/)
+  assert.equal(await credit.getAttribute('href'), 'https://www.openstreetmap.org/copyright')
+  for (const [id, name] of [['city-zoom-in', 'Zoom in'], ['city-zoom-out', 'Zoom out'], ['city-reset-view', 'Reset the view']]) {
+    assert.equal(await page.locator(`[data-testid=${id}]`).getAttribute('aria-label'), name)
+  }
+  const stage = page.locator('[data-testid=city-stage]')
+  const canvas = page.locator('[data-testid=city-canvas]')
+  assert.equal(await stage.getAttribute('data-camera'), 'auto')
+  // One finger up and down still scrolls the page on a phone.
+  assert.equal(await canvas.evaluate((el) => el.style.touchAction), 'pan-y')
+  const box = await canvas.boundingBox()
+  await page.mouse.move(box.x + 60, box.y + box.height - 60)
+  await page.mouse.down()
+  await page.mouse.move(box.x + 260, box.y + box.height - 90, { steps: 8 })
+  await page.mouse.up()
+  assert.equal(await stage.getAttribute('data-camera'), 'moved')
+  assert.equal(await page.locator('[data-testid=city-list] button[aria-pressed=true]').count(), 0, 'a drag picks nothing')
+  // Still touring (the tour may have moved on meanwhile): nothing was picked.
+  assert.equal(await page.locator('[data-testid=city-touring]').count(), 1)
+  assert.equal(await page.locator('[data-testid=city-picked]').getAttribute('aria-live'), 'off')
+  await page.click('[data-testid=city-reset-view]')
+  assert.equal(await stage.getAttribute('data-camera'), 'auto')
+  await page.click('[data-testid=city-zoom-in]')
+  assert.equal(await stage.getAttribute('data-camera'), 'moved')
+  await canvas.dblclick({ position: { x: 30, y: box.height - 30 } })
+  assert.equal(await stage.getAttribute('data-camera'), 'auto')
+  // The wheel zooms the scene instead of scrolling the page.
+  const scroll = await page.evaluate(() => window.scrollY)
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.wheel(0, 300)
+  assert.equal(await stage.getAttribute('data-camera'), 'moved')
+  assert.equal(await page.evaluate(() => window.scrollY), scroll)
+  await page.context().close()
+})
+
 test('3D city: linked from the Jobs list and back, in English and Japanese', async () => {
   const page = await newPage()
   await page.goto(BASE)

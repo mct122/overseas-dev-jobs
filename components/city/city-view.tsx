@@ -161,6 +161,12 @@ export function CityView() {
   useEffect(() => sceneRef.current?.setSelected(highlighted), [highlighted])
   useEffect(() => sceneRef.current?.setStill(still), [still])
 
+  function cameraAction(key: 'in' | 'out' | 'reset') {
+    const scene = sceneRef.current
+    if (key === 'reset') scene?.resetView()
+    else scene?.zoomBy(key === 'in' ? 0.8 : 1.25)
+  }
+
   function toggleMotion() {
     window.localStorage.setItem(CITY_MOTION_KEY, motionOff ? 'on' : 'off')
     window.dispatchEvent(new Event(MOTION_EVENT))
@@ -189,6 +195,37 @@ export function CityView() {
             data-still={still ? 'true' : 'false'}
             data-towers={layout.towers.length}
           >
+            {ready && !failed && !empty && !sceneFailed ? (
+              <>
+                <div className="absolute right-3 top-3 z-10 flex flex-col gap-1.5" data-testid="city-controls">
+                  {[
+                    { key: 'in' as const, label: t('city.zoomIn'), icon: '+' },
+                    { key: 'out' as const, label: t('city.zoomOut'), icon: '−' },
+                    { key: 'reset' as const, label: t('city.resetView'), icon: '⟲' },
+                  ].map((b) => (
+                    <button
+                      key={b.key}
+                      type="button"
+                      onClick={() => cameraAction(b.key)}
+                      aria-label={b.label}
+                      title={b.label}
+                      className="grid h-9 w-9 place-items-center rounded-full bg-[rgba(7,13,26,.78)] text-lg font-bold leading-none text-[#dbe5ff] shadow-card ring-1 ring-white/15 hover:bg-[rgba(30,50,90,.9)]"
+                      data-testid={`city-${b.key === 'reset' ? 'reset-view' : `zoom-${b.key}`}`}
+                    >
+                      <span aria-hidden="true">{b.icon}</span>
+                    </button>
+                  ))}
+                </div>
+                <p className="pointer-events-none absolute left-3 top-3 z-10 rounded-full bg-[rgba(7,13,26,.72)] px-2.5 py-1 text-[11.5px] text-[#c9d6f5]" data-testid="city-hint">
+                  {t('city.controlsHint')}
+                </p>
+                <p className="absolute bottom-2 right-3 z-10 text-[10.5px] text-[#9fb0d6]" data-testid="city-credit">
+                  <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="underline decoration-white/30 underline-offset-2 hover:text-white">
+                    {t('city.mapCredit')}
+                  </a>
+                </p>
+              </>
+            ) : null}
             {!ready && !failed ? <p className="absolute inset-0 grid place-items-center text-sm text-[#c9d6f5]">{t('city.loading')}</p> : null}
             {failed ? (
               <p role="alert" className="absolute inset-0 grid place-items-center px-6 text-center text-sm text-[#c9d6f5]" data-testid="city-error">

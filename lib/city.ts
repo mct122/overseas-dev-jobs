@@ -2,8 +2,9 @@ import type { Job } from './types'
 
 // Layout rules for the 3D job city (components/city/). Pure functions, so they
 // can be unit tested without WebGL: where each job's tower stands, how tall
-// it is and its colour. One tower per job; office jobs stand in their area of
-// a stylised Lower Mainland, grouped by company, and remote jobs float on a ring.
+// it is and its colour. One tower per job; office jobs stand at their area's
+// real place on a map of Metro Vancouver (lib/city-map.json, from OpenStreetMap),
+// grouped by company, and remote jobs float on a ring.
 
 /** What the city needs from a scored job. */
 export type CityJob = Pick<Job, 'id' | 'title' | 'company' | 'location' | 'remote'> & { score: number }
@@ -11,18 +12,34 @@ export type CityJob = Pick<Job, 'id' | 'title' | 'company' | 'location' | 'remot
 export type DistrictKey = 'vancouver' | 'northVancouver' | 'burnaby' | 'richmond' | 'surrey' | 'elsewhere' | 'remote'
 
 /**
- * Areas on the map, in scene units (x east, z south). Order matters: the
- * first pattern that matches the location wins ("North Vancouver" before
- * "Vancouver"). Anything else in an office goes to "elsewhere", an island
- * to the south-west (Victoria, other cities).
+ * The map projection shared with scripts/build-city-map.py: scene units of
+ * MAP.kmPerUnit km, x to the east and z to the south of (lat0, lon0).
  */
-export const DISTRICTS: { key: Exclude<DistrictKey, 'remote'>; x: number; z: number; pattern: RegExp | null }[] = [
-  { key: 'northVancouver', x: 2, z: -17, pattern: /north\s+vancouver|west\s+vancouver/i },
-  { key: 'vancouver', x: -4, z: -2, pattern: /vancouver/i },
-  { key: 'burnaby', x: 18, z: 0, pattern: /burnaby|new\s+westminster|coquitlam/i },
-  { key: 'richmond', x: -4, z: 16, pattern: /richmond|delta/i },
-  { key: 'surrey', x: 30, z: 16, pattern: /surrey|langley/i },
-  { key: 'elsewhere', x: -30, z: 24, pattern: null },
+export const MAP = { lat0: 49.24, lon0: -123.0, kmPerUnit: 0.5 } as const
+
+/** Scene position of a latitude / longitude (equirectangular, fine at city scale). */
+export function project(lat: number, lon: number): { x: number; z: number } {
+  const x = ((lon - MAP.lon0) * Math.cos((MAP.lat0 * Math.PI) / 180) * 111.32) / MAP.kmPerUnit
+  const z = ((MAP.lat0 - lat) * 111.2) / MAP.kmPerUnit
+  return { x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10 }
+}
+
+const area = (key: Exclude<DistrictKey, 'remote'>, lat: number, lon: number, pattern: RegExp | null) => ({ key, lat, lon, ...project(lat, lon), pattern })
+
+/**
+ * Areas at their real place on the map. Order matters: the first pattern that
+ * matches the location wins ("North Vancouver" before "Vancouver"). Anything
+ * else in an office goes to "elsewhere", an island in the Strait of Georgia
+ * west of Richmond (Victoria, other cities). Vancouver's lots centre on
+ * Broadway, south of downtown, so they stay clear of the inlet.
+ */
+export const DISTRICTS: { key: Exclude<DistrictKey, 'remote'>; lat: number; lon: number; x: number; z: number; pattern: RegExp | null }[] = [
+  area('northVancouver', 49.315, -123.075, /north\s+vancouver|west\s+vancouver/i),
+  area('vancouver', 49.263, -123.115, /vancouver/i),
+  area('burnaby', 49.226, -123.0, /burnaby|new\s+westminster|coquitlam/i),
+  area('richmond', 49.166, -123.136, /richmond|delta/i),
+  area('surrey', 49.189, -122.849, /surrey|langley/i),
+  area('elsewhere', 49.15, -123.26, null),
 ]
 
 /** The ring of remote jobs: radius and height above the water. */
@@ -232,4 +249,23 @@ export function riseProgress(ms: number, index: number): number {
 /** The whole intro has ended (every tower is up) after this long. */
 export function riseEndMs(count: number): number {
   return 300 + Math.max(0, count - 1) * 60 + 900
+}
+
+/** One polygon of the baked map: the outer ring first, then holes; points are [x, z]. */
+export type MapPolygon = [number, number][][]
+
+/** Even-odd test: is (x, z) inside the ring? */
+export function inRing(ring: [number, number][], x: number, z: number): boolean {
+  let inside = false
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, zi] = ring[i]
+    const [xj, zj] = ring[j]
+    if (zi > z !== zj > z && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) inside = !inside
+  }
+  return inside
+}
+
+/** Is (x, z) inside any of the polygons (and not in one of its holes)? */
+export function inPolygons(polygons: MapPolygon[], x: number, z: number): boolean {
+  return polygons.some(([outer, ...holes]) => inRing(outer, x, z) && !holes.some((h) => inRing(h, x, z)))
 }

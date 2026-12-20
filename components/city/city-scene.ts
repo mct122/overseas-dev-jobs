@@ -4,7 +4,8 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
-import { DISTRICTS, RING, nearestWithin, riseEndMs, riseProgress, type CityLayout, type DistrictKey } from '@/lib/city'
+import { DISTRICTS, RING, inPolygons, nearestWithin, riseEndMs, riseProgress, type CityLayout, type DistrictKey, type MapPolygon } from '@/lib/city'
+import MAP_DATA from '@/lib/city-map.json'
 
 // The 3D job city: an imperative Three.js scene, loaded only by the 3D page.
 // Every rule (where a tower stands, its height and colour, the tour) is in
@@ -30,14 +31,16 @@ export type CitySceneOptions = {
   districtLabel: (key: DistrictKey) => string
   /** A tower was clicked or tapped (null: empty space). */
   onPick: (id: string | null) => void
+  /** The visitor turned or zoomed the camera. */
+  onCameraMove?: () => void
 }
 
 type TowerMesh = { id: string; group: THREE.Group; body: THREE.Mesh; beam: THREE.Mesh; tag: CSS2DObject; index: number }
 
 const BG = 0x070d1a
-const VIEW_DISTANCE = 70
-/** The camera looks at the middle of the areas, a little south of downtown. */
-const CENTRE = new THREE.Vector3(0, 3, 4)
+const VIEW_DISTANCE = 78
+/** The camera looks at the middle of the areas, between Vancouver, Burnaby and Richmond. */
+const CENTRE = new THREE.Vector3(-4, 3, 3)
 
 export class CityScene {
   private renderer: THREE.WebGLRenderer
@@ -59,6 +62,12 @@ export class CityScene {
   private running = false
   private target = CENTRE.clone()
   private areaTags: HTMLElement[] = []
+  /** Camera the visitor can move: orbit angle, height factor and zoom. `moved` stops the automatic orbit until reset. */
+  private view = { angle: 0.9, tilt: 1, zoom: 1, moved: false }
+  private orbitAt = 0
+  private lastMs = 0
+  private pointers = new Map<number, { x: number; y: number }>()
+  private pinch = 0
 
   constructor(
     private container: HTMLElement,
@@ -66,6 +75,7 @@ export class CityScene {
     private options: CitySceneOptions,
   ) {
     this.still = options.still
+    container.dataset.camera = 'auto'
     this.renderer = new THREE.WebGLRenderer({ antialias: !options.small, powerPreference: 'high-performance' })
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, options.small ? 1.5 : 2))
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping
@@ -81,13 +91,13 @@ export class CityScene {
 
     const scene = this.scene
     scene.background = new THREE.Color(BG)
-    scene.fog = new THREE.FogExp2(BG, 0.0085)
+    scene.fog = new THREE.FogExp2(BG, 0.0065)
     scene.add(new THREE.HemisphereLight(0x6c8cff, 0x0b1426, 1.3))
     const sun = new THREE.DirectionalLight(0x9fb8ff, 1.2)
     sun.position.set(-30, 50, 20)
     scene.add(sun)
 
-    this.buildLand()
+    this.buildLand(layout)
     this.ring = this.buildRing(layout)
     this.buildTowers(layout)
 
@@ -101,6 +111,11 @@ export class CityScene {
     this.renderer.domElement.addEventListener('pointermove', this.onPointerMove)
     this.renderer.domElement.addEventListener('pointerdown', this.onDown)
     this.renderer.domElement.addEventListener('pointerup', this.onClick)
+    this.renderer.domElement.addEventListener('pointercancel', this.onUp)
+    this.renderer.domElement.addEventListener('wheel', this.onWheel, { passive: false })
+    this.renderer.domElement.addEventListener('dblclick', this.onDouble)
+    // One finger: a sideways drag turns the city, an up-down swipe still scrolls the page; two fingers zoom.
+    this.renderer.domElement.style.touchAction = 'pan-y'
     this.resizeObserver = new ResizeObserver(() => this.fit())
     this.resizeObserver.observe(container)
     document.addEventListener('visibilitychange', this.onVisibility)
@@ -120,80 +135,86 @@ export class CityScene {
     return new CSS2DObject(el)
   }
 
-  private buildLand() {
+  private buildLand(layout: CityLayout) {
     const water = new THREE.Mesh(
-      this.track(new THREE.PlaneGeometry(400, 400)),
+      this.track(new THREE.PlaneGeometry(600, 600)),
       this.track(new THREE.MeshStandardMaterial({ color: 0x0a1830, roughness: 0.35, metalness: 0.6 })),
     )
     water.rotation.x = -Math.PI / 2
     water.position.y = -0.05
     this.scene.add(water)
 
-    const land = this.track(new THREE.MeshStandardMaterial({ color: 0x15233f, roughness: 0.9, emissive: 0x0a1630, emissiveIntensity: 0.5 }))
-    const slab = (shape: THREE.Shape) => {
-      const mesh = new THREE.Mesh(this.track(new THREE.ExtrudeGeometry(shape, { depth: 0.6, bevelEnabled: false })), land)
-      mesh.rotation.x = -Math.PI / 2
-      mesh.position.y = -0.6
-      this.scene.add(mesh)
-      // A lit shoreline, so land and water read apart.
-      const pts = shape.getPoints(24).map((p) => new THREE.Vector3(p.x, 0.02, -p.y))
-      const shore = new THREE.LineLoop(this.track(new THREE.BufferGeometry().setFromPoints(pts)), shoreMat)
-      this.scene.add(shore)
+    // The real map (OpenStreetMap, baked by scripts/build-city-map.py): land, lakes and rivers, parks, roads.
+    const toShape = ([outer, ...holes]: MapPolygon) => {
+      const shape = new THREE.Shape(outer.map(([x, z]) => new THREE.Vector2(x, -z)))
+      shape.holes = holes.map((h) => new THREE.Path(h.map(([x, z]) => new THREE.Vector2(x, -z))))
+      return shape
     }
-    const shoreMat = this.track(new THREE.LineBasicMaterial({ color: 0x3b82f6, transparent: true, opacity: 0.7 }))
-    // The mainland south of the inlet (Vancouver, Burnaby, Richmond, Surrey) as one shore, the North Shore above it, and an island for elsewhere.
-    const main = new THREE.Shape()
-    main.moveTo(-16, 8)
-    main.bezierCurveTo(-18, -4, -10, 3, -8, -8)
-    main.lineTo(46, -8)
-    main.lineTo(46, -46)
-    main.lineTo(-16, -46)
-    main.lineTo(-16, 8)
-    slab(main)
-    const north = new THREE.Shape()
-    north.moveTo(-40, 13)
-    north.lineTo(46, 13)
-    north.lineTo(46, 60)
-    north.lineTo(-40, 60)
-    north.lineTo(-40, 13)
-    slab(north)
-    const island = new THREE.Shape()
-    island.moveTo(-44, -16)
-    island.bezierCurveTo(-40, -12, -22, -14, -20, -22)
-    island.bezierCurveTo(-18, -32, -36, -36, -44, -30)
-    island.lineTo(-44, -16)
-    slab(island)
+    const flat = (polygons: MapPolygon[], color: number, y: number, emissive = 0, extra: Partial<THREE.MeshStandardMaterialParameters> = {}) => {
+      if (!polygons.length) return
+      const geo = this.track(new THREE.ShapeGeometry(polygons.map(toShape)))
+      geo.rotateX(-Math.PI / 2)
+      const mesh = new THREE.Mesh(geo, this.track(new THREE.MeshStandardMaterial({ color, roughness: 0.9, emissive, emissiveIntensity: 0.6, ...extra })))
+      mesh.position.y = y
+      this.scene.add(mesh)
+    }
+    const land = MAP_DATA.land as MapPolygon[]
+    const lakes = MAP_DATA.water as MapPolygon[]
+    const parks = MAP_DATA.parks as MapPolygon[]
+    flat(land, 0x1a2a48, 0, 0x0c1a36)
+    flat(parks, 0x1d4a3c, 0.02, 0x0b2a22)
+    flat(lakes, 0x0c1f3d, 0.03, 0, { roughness: 0.35, metalness: 0.6 })
+    // The elsewhere island, off the map's west shore.
+    const isle = DISTRICTS.find((d) => d.key === 'elsewhere')!
+    const island = new THREE.Mesh(this.track(new THREE.CircleGeometry(6, 40)), this.track(new THREE.MeshStandardMaterial({ color: 0x1a2a48, emissive: 0x0c1a36, emissiveIntensity: 0.6 })))
+    island.rotation.x = -Math.PI / 2
+    island.position.set(isle.x, 0, isle.z)
+    this.scene.add(island)
 
-    // Background blocks, seeded so the city looks the same on every visit.
+    const lines = (paths: [number, number][][], y: number, color: number, opacity: number) => {
+      const pts: THREE.Vector3[] = []
+      for (const path of paths) for (let i = 1; i < path.length; i++) pts.push(new THREE.Vector3(path[i - 1][0], y, path[i - 1][1]), new THREE.Vector3(path[i][0], y, path[i][1]))
+      this.scene.add(new THREE.LineSegments(this.track(new THREE.BufferGeometry().setFromPoints(pts)), this.track(new THREE.LineBasicMaterial({ color, transparent: true, opacity }))))
+    }
+    // A lit shoreline, so land and water read apart; primary roads faint, highways bright.
+    const rings = (polygons: MapPolygon[]) => polygons.flatMap((p) => p.map((r) => [...r, r[0]]))
+    lines([...rings(land), [...Array(41)].map((_, i) => [isle.x + Math.cos((i / 40) * Math.PI * 2) * 6, isle.z + Math.sin((i / 40) * Math.PI * 2) * 6] as [number, number])], 0.04, 0x3b82f6, 0.75)
+    lines(MAP_DATA.primary as [number, number][][], 0.05, 0x6f8fd8, 0.3)
+    lines(MAP_DATA.major as [number, number][][], 0.06, 0xe0b25e, 0.45)
+
+    // Low background blocks on land around the areas (seeded: the same city on every visit), clear of water, parks and towers.
     let seed = 7
     const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647
     const cells: [number, number, number][] = []
-    for (let x = -14; x <= 44; x += 2.4) for (let z = -6; z <= 44; z += 2.4) if (rnd() > 0.45) cells.push([x, z, 0.4 + Math.pow(rnd(), 3) * 3])
-    for (let x = -38; x <= 44; x += 2.8) for (let z = -58; z <= -15; z += 2.8) if (rnd() > 0.55) cells.push([x, z, 0.3 + rnd() * 1.2])
+    const [minX, minZ, maxX, maxZ] = MAP_DATA.bounds
+    const near = (x: number, z: number, r: number) => layout.towers.some((t) => t.district !== 'remote' && Math.hypot(t.x - x, t.z - z) < r)
+    for (let x = minX + 1; x < maxX; x += 1.6) {
+      for (let z = minZ + 1; z < maxZ; z += 1.6) {
+        const r = rnd()
+        const h = rnd()
+        const d = Math.min(...DISTRICTS.filter((a) => a.key !== 'elsewhere').map((a) => Math.hypot(a.x - x, a.z - z)))
+        if (d > 16 || r < 0.35 + d / 30) continue
+        if (!inPolygons(land, x, z) || inPolygons(lakes, x, z) || inPolygons(parks, x, z) || near(x, z, 1.8)) continue
+        cells.push([x, z, 0.25 + Math.pow(h, 3) * (d < 6 ? 3 : 1.2)])
+      }
+    }
     const geo = this.track(new THREE.BoxGeometry(1, 1, 1))
     geo.translate(0, 0.5, 0)
     const mat = this.track(new THREE.MeshStandardMaterial({ color: 0x223664, roughness: 0.7, emissive: 0x12285a, emissiveIntensity: 0.8 }))
-    const blocks = new THREE.InstancedMesh(geo, mat, cells.length)
+    const blocks = new THREE.InstancedMesh(geo, mat, Math.max(1, cells.length))
     const m = new THREE.Matrix4()
     cells.forEach(([x, z, h], i) => {
-      m.compose(new THREE.Vector3(x, 0, z), new THREE.Quaternion(), new THREE.Vector3(1.4, h, 1.4))
+      m.compose(new THREE.Vector3(x, 0, z), new THREE.Quaternion(), new THREE.Vector3(0.9, h, 0.9))
       blocks.setMatrixAt(i, m)
     })
+    blocks.count = cells.length
     this.scene.add(blocks)
-
-    // Street grid on the mainland and the North Shore: faint lit lines between the blocks.
-    const roads: THREE.Vector3[] = []
-    const line = (x1: number, z1: number, x2: number, z2: number) => roads.push(new THREE.Vector3(x1, 0.03, z1), new THREE.Vector3(x2, 0.03, z2))
-    for (let x = -13.2; x <= 44; x += 7.2) { line(x, -7, x, 44); line(x, -58, x, -15) }
-    for (let z = -5; z <= 44; z += 7.2) line(-14, z, 45, z)
-    for (let z = -57; z <= -15; z += 7.2) line(-38, z, 45, z)
-    const roadMat = this.track(new THREE.LineBasicMaterial({ color: 0x4d7fe0, transparent: true, opacity: 0.28 }))
-    this.scene.add(new THREE.LineSegments(this.track(new THREE.BufferGeometry().setFromPoints(roads)), roadMat))
 
     for (const d of DISTRICTS) {
       const tag = this.label(this.options.districtLabel(d.key), 'city-area')
       // Beside the area's lots (south, or north for the North Shore across the inlet), so towers do not cover it.
-      tag.position.set(d.x, 0.4, d.key === 'northVancouver' ? d.z - 7 : d.z + 8.5)
+      if (d.key === 'elsewhere') tag.position.set(d.x + 9, 0.4, d.z) // east of the island, so narrow stages keep it in view
+      else tag.position.set(d.x, 0.4, d.key === 'northVancouver' ? d.z - 7 : d.z + 8.5)
       this.areaTags.push(tag.element as HTMLElement)
       this.scene.add(tag)
     }
@@ -320,22 +341,83 @@ export class CityScene {
   }
 
   private onPointerMove = (e: PointerEvent) => {
+    const last = this.pointers.get(e.pointerId)
+    if (last) {
+      const dx = e.clientX - last.x
+      const dy = e.clientY - last.y
+      this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
+      if (this.pointers.size === 2) {
+        const [a, b] = [...this.pointers.values()]
+        const d = Math.hypot(a.x - b.x, a.y - b.y)
+        if (this.pinch) this.zoomBy(this.pinch / d)
+        this.pinch = d
+        return
+      }
+      if (this.down && Math.hypot(e.clientX - this.down.x, e.clientY - this.down.y) > 4) {
+        this.view.angle += dx * 0.008
+        // Mouse only: up and down tilts (on touch it scrolls the page).
+        if (e.pointerType === 'mouse') this.view.tilt = Math.min(1.7, Math.max(0.35, this.view.tilt + dy * 0.006))
+        this.moveCamera()
+        this.renderer.domElement.style.cursor = 'grabbing'
+      }
+      return
+    }
     if (e.pointerType !== 'mouse') return
     const id = this.towerAt(e)
     if (id === this.hovered) return
     this.hovered = id
-    this.renderer.domElement.style.cursor = id ? 'pointer' : ''
+    this.renderer.domElement.style.cursor = id ? 'pointer' : 'grab'
     this.draw()
   }
 
   private down: { x: number; y: number } | null = null
   private onDown = (e: PointerEvent) => {
     this.down = { x: e.clientX, y: e.clientY }
+    this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    this.pinch = 0
+  }
+  private onUp = (e: PointerEvent) => {
+    this.pointers.delete(e.pointerId)
+    this.pinch = 0
+    this.renderer.domElement.style.cursor = ''
   }
   private onClick = (e: PointerEvent) => {
-    // A drag or scroll is not a pick.
-    if (this.down && Math.hypot(e.clientX - this.down.x, e.clientY - this.down.y) > 10) return
+    const many = this.pointers.size > 1
+    this.onUp(e)
+    // A drag, a pinch or a scroll is not a pick.
+    if (many || (this.down && Math.hypot(e.clientX - this.down.x, e.clientY - this.down.y) > 10)) return
     this.options.onPick(this.towerAt(e))
+  }
+  private onWheel = (e: WheelEvent) => {
+    e.preventDefault()
+    this.zoomBy(Math.exp(e.deltaY * 0.0012))
+  }
+  private onDouble = () => this.resetView()
+
+  private moveCamera() {
+    this.view.moved = true
+    this.container.dataset.camera = 'moved'
+    this.options.onCameraMove?.()
+    this.draw()
+  }
+
+  /** Zoom by a factor (below 1 comes closer), within limits. */
+  zoomBy(factor: number) {
+    this.view.zoom = Math.min(1.6, Math.max(0.3, this.view.zoom * factor))
+    this.moveCamera()
+  }
+
+  /** Back to the starting view, and the automatic orbit resumes. */
+  resetView() {
+    this.view = { angle: 0.9, tilt: 1, zoom: 1, moved: false }
+    this.orbitAt = 0
+    this.container.dataset.camera = 'auto'
+    this.draw()
+  }
+
+  /** The visitor has moved the camera since the last reset. */
+  get cameraMoved() {
+    return this.view.moved
   }
 
   private draw() {
@@ -353,22 +435,26 @@ export class CityScene {
       ;(tower.body.material as THREE.MeshStandardMaterial).emissiveIntensity = lit ? 1.1 : 0.55
     }
     if (!still) this.ring.rotation.z = t * 0.05
-    // Camera: a slow orbit (a fixed angle when still), leaning towards the highlighted tower.
-    const angle = still ? 0.9 : 0.9 + t * 0.035
+    // Camera: a slow orbit (a fixed angle when still, or once the visitor has moved it), leaning towards the highlighted tower.
+    const dt = Math.min(0.1, (ms - this.lastMs) / 1000)
+    this.lastMs = ms
+    if (!still && !this.view.moved) this.orbitAt += dt * 0.035
+    const angle = this.view.angle + this.orbitAt
     const goal = CENTRE.clone()
     const pick = this.towers.find((x) => x.id === this.selected)
-    if (pick) {
+    if (pick && !this.view.moved) {
       const p = new THREE.Vector3()
       pick.group.getWorldPosition(p)
       goal.lerp(p.setY(3), 0.3)
     }
-    if (still || ms < riseEndMs(this.towers.length)) this.target.copy(goal)
+    if (still || this.view.moved || ms < riseEndMs(this.towers.length)) this.target.copy(goal)
     else this.target.lerp(goal, 0.05)
     // Portrait stages look down more steeply, so the map fills the height instead of the sky.
     const portrait = this.camera.aspect < 1
-    const across = portrait ? VIEW_DISTANCE * 0.62 : VIEW_DISTANCE
-    const up = portrait ? VIEW_DISTANCE * 1.05 : VIEW_DISTANCE * 0.6
-    this.camera.position.set(CENTRE.x + Math.cos(angle) * across, up, CENTRE.z + Math.sin(angle) * across)
+    const distance = VIEW_DISTANCE * this.view.zoom
+    const across = (portrait ? distance * 0.62 : distance) / Math.sqrt(this.view.tilt)
+    const up = (portrait ? distance * 1.05 : distance * 0.6) * this.view.tilt
+    this.camera.position.set(CENTRE.x + Math.cos(angle) * across, Math.max(4, up), CENTRE.z + Math.sin(angle) * across)
     this.camera.lookAt(this.target)
     if (this.composer) this.composer.render()
     else this.renderer.render(this.scene, this.camera)
@@ -385,6 +471,9 @@ export class CityScene {
     this.renderer.domElement.removeEventListener('pointermove', this.onPointerMove)
     this.renderer.domElement.removeEventListener('pointerdown', this.onDown)
     this.renderer.domElement.removeEventListener('pointerup', this.onClick)
+    this.renderer.domElement.removeEventListener('pointercancel', this.onUp)
+    this.renderer.domElement.removeEventListener('wheel', this.onWheel)
+    this.renderer.domElement.removeEventListener('dblclick', this.onDouble)
     for (const d of this.disposables) d.dispose()
     this.composer?.dispose()
     this.renderer.dispose()
