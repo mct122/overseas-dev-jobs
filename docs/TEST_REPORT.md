@@ -8,9 +8,9 @@ CI repeats every run below on each push (see the CI badge in the README).
 | Level | Tests | Passed | Failed | Notes |
 |---|---:|---:|---:|---|
 | Static (ESLint, `tsc --noEmit`) | 2 checks | 2 | 0 | No warnings |
-| Unit | 286 | 286 | 0 | 23 files |
+| Unit | 291 | 291 | 0 | 23 files |
 | Integration (API routes, job sources + cache with faked network) | 13 | 13 | 0 | 3 files |
-| System / E2E (production build, Chromium) | 53 | 53 | 0 | axe: 0 violations of any impact |
+| System / E2E (production build, Chromium) | 54 | 54 | 0 | axe: 0 violations of any impact |
 | **Total** | **351** | **351** | **0** | |
 
 Exit criteria from the plan: **met**.
@@ -55,8 +55,8 @@ Uncovered lines are defensive fallbacks (for example, re-throwing an unexpected 
 | I-08 – I-11 | Pass (4 tests) | `tests/unit/jobs.test.ts` (live, fake network, temporary cache folder) |
 | U-34 – U-35 Resume reading, scored for you or the sample | Pass (7 tests) | `tests/unit/resume.test.ts` |
 | U-37 Blind labels | Pass (7 tests) | `tests/unit/blind-label.test.ts` |
-| U-38 3D job city layout | Pass (14 tests) | `tests/unit/city.test.ts` |
-| S-01 – S-53 | Pass (53 tests) | `tests/e2e/app.test.mjs` |
+| U-38 3D job city layout | Pass (19 tests) | `tests/unit/city.test.ts` |
+| S-01 – S-54 | Pass (54 tests) | `tests/e2e/app.test.mjs` |
 
 Screens checked by eye after the E2E run (demo mode):
 
@@ -71,6 +71,10 @@ A new page, `/city` (linked from the Jobs heading), shows the jobs of the last s
 ### 3D job city review fixes
 
 A harsh review of the live `/city` page found a dark scene, towers crowding each other, heights that looked equal, area labels hidden under towers, an auto tour that hid whether a click worked, towers too thin to tap on a phone and a live region that announced every tour step. Fixes: brighter lighting with a lit shoreline and street grid; wider lot and tower spacing; heights spread over the range of the scores on screen (`towerHeightIn`); area labels drawn under tower tags as high-contrast pills; a glowing base ring in place of the thin beam; a touch picks the nearest tower top within 28 px and a drag does not pick; picking stops the tour, says so, and offers "Back to the tour"; the panel is announced only after a pick. New tests: three unit cases in U-38 (height range, spacing, nearest tower) and S-50 now checks the announcement switch, the tour line and the back-to-tour button.
+
+### 3D job city on a real map, with camera controls
+
+The city now stands on a real map of Metro Vancouver: land, lakes and rivers, parks, highways and primary roads from OpenStreetMap, baked by `scripts/build-city-map.py` into `lib/city-map.json` (about 15 KB gzipped; the page still makes no outside requests). Each area sits at its real place (`project` in `lib/city.ts`, the same projection as the script); jobs from other cities stand on an island in the Strait of Georgia. The map credit links to the OpenStreetMap copyright page. Visitors can turn the camera (drag; on touch a sideways drag, so an up-down swipe still scrolls the page), zoom (wheel, pinch or the + and − buttons) and reset it (the button or a double-click); a drag never picks a tower, and moving the camera stops the automatic orbit until reset. New tests: five unit cases in U-38 (same projection as the baked map, areas on land at their real place, water and land checks, point in polygon, data size) and S-54 (drag without a pick, zoom, reset, double-click, wheel without page scroll, touch-action, credit and button names).
 
 ### Blind labelling round
 

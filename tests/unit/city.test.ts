@@ -17,8 +17,14 @@ import {
   towerHeightIn,
   nearestWithin,
   HEIGHT_RANGE,
+  MAP,
+  project,
+  inRing,
+  inPolygons,
   type CityJob,
+  type MapPolygon,
 } from '@/lib/city'
+import MAP_DATA from '@/lib/city-map.json'
 import { DEMO_JOBS } from '@/lib/sources/demo'
 
 const job = (id: string, over: Partial<CityJob> = {}): CityJob => ({
@@ -173,5 +179,55 @@ describe('3D job city: review fixes', () => {
     expect(nearestWithin(pts, 30, 10, 28)).toBe(1)
     expect(nearestWithin(pts, 200, 200, 28)).toBeNull()
     expect(nearestWithin([], 0, 0, 28)).toBeNull()
+  })
+})
+
+describe('3D job city: the real map', () => {
+  const land = MAP_DATA.land as MapPolygon[]
+  const lakes = MAP_DATA.water as MapPolygon[]
+
+  it('uses the same projection as the baked map, with the OpenStreetMap credit', () => {
+    expect([MAP_DATA.lat0, MAP_DATA.lon0, MAP_DATA.kmPerUnit]).toEqual([MAP.lat0, MAP.lon0, MAP.kmPerUnit])
+    expect(MAP_DATA.credit).toMatch(/OpenStreetMap contributors/)
+    expect(project(MAP.lat0, MAP.lon0)).toEqual({ x: 0, z: 0 })
+    // North is -z, east is +x; 1 km is 1 / kmPerUnit units.
+    const north = project(MAP.lat0 + 1 / 111.2, MAP.lon0)
+    expect(north.x).toBe(0)
+    expect(north.z).toBeCloseTo(-1 / MAP.kmPerUnit, 1)
+    expect(project(MAP.lat0, MAP.lon0 + 0.1).x).toBeGreaterThan(0)
+  })
+
+  it('puts every area on land at its real place, and elsewhere out at sea', () => {
+    for (const d of DISTRICTS) {
+      expect(project(d.lat, d.lon)).toEqual({ x: d.x, z: d.z })
+      const onLand = inPolygons(land, d.x, d.z) && !inPolygons(lakes, d.x, d.z)
+      expect(onLand, d.key).toBe(d.key !== 'elsewhere')
+    }
+    const at = (k: string) => DISTRICTS.find((d) => d.key === k)!
+    expect(at('northVancouver').z).toBeLessThan(at('vancouver').z) // across the inlet to the north
+    expect(at('surrey').x).toBeGreaterThan(at('burnaby').x)
+    expect(at('richmond').z).toBeGreaterThan(at('vancouver').z)
+  })
+
+  it('knows water from land: Burrard Inlet and the Strait of Georgia are water, Stanley Park is land', () => {
+    const inlet = project(49.296, -123.06)
+    const strait = project(49.2, -123.28)
+    const stanley = project(49.302, -123.142)
+    expect(inPolygons(land, inlet.x, inlet.z)).toBe(false)
+    expect(inPolygons(land, strait.x, strait.z)).toBe(false)
+    expect(inPolygons(land, stanley.x, stanley.z)).toBe(true)
+  })
+
+  it('tests a point against a ring and its holes', () => {
+    const square: [number, number][] = [[0, 0], [10, 0], [10, 10], [0, 10]]
+    const hole: [number, number][] = [[4, 4], [6, 4], [6, 6], [4, 6]]
+    expect(inRing(square, 5, 5)).toBe(true)
+    expect(inRing(square, 11, 5)).toBe(false)
+    expect(inPolygons([[square, hole]], 5, 5)).toBe(false)
+    expect(inPolygons([[square, hole]], 2, 2)).toBe(true)
+  })
+
+  it('stays small enough for the page weight budget', () => {
+    expect(JSON.stringify(MAP_DATA).length).toBeLessThan(80_000)
   })
 })
