@@ -141,6 +141,15 @@ html[data-list-wait] [data-testid="job-list"] {
 .city-tag b {
   display: block;
 }
+.city-tag-rank {
+  font-style: normal;
+  font-weight: 800;
+  color: #0b1426;
+  background: #a3e635;
+  border-radius: 999px;
+  padding: 0 5px;
+  margin-right: 5px;
+}
 .city-tag span {
   display: block;
   max-width: 220px;

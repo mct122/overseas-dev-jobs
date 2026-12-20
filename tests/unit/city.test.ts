@@ -22,6 +22,7 @@ import {
   inRing,
   inPolygons,
   separateLabels,
+  coveredBadges,
   topMarks,
   type CityJob,
   type MapPolygon,
@@ -271,3 +272,16 @@ describe('3D job city: the best matches stand out', () => {
   })
 })
 
+
+describe('3D job city: rank badges stay on their towers', () => {
+  it('hides a badge that a job tag covers and keeps the others', () => {
+    const tag = { left: 100, right: 260, top: 50, bottom: 86 }
+    const badges = [
+      { left: 150, right: 180, top: 70, bottom: 86 },
+      { left: 400, right: 430, top: 70, bottom: 86 },
+      { left: 150, right: 180, top: 70, bottom: 86, empty: true },
+    ]
+    expect(coveredBadges([tag], badges)).toEqual([true, false, false])
+    expect(coveredBadges([], badges)).toEqual([false, false, false])
+  })
+})

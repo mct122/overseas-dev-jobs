@@ -283,7 +283,7 @@ export function inPolygons(polygons: MapPolygon[], x: number, z: number): boolea
 }
 
 /** A label on screen, in pixels. `fixed` labels (job tags) never move; the others make room for them. */
-export type LabelBox = { left: number; right: number; top: number; bottom: number; fixed?: boolean }
+export type LabelBox = { left: number; right: number; top: number; bottom: number; fixed?: boolean; empty?: boolean }
 
 /**
  * Vertical nudges (px) that keep labels from overlapping: fixed labels stay put, then each other
@@ -307,3 +307,10 @@ export function separateLabels(boxes: LabelBox[], gap = 2, tries = 8): number[] 
   return dy
 }
 
+
+/** For each badge, whether it overlaps any of the tags (so it can be hidden instead of moved off its tower). */
+export function coveredBadges(tags: LabelBox[], badges: LabelBox[], gap = 2): boolean[] {
+  return badges.map(
+    (b) => !b.empty && tags.some((t) => !t.empty && b.left < t.right + gap && b.right > t.left - gap && b.top < t.bottom + gap && b.bottom > t.top - gap),
+  )
+}
