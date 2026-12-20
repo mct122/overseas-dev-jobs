@@ -142,7 +142,8 @@ export function CityView() {
           small,
           still: stillRef.current,
           districtLabel: (key) => t(DISTRICT_KEYS[key]),
-          onPick: (id) => setPicked(id),
+          // An empty tap keeps the current job; the list or "Back to the tour" clears it.
+          onPick: (id) => id && setPicked(id),
         })
         scene.setSelected(highlightRef.current)
         sceneRef.current = scene
@@ -235,7 +236,13 @@ export function CityView() {
         </div>
 
         <aside className="min-w-0 space-y-4" aria-label={t('city.panel')}>
-          <section className="rounded-card bg-panel p-5 shadow-card" aria-live="polite" data-testid="city-picked">
+          {/* Announced only when the user picks a job; the tour changes every few seconds and stays silent. */}
+          <section className="rounded-card bg-panel p-5 shadow-card" aria-live={picked ? 'polite' : 'off'} data-testid="city-picked">
+            {!picked && !still && current && order.length > 1 ? (
+              <p className="mb-3 text-[12.5px] font-semibold text-accent" data-testid="city-touring">
+                {t('city.touring', { n: order.indexOf(current.job.id) + 1, total: order.length })}
+              </p>
+            ) : null}
             {current ? (
               <div className="flex items-start gap-4">
                 <ScoreRing score={current.match.score} label={t('city.scoreLabel', { n: current.match.score })} />
@@ -246,9 +253,16 @@ export function CityView() {
                   <h2 className="mt-0.5 text-base font-extrabold leading-snug" data-testid="city-picked-title">
                     {current.job.title}
                   </h2>
-                  <Link href={`/#${encodeURIComponent(current.job.id)}`} className={`mt-2 inline-block text-sm ${link}`} data-testid="city-open">
-                    {t('city.open')}
-                  </Link>
+                  <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                    <Link href={`/#${encodeURIComponent(current.job.id)}`} className={link} data-testid="city-open">
+                      {t('city.open')}
+                    </Link>
+                    {picked && !still && order.length > 1 ? (
+                      <button type="button" onClick={() => setPicked(null)} className={link} data-testid="city-resume-tour">
+                        {t('city.resumeTour')}
+                      </button>
+                    ) : null}
+                  </div>
                 </div>
               </div>
             ) : (

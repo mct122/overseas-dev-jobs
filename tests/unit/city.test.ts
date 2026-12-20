@@ -14,6 +14,9 @@ import {
   tourAt,
   tourOrder,
   towerHeight,
+  towerHeightIn,
+  nearestWithin,
+  HEIGHT_RANGE,
   type CityJob,
 } from '@/lib/city'
 import { DEMO_JOBS } from '@/lib/sources/demo'
@@ -145,5 +148,30 @@ describe('3D job city: motion', () => {
     expect(riseProgress(riseEndMs(10), 9)).toBe(1)
     expect(riseProgress(riseEndMs(10) - 100, 9)).toBeLessThan(1)
     expect(riseEndMs(0)).toBe(riseEndMs(1))
+  })
+})
+
+describe('3D job city: review fixes', () => {
+  it('stretches heights over the scores shown, so 75 and 92 look different', () => {
+    expect(towerHeightIn(75, 75, 92)).toBe(HEIGHT_RANGE.min)
+    expect(towerHeightIn(92, 75, 92)).toBe(HEIGHT_RANGE.max)
+    expect(towerHeightIn(92, 75, 92) - towerHeightIn(75, 75, 92)).toBeGreaterThan(10)
+    expect(towerHeightIn(80, 80, 80)).toBe(towerHeight(80))
+    expect(towerHeightIn(200, 0, 100)).toBe(HEIGHT_RANGE.max)
+    const layout = layoutCity([job('a', { score: 75 }), job('b', { company: 'B', score: 92 })])
+    expect(layout.towers.map((t) => t.height)).toEqual([HEIGHT_RANGE.max, HEIGHT_RANGE.min])
+  })
+
+  it('keeps towers apart: no two demo towers closer than a tower and a half', () => {
+    const towers = layoutCity(DEMO_JOBS.map((j, i) => ({ ...j, score: 75 + (i % 18) }))).towers.filter((t) => t.district !== 'remote')
+    for (const a of towers) for (const b of towers) if (a !== b) expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThanOrEqual(2)
+  })
+
+  it('picks the nearest point within the radius, or none', () => {
+    const pts = [{ x: 10, y: 10 }, { x: 40, y: 10 }]
+    expect(nearestWithin(pts, 12, 12, 28)).toBe(0)
+    expect(nearestWithin(pts, 30, 10, 28)).toBe(1)
+    expect(nearestWithin(pts, 200, 200, 28)).toBeNull()
+    expect(nearestWithin([], 0, 0, 28)).toBeNull()
   })
 })

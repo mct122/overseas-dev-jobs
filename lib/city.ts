@@ -30,8 +30,8 @@ export const RING = { radius: 30, y: 9 } as const
 /** Most towers drawn; the best scores are kept. */
 export const MAX_TOWERS = 80
 /** Distance between company lots in an area, and between towers of one company. */
-export const LOT_SPACING = 4.2
-export const TOWER_SPACING = 1.5
+export const LOT_SPACING = 5.6
+export const TOWER_SPACING = 2.1
 /** Towers per row inside a company lot. */
 export const LOT_COLUMNS = 2
 
@@ -45,6 +45,37 @@ export function districtOf(job: Pick<CityJob, 'location' | 'remote'>): DistrictK
 /** Tower height for a score (0–100 is clamped): 1 unit for 0, 13 for 100. */
 export function towerHeight(score: number): number {
   return 1 + Math.min(100, Math.max(0, score)) * 0.12
+}
+
+/** Shortest and tallest tower in the city, in scene units. */
+export const HEIGHT_RANGE = { min: 2, max: 14 } as const
+
+/**
+ * Tower height for a score among the scores shown: the lowest stands HEIGHT_RANGE.min tall and the highest
+ * HEIGHT_RANGE.max, so 75 and 92 look different even when every job scores well. One score (or all equal)
+ * stands at the plain towerHeight.
+ */
+export function towerHeightIn(score: number, low: number, high: number): number {
+  if (!(high > low)) return towerHeight(score)
+  const k = Math.min(1, Math.max(0, (score - low) / (high - low)))
+  return HEIGHT_RANGE.min + k * (HEIGHT_RANGE.max - HEIGHT_RANGE.min)
+}
+
+/**
+ * The point nearest to (x, y) within `radius` pixels (index), or null. Phones use it so a tap near a
+ * thin tower still picks it.
+ */
+export function nearestWithin(points: { x: number; y: number }[], x: number, y: number, radius: number): number | null {
+  let best: number | null = null
+  let bestD = radius
+  points.forEach((p, i) => {
+    const d = Math.hypot(p.x - x, p.y - y)
+    if (d <= bestD) {
+      best = i
+      bestD = d
+    }
+  })
+  return best
 }
 
 // Colour ramp from a weak to a strong match: navy, the app's cobalt, cyan, lime.
@@ -108,6 +139,10 @@ const byScore = (a: CityJob, b: CityJob) => b.score - a.score || a.company.local
 /** Places every job (best MAX_TOWERS) in the city. The same jobs always give the same layout. */
 export function layoutCity(jobs: CityJob[], max = MAX_TOWERS): CityLayout {
   const kept = [...jobs].sort(byScore).slice(0, max)
+  const scores = kept.map((j) => j.score)
+  const low = Math.min(...scores)
+  const high = Math.max(...scores)
+  const heightOf = (score: number) => towerHeightIn(score, low, high)
   const towers: Tower[] = []
   const companies: CityLayout['companies'] = []
   const counts = new Map<DistrictKey, number>()
@@ -138,7 +173,7 @@ export function layoutCity(jobs: CityJob[], max = MAX_TOWERS): CityLayout {
           x: cx + (col - (cols - 1) / 2) * TOWER_SPACING,
           y: 0,
           z: cz + (row - (rows - 1) / 2) * TOWER_SPACING,
-          height: towerHeight(j.score),
+          height: heightOf(j.score),
           color: scoreColor(j.score),
         })
       })
@@ -158,7 +193,7 @@ export function layoutCity(jobs: CityJob[], max = MAX_TOWERS): CityLayout {
       x: Math.cos(angle) * RING.radius,
       y: RING.y,
       z: Math.sin(angle) * RING.radius,
-      height: towerHeight(j.score),
+      height: heightOf(j.score),
       color: scoreColor(j.score),
     })
   })
