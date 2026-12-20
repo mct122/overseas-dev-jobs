@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { annualPay, annualPayCommon, citiesByPay, PER_YEAR, WORLD_PAY } from '@/lib/world'
+import { annualPay, annualPayCommon, citiesByPay, payHeight, PER_YEAR, WORLD_PAY, worldCentre, worldJobsFor, worldPosition } from '@/lib/world'
+import MAP from '@/lib/world-map.json'
 
 describe('world city: pay data', () => {
   it('has a source, reference, licence and a positive median for every city, and an exchange rate for every currency', () => {
@@ -41,5 +42,56 @@ describe('world city: pay data', () => {
     const sorted = citiesByPay()
     expect(sorted[0].id).toBe('san-francisco')
     for (let i = 1; i < sorted.length; i++) expect(annualPayCommon(sorted[i - 1]).median).toBeGreaterThanOrEqual(annualPayCommon(sorted[i]).median)
+  })
+})
+
+describe('world city: map and sample jobs', () => {
+  it('places cities on an equirectangular map with north at -z', () => {
+    expect(worldPosition(0, 0)).toEqual({ x: 0, z: -0 })
+    const sf = worldPosition(37.77, -122.42)
+    const tokyo = worldPosition(35.68, 139.69)
+    expect(sf.x).toBeLessThan(tokyo.x)
+    expect(worldPosition(60, 0).z).toBeLessThan(worldPosition(-30, 0).z)
+    const c = worldCentre()
+    expect(c.x).toBeGreaterThan(-40)
+    expect(c.x).toBeLessThan(40)
+  })
+
+  it('maps pay to pillar heights from 1.5 to 12', () => {
+    expect(payHeight(50, 50, 250)).toBe(1.5)
+    expect(payHeight(250, 50, 250)).toBe(12)
+    expect(payHeight(150, 50, 250)).toBeCloseTo(6.75)
+    expect(payHeight(10, 10, 10)).toBe(12)
+  })
+
+  it('has a credited land map with closed polygons inside the world', () => {
+    expect(MAP.credit).toMatch(/Natural Earth/)
+    expect(MAP.land.length).toBeGreaterThan(50)
+    for (const poly of MAP.land) {
+      for (const ring of poly) {
+        expect(ring.length).toBeGreaterThanOrEqual(3)
+        for (const [x, z] of ring) {
+          expect(Math.abs(x)).toBeLessThanOrEqual(180 * MAP.scale + 0.01)
+          expect(Math.abs(z)).toBeLessThanOrEqual(90 * MAP.scale + 0.01)
+        }
+      }
+    }
+  })
+
+  it('has fictional sample jobs for every hub, each in its own city', () => {
+    for (const c of WORLD_PAY.cities) {
+      const jobs = worldJobsFor(c.id)
+      expect(jobs.length, c.id).toBeGreaterThanOrEqual(2)
+      for (const j of jobs) {
+        expect(j.city).toBe(c.id)
+        if (c.id !== 'vancouver') {
+          expect(j.company).toMatch(/\(fictional\)$/)
+          expect(j.source).toBe('demo')
+          expect(j.remote).toBe(false)
+          expect(j.summary?.en && j.summary?.ja).toBeTruthy()
+        }
+      }
+    }
+    expect(worldJobsFor('atlantis')).toEqual([])
   })
 })

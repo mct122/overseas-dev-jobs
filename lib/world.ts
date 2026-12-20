@@ -1,4 +1,7 @@
 import worldPay from '@/data/world-pay.json'
+import worldJobs from '@/data/world-jobs.json'
+import demoJobs from '@/data/demo-jobs.json'
+import type { Job } from '@/lib/types'
 
 /** How often a published pay figure is paid. */
 export type PayPeriod = 'hour' | 'week' | 'month' | 'year'
@@ -59,4 +62,37 @@ export function annualPayCommon(city: Pick<WorldCity, 'period' | 'low' | 'median
 /** Cities sorted by annual median pay in the common currency, highest first. */
 export function citiesByPay(cities = WORLD_PAY.cities) {
   return [...cities].sort((a, b) => annualPayCommon(b).median - annualPayCommon(a).median)
+}
+
+
+/** Map units per degree (same as scripts/build-world-map.py). */
+export const WORLD_SCALE = 0.3
+
+/** Equirectangular position of a place on the world map (north is -z). */
+export function worldPosition(lat: number, lon: number) {
+  return { x: lon * WORLD_SCALE, z: -lat * WORLD_SCALE }
+}
+
+/** Pillar height for a city: its annual median in CAD, from 1.5 (lowest) to 12 (highest) units. */
+export function payHeight(medianCad: number, minCad: number, maxCad: number) {
+  if (maxCad <= minCad) return 12
+  return 1.5 + ((medianCad - minCad) / (maxCad - minCad)) * 10.5
+}
+
+/** A sample job and the city it is in. */
+export type WorldJob = Job & { city: string }
+
+/** Fictional sample jobs in each hub; Vancouver uses the list's demo jobs in the Vancouver area. */
+export function worldJobsFor(cityId: string): WorldJob[] {
+  if (cityId === 'vancouver') {
+    return (demoJobs as Job[]).filter((j) => !j.remote && /vancouver|burnaby|richmond|surrey|, bc/i.test(j.location)).map((j) => ({ ...j, city: 'vancouver' }))
+  }
+  return (worldJobs as WorldJob[]).filter((j) => j.city === cityId)
+}
+
+/** Where the camera looks first: the middle of the hubs' bounding box. */
+export function worldCentre(cities = WORLD_PAY.cities) {
+  const xs = cities.map((c) => worldPosition(c.lat, c.lon).x)
+  const zs = cities.map((c) => worldPosition(c.lat, c.lon).z)
+  return { x: (Math.min(...xs) + Math.max(...xs)) / 2, z: (Math.min(...zs) + Math.max(...zs)) / 2 }
 }
