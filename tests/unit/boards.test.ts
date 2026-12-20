@@ -78,6 +78,15 @@ describe('normalisers', () => {
     expect(normalizeAshby({ ...raw, isListed: false }, ab)).toBeNull()
   })
 
+  it('reads the pay range written in the posting, on every board', () => {
+    const range = 'The base pay range for this role in Canada is $110,000 - $135,000 CAD.'
+    const g = normalizeGreenhouse({ id: 8, title: 'Developer', absolute_url: 'https://gh/8', content: `&lt;p&gt;${range}&lt;/p&gt;` }, gh)
+    const l = normalizeLever({ id: 'p', text: 'Developer', hostedUrl: 'https://lever/p', additionalPlain: range }, lv)
+    const a = normalizeAshby({ id: 'q', title: 'Developer', jobUrl: 'https://ashby/q', descriptionHtml: `<p>${range}</p>` }, ab)
+    for (const j of [g, l, a]) expect(j).toMatchObject({ salaryMin: 110_000, salaryMax: 135_000, salaryPredicted: false })
+    expect(normalizeAshby({ id: 'r', title: 'Developer', jobUrl: 'https://ashby/r', descriptionPlain: 'No pay listed.' }, ab)).toMatchObject({ salaryMin: null, salaryMax: null })
+  })
+
   it('accepts both list shapes and ignores junk', () => {
     expect(normalizeBoard([{ id: 'a', text: 'Dev', hostedUrl: 'https://l' }, null, 3], lv)).toHaveLength(1)
     expect(normalizeBoard({ jobs: [{ id: 1, title: 'Dev', absolute_url: 'https://g' }] }, gh)).toHaveLength(1)

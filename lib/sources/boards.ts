@@ -1,4 +1,5 @@
 import companies from '@/data/companies.json'
+import { salaryFromText } from '../pay-text'
 import type { Job } from '../types'
 
 // ============================================================
@@ -58,6 +59,9 @@ const text = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
 
 type Raw = Record<string, unknown>
 
+/** The pay range written in the posting (BC requires one in public job ads), or none. */
+const posted = (description: string) => salaryFromText(description) ?? { salaryMin: null, salaryMax: null }
+
 export function normalizeGreenhouse(raw: Raw, b: Board): Job | null {
   const title = text(raw.title)
   const url = text(raw.absolute_url)
@@ -73,8 +77,7 @@ export function normalizeGreenhouse(raw: Raw, b: Board): Job | null {
     remote: REMOTE.test(`${title} ${location}`),
     description,
     url,
-    salaryMin: null,
-    salaryMax: null,
+    ...posted(description),
     salaryPredicted: false,
     contractType: null,
     postedAt: iso(raw.first_published ?? raw.updated_at),
@@ -101,8 +104,7 @@ export function normalizeLever(raw: Raw, b: Board): Job | null {
     remote: text(raw.workplaceType).toLowerCase() === 'remote' || REMOTE.test(location),
     description,
     url,
-    salaryMin: null,
-    salaryMax: null,
+    ...posted(description),
     salaryPredicted: false,
     contractType: text(cat.commitment) || null,
     postedAt: iso(raw.createdAt),
@@ -115,6 +117,7 @@ export function normalizeAshby(raw: Raw, b: Board): Job | null {
   if (!raw.id || !title || !url || raw.isListed === false) return null
   const secondary = Array.isArray(raw.secondaryLocations) ? (raw.secondaryLocations as Raw[]).map((l) => text(l.location)) : []
   const location = [text(raw.location), ...secondary].filter(Boolean).join('; ') || 'Not stated'
+  const description = text(raw.descriptionPlain) || htmlToText(raw.descriptionHtml as string)
   return {
     id: `ashby-${b.slug}-${raw.id}`,
     source: 'ashby',
@@ -122,10 +125,9 @@ export function normalizeAshby(raw: Raw, b: Board): Job | null {
     company: b.company,
     location,
     remote: raw.isRemote === true || text(raw.workplaceType).toLowerCase() === 'remote',
-    description: text(raw.descriptionPlain) || htmlToText(raw.descriptionHtml as string),
+    description,
     url,
-    salaryMin: null,
-    salaryMax: null,
+    ...posted(description),
     salaryPredicted: false,
     contractType: text(raw.employmentType) || null,
     postedAt: iso(raw.publishedAt),

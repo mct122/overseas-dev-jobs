@@ -203,6 +203,19 @@ redundant "not a development role" fires were near the threshold (weighted fit
 So the role rule is one weight change away from deciding three more postings,
 and the level rule has still not been tested close to the line.
 
+Posted salary in the text (2026-12-20, a reader's question: "which currency
+does your minimum assume?"): the minimum is CAD per year. Until this date only
+Adzuna sent a salary (as numbers); pasted postings and the company job boards
+never had one, which is why none of the 20 labelled postings did.
+[`lib/pay-text.ts`](../lib/pay-text.ts) now reads the pay written in the text
+of pasted and job-board postings: an hourly rate (x 2,080 hours), "120k-140k",
+"$", "C$" or "CAD", and a range with no currency after a word such as "salary"
+or "pay". USD amounts are not converted; a posting that gives pay only in USD
+counts as having no salary, so the pay rule stays neutral instead of guessing
+a rate. [`tests/unit/pay-text.test.ts`](../tests/unit/pay-text.test.ts) holds
+these formats as probes. The 20 labels above are unchanged: they were saved
+before this parser existed.
+
 ## Probe pairs
 
 [`tests/fixtures/probe-pairs.json`](../tests/fixtures/probe-pairs.json) holds
