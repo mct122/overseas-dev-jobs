@@ -1560,3 +1560,107 @@ test('3D city: linked from the Jobs list and back, in English and Japanese', asy
   assert.equal(await page.textContent('[data-testid=open-city]'), '3Dの街で見る')
   await page.context().close()
 })
+
+// ---- World job city ------------------------------------------------------------
+
+async function worldReady(page) {
+  await page.waitForSelector('[data-testid=world-canvas], [data-testid=world-fallback]', { timeout: 20000 })
+  return (await page.$('[data-testid=world-canvas]')) ? 'canvas' : 'fallback'
+}
+const cad = (s) => Number(s.replace(/[^0-9]/g, ''))
+
+test('World city: 13 hubs ranked by pay on a world map, on desktop and phone, with no horizontal scroll and axe 0', async () => {
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+    const page = await newPage({ viewport })
+    const errors = []
+    page.on('pageerror', (e) => errors.push(String(e)))
+    page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
+    await page.goto(`${BASE}/city/world`)
+    assert.equal(await page.title(), 'World job city · Overseas Dev Jobs')
+    const drawn = await worldReady(page)
+    const stage = page.locator('[data-testid=world-stage]')
+    assert.equal(await stage.getAttribute('data-pillars'), '13')
+    const buttons = page.locator('[data-testid=world-list] button')
+    assert.equal(await buttons.count(), 13)
+    const pay = await page.$$eval('[data-testid=world-list] button > span:last-child', (els) => els.map((e) => e.textContent))
+    const values = pay.map(cad)
+    assert.deepEqual(values, [...values].sort((a, b) => b - a), 'highest pay first')
+    assert.match(pay[0], /^CA\$\d+k$/)
+    if (drawn === 'canvas') {
+      const [canvas, box] = [await page.locator('[data-testid=world-canvas]').boundingBox(), await stage.boundingBox()]
+      assert.ok(Math.abs(canvas.width - box.width) < 2 && Math.abs(canvas.height - box.height) < 2, 'the scene fills its stage')
+      assert.equal(await page.locator('[data-testid=world-canvas]').getAttribute('aria-hidden'), 'true')
+      assert.equal(await page.locator('.world-tag').count(), 13, 'one tag per hub')
+      const credit = page.locator('[data-testid=world-credit] a')
+      assert.match(await credit.textContent(), /Natural Earth/)
+    }
+    assert.match(await page.textContent('[data-testid=world-picked]'), /Pick a pillar/)
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+    assert.ok(overflow <= 0, `no horizontal scroll at ${viewport.width} px`)
+    assert.deepEqual(await axeAll(page), [], `no axe violation at ${viewport.width} px`)
+    assert.deepEqual(errors, [])
+    await page.context().close()
+  }
+})
+
+test('World city: picking a city shows its official pay with the source, and its sample jobs scored for the profile', async () => {
+  const page = await newPage()
+  await page.goto(`${BASE}/city/world`)
+  await worldReady(page)
+  const london = page.locator('[data-world-city=london]')
+  await london.click()
+  assert.equal(await london.getAttribute('aria-pressed'), 'true')
+  assert.equal(await page.textContent('[data-testid=world-picked-name]'), 'London')
+  assert.match(await page.textContent('[data-testid=world-pay]'), /£78,629 a year/)
+  assert.match(await page.textContent('[data-testid=world-pay-cad]'), /About \$145,000 in Canadian dollars/)
+  assert.match(await page.locator('[data-testid=world-source]').getAttribute('href'), /^https:\/\/www\.ons\.gov\.uk\//)
+  const jobs = page.locator('[data-testid=world-jobs] [data-world-job]')
+  assert.ok((await jobs.count()) >= 2)
+  assert.match(await page.textContent('[data-testid=world-jobs]'), /\(fictional\)/)
+  const scores = await page.$$eval('[data-testid=world-jobs] [data-world-job] [aria-label^="Match score"]', (els) => els.map((e) => Number(e.getAttribute('aria-label').match(/\d+/)[0])))
+  assert.deepEqual(scores, [...scores].sort((a, b) => b - a), 'best match first')
+  // An hourly figure is also shown per year; Vancouver points to the real search in the 3D city.
+  await page.click('[data-world-city=vancouver]')
+  assert.match(await page.textContent('[data-testid=world-pay]'), /\$56\.15 an hour/)
+  assert.match(await page.textContent('[data-testid=world-picked]'), /\/ a year/)
+  assert.ok(await page.locator('[data-testid=world-jobs] a[href="/city"]').count())
+  // Picking it again clears it; reset also clears the pick.
+  await page.click('[data-world-city=vancouver]')
+  assert.match(await page.textContent('[data-testid=world-picked]'), /Pick a pillar/)
+  await page.click('[data-world-city=tokyo]')
+  if ((await worldReady(page)) === 'canvas') {
+    await page.click('[data-testid=world-reset-view]')
+    assert.match(await page.textContent('[data-testid=world-picked]'), /Pick a pillar/)
+  }
+  await page.context().close()
+})
+
+test('World city: linked from the 3D city and back, camera buttons, and Japanese', async () => {
+  const page = await newPage({ viewport: { width: 1440, height: 900 } })
+  await page.goto(`${BASE}/city`)
+  await cityReady(page)
+  await page.click('[data-testid=city-to-world]')
+  await page.waitForURL(`${BASE}/city/world`)
+  if ((await worldReady(page)) === 'canvas') {
+    const stage = page.locator('[data-testid=world-stage]')
+    assert.equal(await stage.getAttribute('data-camera'), 'auto')
+    for (const [id, name] of [['world-zoom-in', 'Zoom in'], ['world-zoom-out', 'Zoom out'], ['world-reset-view', 'Reset the view']]) {
+      assert.equal(await page.locator(`[data-testid=${id}]`).getAttribute('aria-label'), name)
+    }
+    await page.click('[data-testid=world-zoom-in]')
+    assert.equal(await stage.getAttribute('data-camera'), 'moved')
+    await page.click('[data-testid=world-reset-view]')
+    assert.equal(await stage.getAttribute('data-camera'), 'auto')
+  }
+  await page.click('[data-lang=ja]')
+  await page.waitForFunction(() => document.querySelector('h1')?.textContent === '世界の求人マップ')
+  await page.click('[data-world-city=tokyo]')
+  assert.equal(await page.textContent('[data-testid=world-picked-name]'), '東京')
+  assert.match(await page.textContent('[data-testid=world-pay]'), /年収 ￥5,924,000/)
+  assert.match(await page.textContent('[data-testid=world-picked]'), /平均/)
+  await page.click('[data-testid=world-to-city]')
+  await page.waitForURL(`${BASE}/city`)
+  await cityReady(page)
+  assert.equal(await page.textContent('[data-testid=city-to-world]'), '世界版を見る')
+  await page.context().close()
+})

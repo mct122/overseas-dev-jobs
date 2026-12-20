@@ -8,9 +8,9 @@ CI repeats every run below on each push (see the CI badge in the README).
 | Level | Tests | Passed | Failed | Notes |
 |---|---:|---:|---:|---|
 | Static (ESLint, `tsc --noEmit`) | 2 checks | 2 | 0 | No warnings |
-| Unit | 298 | 298 | 0 | 24 files |
+| Unit | 306 | 306 | 0 | 25 files |
 | Integration (API routes, job sources + cache with faked network) | 13 | 13 | 0 | 3 files |
-| System / E2E (production build, Chromium) | 55 | 55 | 0 | axe: 0 violations of any impact |
+| System / E2E (production build, Chromium) | 58 | 58 | 0 | axe: 0 violations of any impact |
 | **Total** | **351** | **351** | **0** | |
 
 Exit criteria from the plan: **met**.
@@ -56,7 +56,8 @@ Uncovered lines are defensive fallbacks (for example, re-throwing an unexpected 
 | U-34 – U-35 Resume reading, scored for you or the sample | Pass (7 tests) | `tests/unit/resume.test.ts` |
 | U-37 Blind labels | Pass (7 tests) | `tests/unit/blind-label.test.ts` |
 | U-38 3D job city layout | Pass (23 tests) | `tests/unit/city.test.ts` |
-| S-01 – S-55 | Pass (55 tests) | `tests/e2e/app.test.mjs` |
+| U-39 World job city (pay, map, sample jobs) | Pass (8 tests) | `tests/unit/world.test.ts` |
+| S-01 – S-58 | Pass (58 tests) | `tests/e2e/app.test.mjs` |
 
 Screens checked by eye after the E2E run (demo mode):
 
@@ -74,7 +75,7 @@ A harsh review of the live `/city` page found a dark scene, towers crowding each
 
 ### Counts that roll, a pill that slides
 
-Two small touches from a list of free UI libraries. The job count above the list and the counts in the All / Saved / Hidden buttons now roll only the digits that changed (NumberFlow, MIT), so saving or filtering shows what moved; the plain sentence stays in a visually hidden span, so each button is still named once ("Saved (1)") and screen readers never hear the rolling copy. The filled background of the chosen view and of "Scored for you / sample" is one shared-layout element (Motion `layoutId`, 250 ms) that slides to the new choice instead of jumping. Until the motion code has loaded, or with reduced motion, both show the plain text and a plain filled button. New tests: `tests/unit/count-text.test.ts` (2: the words around the number in both languages) and S-55 (rolling digits hidden from screen readers with one accessible name, the pill moves to the chosen view, nothing rolls or slides with reduced motion). Run locally on Linux (Node 22, Playwright Chromium): 311 / 311 Vitest (lines 99.68%, branches 94.61%), 55 / 55 browser tests.
+Two small touches from a list of free UI libraries. The job count above the list and the counts in the All / Saved / Hidden buttons now roll only the digits that changed (NumberFlow, MIT), so saving or filtering shows what moved; the plain sentence stays in a visually hidden span, so each button is still named once ("Saved (1)") and screen readers never hear the rolling copy. The filled background of the chosen view and of "Scored for you / sample" is one shared-layout element (Motion `layoutId`, 250 ms) that slides to the new choice instead of jumping. Until the motion code has loaded, or with reduced motion, both show the plain text and a plain filled button. New tests: `tests/unit/count-text.test.ts` (2: the words around the number in both languages) and S-58 (rolling digits hidden from screen readers with one accessible name, the pill moves to the chosen view, nothing rolls or slides with reduced motion). Run locally on Linux (Node 22, Playwright Chromium): 319 / 319 Vitest (lines 99.68%, branches 94.61%); browser tests run in CI.
 
 ### 3D job city on a real map, with camera controls
 
@@ -85,6 +86,10 @@ The city now stands on a real map of Metro Vancouver: land, lakes and rivers, pa
 A second review of the live page (79/100) found area names and job tags overlapping round Vancouver, a ring of remote jobs that first-time visitors could not read, and a small legend. Labels now make room for each other every frame (`separateLabels` in `lib/city.ts`: job tags stay put, area names take the smallest shift that clears them), the ring carries its own label ("Remote jobs (ring)"), and the legend is larger with an entry for the ring. Three unit tests cover the label rule.
 
 A third pass made the best matches easy to find: the three best jobs stand wider with a #1–#3 badge (`topMarks`), a picked or hovered tower shows the job title under the company and score, and the shaders compile in parallel before the first frame (`compileAsync`) so the first paint has no long shader-compile task. One unit test covers the ranks and titles.
+
+### World job city
+
+The new page `/city/world` shows software developer pay in 13 tech hubs as pillars on a Three.js world map. Each city has one official source (BLS OEWS for the US, Job Bank for Canada, ONS ASHE for London, Entgeltatlas for Germany, MOM for Singapore, Jobs and Skills Australia, job tag for Japan), kept in `data/world-pay.json` with its own statistic (median or mean, percentiles), period, reference date and licence; figures are converted to CAD at Bank of Canada rates of 18 Dec 2026 only to compare cities. The map is Natural Earth 1:110m land (public domain), baked by `scripts/build-world-map.py` into `lib/world-map.json` (about 15 KB gzipped), so the page still makes no outside requests. Picking a city shows its pay panel and fictional sample jobs (`data/world-jobs.json`) scored for the active profile. New tests: eight unit cases in U-39 (source, licence and exchange rate for every city, annual conversion, CAD conversion and unknown currency, pay order, projection, pillar heights, map data, fictional jobs per hub) and S-55 – S-57 (13 pillars and a pay-ordered list on desktop and phone with no horizontal scroll, axe 0 and no errors; official pay, source and scored jobs for a picked city; links to and from the 3D city, camera buttons, Japanese).
 
 ### Blind labelling round
 

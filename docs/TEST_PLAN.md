@@ -153,7 +153,7 @@ Show that the app does what it claims, at three levels, before anyone relies on 
 | S-52 | Motion switch off, reload; then reduced motion | The city stands still and stays so after a reload; with reduced motion it is still and the switch is disabled |
 | S-53 | Jobs → View as a 3D city → Japanese → Back to the list | Links work both ways; labels are translated |
 | S-54 | 3D city: drag the scene, zoom in, reset, double-click, wheel | A drag turns the camera and picks nothing; zoom and reset work; the wheel zooms without scrolling the page; touch-action is pan-y; the map credit and the buttons have names |
-| S-55 | Counts and the chosen view after the first input | The job count and the view counts roll with the plain sentence hidden for screen readers (one accessible name); one filled pill moves to the chosen view; with reduced motion nothing rolls or slides |
+| S-58 | Counts and the chosen view after the first input | The job count and the view counts roll with the plain sentence hidden for screen readers (one accessible name); one filled pill moves to the chosen view; with reduced motion nothing rolls or slides |
 | S-15 | Read the score breakdown, label a yes and a no job, open Profile, set a high minimum salary | Parts add up to the score; ranking check shows 100% for 1 yes, 1 no; pay part drops to 0 |
 
 ## 5. Environment
