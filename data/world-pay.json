@@ -35,7 +35,12 @@
    "sourceUrl": "https://www.jobbank.gc.ca/marketreport/wages-occupation/22548/BC",
    "reference": "Updated 18 Nov 2026",
    "licence": "Open Government Licence - Canada",
-   "note": "Hourly pay; a year is counted as 2,080 hours."
+   "note": "Hourly pay; a year is counted as 2,080 hours.",
+   "occupationJa": "ソフトウェア開発者・プログラマー（NOC 21232）",
+   "referenceJa": "2026年11月18日更新",
+   "licenceJa": "カナダ政府オープンライセンス（Open Government Licence - Canada）",
+   "noteJa": "時給。年収は2,080時間で計算しています。",
+   "sourceJa": "カナダ政府 Job Bank 職業別賃金（ロウアー・メインランド南西部）"
   },
   {
    "id": "toronto",
@@ -57,7 +62,12 @@
    "sourceUrl": "https://www.jobbank.gc.ca/marketreport/wages-occupation/22548/ON",
    "reference": "Updated 18 Nov 2026",
    "licence": "Open Government Licence - Canada",
-   "note": "Hourly pay; a year is counted as 2,080 hours."
+   "note": "Hourly pay; a year is counted as 2,080 hours.",
+   "occupationJa": "ソフトウェア開発者・プログラマー（NOC 21232）",
+   "referenceJa": "2026年11月18日更新",
+   "licenceJa": "カナダ政府オープンライセンス（Open Government Licence - Canada）",
+   "noteJa": "時給。年収は2,080時間で計算しています。",
+   "sourceJa": "カナダ政府 Job Bank 職業別賃金（トロント地域）"
   },
   {
    "id": "san-francisco",
@@ -78,7 +88,11 @@
    "source": "U.S. Bureau of Labor Statistics, Occupational Employment and Wage Statistics (OEWS), San Francisco–Oakland–Fremont",
    "sourceUrl": "https://www.bls.gov/oes/tables.htm",
    "reference": "May 2025",
-   "licence": "Public domain (U.S. Government work)"
+   "licence": "Public domain (U.S. Government work)",
+   "occupationJa": "ソフトウェア開発者（SOC 15-1252）",
+   "referenceJa": "2025年5月",
+   "licenceJa": "パブリックドメイン（米国政府の著作物）",
+   "sourceJa": "米国労働統計局（BLS）職業別雇用・賃金統計（OEWS）サンフランシスコ–オークランド–フリーモント"
   },
   {
    "id": "seattle",
@@ -99,7 +113,11 @@
    "source": "U.S. Bureau of Labor Statistics, Occupational Employment and Wage Statistics (OEWS), Seattle–Tacoma–Bellevue",
    "sourceUrl": "https://www.bls.gov/oes/tables.htm",
    "reference": "May 2025",
-   "licence": "Public domain (U.S. Government work)"
+   "licence": "Public domain (U.S. Government work)",
+   "occupationJa": "ソフトウェア開発者（SOC 15-1252）",
+   "referenceJa": "2025年5月",
+   "licenceJa": "パブリックドメイン（米国政府の著作物）",
+   "sourceJa": "米国労働統計局（BLS）職業別雇用・賃金統計（OEWS）シアトル–タコマ–ベルビュー"
   },
   {
    "id": "new-york",
@@ -120,7 +138,11 @@
    "source": "U.S. Bureau of Labor Statistics, Occupational Employment and Wage Statistics (OEWS), New York–Newark–Jersey City",
    "sourceUrl": "https://www.bls.gov/oes/tables.htm",
    "reference": "May 2025",
-   "licence": "Public domain (U.S. Government work)"
+   "licence": "Public domain (U.S. Government work)",
+   "occupationJa": "ソフトウェア開発者（SOC 15-1252）",
+   "referenceJa": "2025年5月",
+   "licenceJa": "パブリックドメイン（米国政府の著作物）",
+   "sourceJa": "米国労働統計局（BLS）職業別雇用・賃金統計（OEWS）ニューヨーク–ニューアーク–ジャージーシティ"
   },
   {
    "id": "austin",
@@ -141,7 +163,11 @@
    "source": "U.S. Bureau of Labor Statistics, Occupational Employment and Wage Statistics (OEWS), Austin–Round Rock–San Marcos",
    "sourceUrl": "https://www.bls.gov/oes/tables.htm",
    "reference": "May 2025",
-   "licence": "Public domain (U.S. Government work)"
+   "licence": "Public domain (U.S. Government work)",
+   "occupationJa": "ソフトウェア開発者（SOC 15-1252）",
+   "referenceJa": "2025年5月",
+   "licenceJa": "パブリックドメイン（米国政府の著作物）",
+   "sourceJa": "米国労働統計局（BLS）職業別雇用・賃金統計（OEWS）オースティン–ラウンドロック–サンマルコス"
   },
   {
    "id": "london",
@@ -163,7 +189,12 @@
    "sourceUrl": "https://www.ons.gov.uk/employmentandlabourmarket/peopleinwork/earningsandworkinghours/datasets/regionbyoccupation4digitsoc2010ashetable15",
    "reference": "April 2026 (provisional)",
    "licence": "Open Government Licence v3.0",
-   "note": "Annual gross pay of full-time employees. Percentiles are not published for this group."
+   "note": "Annual gross pay of full-time employees. Percentiles are not published for this group.",
+   "occupationJa": "プログラマー・ソフトウェア開発専門職（SOC 2020 2134）",
+   "sourceJa": "英国国家統計局（ONS）年次労働時間・収入調査（ASHE）表15.7a",
+   "referenceJa": "2026年4月（速報値）",
+   "licenceJa": "英国オープンガバメントライセンス v3.0",
+   "noteJa": "フルタイム従業員の年間総支給。この職種では百分位は公表されていません。"
   },
   {
    "id": "berlin",
@@ -185,7 +216,12 @@
    "sourceUrl": "https://web.arbeitsagentur.de/entgeltatlas/",
    "reference": "31 Dec 2025",
    "licence": "Source: Statistik der Bundesagentur für Arbeit",
-   "note": "Monthly gross pay of full-time employees. The upper quartile is above the social insurance ceiling (8,050 EUR a month) and is not published."
+   "note": "Monthly gross pay of full-time employees. The upper quartile is above the social insurance ceiling (8,050 EUR a month) and is not published.",
+   "occupationJa": "ソフトウェア開発・専門職レベル（KldB 43414）",
+   "sourceJa": "ドイツ連邦雇用庁 統計（Entgeltatlas）",
+   "referenceJa": "2025年12月31日時点",
+   "licenceJa": "出典：ドイツ連邦雇用庁 統計（Statistik der Bundesagentur für Arbeit）",
+   "noteJa": "フルタイム従業員の月額総支給。上位四分位は社会保険の上限（月8,050ユーロ）を超えるため公表されていません。"
   },
   {
    "id": "munich",
@@ -207,7 +243,12 @@
    "sourceUrl": "https://web.arbeitsagentur.de/entgeltatlas/",
    "reference": "31 Dec 2025",
    "licence": "Source: Statistik der Bundesagentur für Arbeit",
-   "note": "Monthly gross pay of full-time employees. The upper quartile is above the social insurance ceiling (8,050 EUR a month) and is not published."
+   "note": "Monthly gross pay of full-time employees. The upper quartile is above the social insurance ceiling (8,050 EUR a month) and is not published.",
+   "occupationJa": "ソフトウェア開発・専門職レベル（KldB 43414）",
+   "sourceJa": "ドイツ連邦雇用庁 統計（Entgeltatlas）",
+   "referenceJa": "2025年12月31日時点",
+   "licenceJa": "出典：ドイツ連邦雇用庁 統計（Statistik der Bundesagentur für Arbeit）",
+   "noteJa": "フルタイム従業員の月額総支給。上位四分位は社会保険の上限（月8,050ユーロ）を超えるため公表されていません。"
   },
   {
    "id": "singapore",
@@ -229,7 +270,12 @@
    "sourceUrl": "https://data.gov.sg/datasets/d_9917e751f7498502f70052a940a3f312/view",
    "reference": "June 2025",
    "licence": "Singapore Open Data Licence",
-   "note": "Monthly gross wage of full-time residents; a year is counted as 12 months (annual bonuses are not included)."
+   "note": "Monthly gross wage of full-time residents; a year is counted as 12 months (annual bonuses are not included).",
+   "occupationJa": "ソフトウェア開発者",
+   "sourceJa": "シンガポール人材開発省（MOM）職業別賃金（居住者）",
+   "referenceJa": "2025年6月",
+   "licenceJa": "シンガポール・オープンデータライセンス",
+   "noteJa": "フルタイム居住者の月額総支給。年収は12か月で計算しています（年間賞与は含みません）。"
   },
   {
    "id": "sydney",
@@ -251,7 +297,12 @@
    "sourceUrl": "https://www.jobsandskills.gov.au/data/labour-market-insights/occupations/2613-software-and-applications-programmers",
    "reference": "May 2025",
    "licence": "Jobs and Skills Australia (attribution required)",
-   "note": "National figure for Australia (no city breakdown is published). Weekly full-time earnings; a year is counted as 52 weeks."
+   "note": "National figure for Australia (no city breakdown is published). Weekly full-time earnings; a year is counted as 52 weeks.",
+   "occupationJa": "ソフトウェア・アプリケーションプログラマー（ANZSCO 2613）",
+   "sourceJa": "オーストラリア雇用技能庁（JSA）、ABS 従業員収入・労働時間調査より",
+   "referenceJa": "2025年5月",
+   "licenceJa": "オーストラリア雇用技能庁（出典表示が必要）",
+   "noteJa": "オーストラリア全国の値です（都市別は公表されていません）。フルタイムの週給。年収は52週で計算しています。"
   },
   {
    "id": "tokyo",
@@ -273,7 +324,12 @@
    "sourceUrl": "https://shigoto.mhlw.go.jp/User/Occupation/Detail/316",
    "reference": "June 2025",
    "licence": "Quoted with source under the job tag terms of use: 出典：job tag（厚生労働省職業情報提供サイト）",
-   "note": "Average (mean) annual pay of full-time employees, bonuses included. No range is published."
+   "note": "Average (mean) annual pay of full-time employees, bonuses included. No range is published.",
+   "occupationJa": "ソフトウェア開発技術者（Web・オープン系）",
+   "sourceJa": "厚生労働省 job tag（令和7年 賃金構造基本統計調査より）",
+   "referenceJa": "2025年6月",
+   "licenceJa": "job tag 利用規約に基づき出典を明記：出典：job tag（厚生労働省職業情報提供サイト）",
+   "noteJa": "フルタイム従業員の平均年収（賞与込み）。幅は公表されていません。"
   },
   {
    "id": "osaka",
@@ -295,7 +351,12 @@
    "sourceUrl": "https://shigoto.mhlw.go.jp/User/Occupation/Detail/316",
    "reference": "June 2025",
    "licence": "Quoted with source under the job tag terms of use: 出典：job tag（厚生労働省職業情報提供サイト）",
-   "note": "Average (mean) annual pay of full-time employees, bonuses included. No range is published."
+   "note": "Average (mean) annual pay of full-time employees, bonuses included. No range is published.",
+   "occupationJa": "ソフトウェア開発技術者（Web・オープン系）",
+   "sourceJa": "厚生労働省 job tag（令和7年 賃金構造基本統計調査より）",
+   "referenceJa": "2025年6月",
+   "licenceJa": "job tag 利用規約に基づき出典を明記：出典：job tag（厚生労働省職業情報提供サイト）",
+   "noteJa": "フルタイム従業員の平均年収（賞与込み）。幅は公表されていません。"
   }
  ]
 }

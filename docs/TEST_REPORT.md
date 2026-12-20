@@ -8,10 +8,10 @@ CI repeats every run below on each push (see the CI badge in the README).
 | Level | Tests | Passed | Failed | Notes |
 |---|---:|---:|---:|---|
 | Static (ESLint, `tsc --noEmit`) | 2 checks | 2 | 0 | No warnings |
-| Unit | 304 | 304 | 0 | 24 files |
+| Unit | 310 | 310 | 0 | 24 files |
 | Integration (API routes, job sources + cache with faked network) | 13 | 13 | 0 | 3 files |
 | System / E2E (production build, Chromium) | 57 | 57 | 0 | axe: 0 violations of any impact |
-| **Total** | **351** | **351** | **0** | |
+| **Total** | **357** | **357** | **0** | |
 
 Exit criteria from the plan: **met**.
 
@@ -21,10 +21,10 @@ Run on Linux with Playwright Chromium (Node 22) for the first-view motion change
 
 | Metric | Result | Threshold |
 |---|---:|---:|
-| Lines | **99.67%** | 90% |
-| Branches | **94.55%** | 80% |
-| Functions | 99.61% | - |
-| Statements | 98.9% | - |
+| Lines | **99.70%** | 90% |
+| Branches | **94.73%** | 80% |
+| Functions | 99.69% | - |
+| Statements | 99.08% | - |
 
 Uncovered lines are defensive fallbacks (for example, re-throwing an unexpected error in `app/api/analyze/route.ts:17`, a missing-value guard in `lib/salary.ts`). UI components are covered by the E2E level instead of line coverage.
 
@@ -55,8 +55,8 @@ Uncovered lines are defensive fallbacks (for example, re-throwing an unexpected 
 | I-08 – I-11 | Pass (4 tests) | `tests/unit/jobs.test.ts` (live, fake network, temporary cache folder) |
 | U-34 – U-35 Resume reading, scored for you or the sample | Pass (7 tests) | `tests/unit/resume.test.ts` |
 | U-37 Blind labels | Pass (7 tests) | `tests/unit/blind-label.test.ts` |
-| U-38 3D job city layout | Pass (23 tests) | `tests/unit/city.test.ts` |
-| U-39 World job city (pay, map, sample jobs) | Pass (8 tests) | `tests/unit/world.test.ts` |
+| U-38 3D job city layout | Pass (28 tests) | `tests/unit/city.test.ts` |
+| U-39 World job city (pay, map, sample jobs) | Pass (10 tests) | `tests/unit/world.test.ts` |
 | S-01 – S-57 | Pass (57 tests) | `tests/e2e/app.test.mjs` |
 
 Screens checked by eye after the E2E run (demo mode):
@@ -87,6 +87,8 @@ A third pass made the best matches easy to find: the three best jobs stand wider
 
 The new page `/city/world` shows software developer pay in 13 tech hubs as pillars on a Three.js world map. Each city has one official source (BLS OEWS for the US, Job Bank for Canada, ONS ASHE for London, Entgeltatlas for Germany, MOM for Singapore, Jobs and Skills Australia, job tag for Japan), kept in `data/world-pay.json` with its own statistic (median or mean, percentiles), period, reference date and licence; figures are converted to CAD at Bank of Canada rates of 18 Dec 2026 only to compare cities. The map is Natural Earth 1:110m land (public domain), baked by `scripts/build-world-map.py` into `lib/world-map.json` (about 15 KB gzipped), so the page still makes no outside requests. Picking a city shows its pay panel and fictional sample jobs (`data/world-jobs.json`) scored for the active profile. New tests: eight unit cases in U-39 (source, licence and exchange rate for every city, annual conversion, CAD conversion and unknown currency, pay order, projection, pillar heights, map data, fictional jobs per hub) and S-55 – S-57 (13 pillars and a pay-ordered list on desktop and phone with no horizontal scroll, axe 0 and no errors; official pay, source and scored jobs for a picked city; links to and from the 3D city, camera buttons, Japanese).
 
+
+A second pass on the world page after a harsh review: the source, occupation, reference date, licence and note of every city now have Japanese versions in `data/world-pay.json` (`*Ja` fields, picked by `cityNote`), so the Japanese page no longer shows English source notes; on phones the city tags stay inside the stage (`placeLabels` slides a tag back inside and only moves it to a free spot that is still inside; a tag with no free spot is hidden, never the picked one). New tests: four unit cases in U-38 (`placeLabels`), two in U-39 (a Japanese note for every city, language fallback); S-55 and S-57 now check that every drawn tag is inside the stage and clear of the others, and that the Japanese pay panel shows Japanese source notes.
 ### Blind labelling round
 
 A new page, `/label` (linked from Profile), shows postings with their title, company and description only, in a fixed order by a hash of the id. The visitor marks Apply or Skip; labels are kept in localStorage (`odj.blindLabels`, also removed by *Delete my data*) and exported as JSON in the label-agreement format or as CSV. Nothing is scored until *Reveal agreement with the score*, which then shows agreement at 65, the all-skip baseline, AUC (when both labels exist) and the biggest disagreements. New tests: seven unit cases (U-37) and S-45 (EN and JA, axe 0, 375 px, export contents, reload, delete). The Jobs list is unchanged, so no Lighthouse rerun.

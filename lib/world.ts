@@ -30,6 +30,23 @@ export type WorldCity = {
   reference: string
   licence: string
   note?: string
+  /** Japanese versions of the source notes, shown when the page is in Japanese. */
+  occupationJa?: string
+  sourceJa?: string
+  referenceJa?: string
+  licenceJa?: string
+  noteJa?: string
+}
+
+type NoteField = 'occupation' | 'source' | 'reference' | 'licence' | 'note'
+
+/** A source note in the page language; falls back to English when no Japanese text is stored. */
+export function cityNote(city: WorldCity, field: NoteField, lang: 'en' | 'ja'): string | undefined {
+  if (lang === 'ja') {
+    const ja = city[`${field}Ja` as const]
+    if (ja) return ja
+  }
+  return city[field]
 }
 
 export type WorldPay = {
