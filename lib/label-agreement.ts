@@ -3,6 +3,7 @@
 // "Owner label agreement". CLI: scripts/label-agreement.ts.
 import { z } from 'zod'
 import { APPLY_THRESHOLD, scoreJob } from './match'
+import { noSalaryReason } from './pay-text'
 import { precisionAt, rank } from './ranking-eval'
 import { DEFAULT_PROFILE } from './profile'
 import { MATCH_BLOCKERS, type Job, type MatchBlocker, type MatchResult, type Profile } from './types'
@@ -76,6 +77,13 @@ export type AgreementReport = {
   blockerCoverage: BlockerCount[] | null
   /** Postings with a posted salary: with none, the pay rule is untested. */
   withSalary: number
+  /**
+   * Postings with no salary only because their text gives pay the parser
+   * will not guess at: USD amounts (not converted) or an hourly rate on a
+   * part-time posting with no hours. The pay rule is neutral on these, so a
+   * growing count means the pay rule is switched off for more of the data.
+   */
+  noSalaryBecause: { usdOnly: number; partTimeNoHours: number }
   scored: ScoredPosting[]
 }
 
@@ -207,8 +215,24 @@ export function labelAgreement(sample: LabelSample, opts: AgreementOptions = {})
     wrongPairs,
     blockerCoverage: blockerCoverage(scored),
     withSalary: scored.filter((p) => p.salaryMin !== null || p.salaryMax !== null).length,
+    noSalaryBecause: noSalaryCounts(scored),
     scored,
   }
+}
+
+function noSalaryCounts(scored: ScoredPosting[]): AgreementReport['noSalaryBecause'] {
+  const reasons = scored.filter((p) => p.salaryMin === null && p.salaryMax === null).map((p) => noSalaryReason(p.description))
+  return {
+    usdOnly: reasons.filter((r) => r === 'usd-only').length,
+    partTimeNoHours: reasons.filter((r) => r === 'part-time-no-hours').length,
+  }
+}
+
+/** "3 of them only USD, 1 part-time with no hours", or '' when both are zero. */
+export function noSalaryNote(r: Pick<AgreementReport, 'noSalaryBecause'>): string {
+  const { usdOnly, partTimeNoHours } = r.noSalaryBecause
+  const parts = [usdOnly ? `${usdOnly} only in USD` : '', partTimeNoHours ? `${partTimeNoHours} part-time hourly with no hours` : ''].filter(Boolean)
+  return parts.length ? `no salary because pay is ${parts.join(', ')}` : ''
 }
 
 const f2 = (x: number | null) => (x === null ? 'n/a' : x.toFixed(2))
@@ -247,6 +271,7 @@ export function agreementMarkdown(r: AgreementReport, opts: { source: string; da
       '## Blocker coverage',
       '',
       `${r.withSalary} of ${r.n} postings have a posted salary.` +
+        (noSalaryNote(r) ? ` Pay rule neutral on: ${noSalaryNote(r)}.` : '') +
         (never.length ? ` Never fired (untested by these labels): ${never.join(', ')}.` : ' Every blocker fired at least once.'),
       '',
       '',

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import example from '../fixtures/label-sample.example.json'
-import { agreementMarkdown, blockerCoverage, labelAgreement, NEAR_THRESHOLD_MARGIN, parseLabelSample, weightedFit, type LabelSample } from '@/lib/label-agreement'
+import { agreementMarkdown, blockerCoverage, labelAgreement, NEAR_THRESHOLD_MARGIN, noSalaryNote, parseLabelSample, weightedFit, type LabelSample } from '@/lib/label-agreement'
 import { APPLY_THRESHOLD, ROLE_GATE_CAP } from '@/lib/match'
 import { MATCH_BLOCKERS } from '@/lib/types'
 
@@ -115,6 +115,22 @@ describe('blocker coverage', () => {
     // The relocation "apply" in Toronto fires the location blocker on an apply.
     expect(c.find((x) => x.blocker === 'location')!.firedOnApply).toBeGreaterThan(0)
     expect(r.withSalary).toBe(r.scored.filter((p) => p.salaryMin !== null || p.salaryMax !== null).length)
+    expect(r.noSalaryBecause.usdOnly + r.noSalaryBecause.partTimeNoHours).toBeLessThanOrEqual(r.n - r.withSalary)
+  })
+
+  it('counts postings left without a salary only because their pay is USD or part-time hourly', () => {
+    const sample = parseLabelSample({
+      postings: [
+        { id: 'u', title: 'Frontend Developer', company: 'A', location: 'Vancouver, BC', remote: true, description: 'React. Salary: USD 120,000 - 140,000', label: 'apply' },
+        { id: 'p', title: 'Frontend Developer', company: 'B', location: 'Vancouver, BC', remote: true, description: 'React. Part-time. Pay: $40/hour', label: 'skip' },
+        { id: 'n', title: 'Frontend Developer', company: 'C', location: 'Vancouver, BC', remote: true, description: 'React.', label: 'skip' },
+      ],
+    })
+    const rep = labelAgreement(sample)
+    expect(rep.noSalaryBecause).toEqual({ usdOnly: 1, partTimeNoHours: 1 })
+    expect(noSalaryNote(rep)).toBe('no salary because pay is 1 only in USD, 1 part-time hourly with no hours')
+    expect(agreementMarkdown(rep, { source: 'x', date: 'd' })).toContain('Pay rule neutral on: no salary because pay is 1 only in USD, 1 part-time hourly with no hours.')
+    expect(noSalaryNote({ noSalaryBecause: { usdOnly: 0, partTimeNoHours: 0 } })).toBe('')
   })
 
   it('names the blockers that never fired in the report', () => {
