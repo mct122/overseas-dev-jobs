@@ -76,6 +76,22 @@ export function annualPayCommon(city: Pick<WorldCity, 'period' | 'low' | 'median
   return { low: c(a.low), median: c(a.median)!, high: c(a.high) }
 }
 
+/**
+ * Which range sentence the pay panel shows, as a dictionary key and the yearly
+ * amounts it needs, or null. With both ends published it names the range; with
+ * only the lower end (Germany: the upper quartile sits above the social
+ * insurance ceiling) it names that end by the range's own percentile, so a
+ * 25th percentile is never called "the lowest tenth".
+ */
+export function payRangeText(
+  city: Pick<WorldCity, 'range'>,
+  year: { low: number | null; high: number | null },
+): { key: `world.range.${'p10-p90' | 'p25-p75'}` | `world.rangeLow.${'p10-p90' | 'p25-p75'}`; low: number; high: number | null } | null {
+  if (!city.range || year.low === null) return null
+  if (year.high !== null) return { key: `world.range.${city.range}`, low: year.low, high: year.high }
+  return { key: `world.rangeLow.${city.range}`, low: year.low, high: null }
+}
+
 /** Cities sorted by annual median pay in the common currency, highest first. */
 export function citiesByPay(cities = WORLD_PAY.cities) {
   return [...cities].sort((a, b) => annualPayCommon(b).median - annualPayCommon(a).median)
