@@ -7,7 +7,7 @@ import { useLang } from '@/lib/i18n'
 import type { DictKey, Lang } from '@/lib/i18n-core'
 import { scoreJob } from '@/lib/match'
 import { useActiveProfile } from '@/lib/store'
-import { annualPay, annualPayCommon, citiesByPay, cityNote, payHeight, WORLD_PAY, worldJobsFor, type WorldCity } from '@/lib/world'
+import { annualPay, annualPayCommon, citiesByPay, cityNote, payHeight, payRangeText, WORLD_PAY, worldJobsFor, type WorldCity } from '@/lib/world'
 import { CITY_MOTION_KEY } from './city-view'
 
 const MOTION_EVENT = 'odj:city-motion'
@@ -302,9 +302,8 @@ function PayPanel({ city, name, country }: { city: WorldCity; name: string; coun
   const cad = annualPayCommon(city)
   const fmt = (n: number) => money(n, city.currency, lang)
   const statKey: DictKey = city.stat === 'mean' ? 'world.mean' : 'world.median'
-  let range: string | null = null
-  if (city.range && year.low !== null && year.high !== null) range = t(`world.range.${city.range}` as DictKey, { low: fmt(year.low), high: fmt(year.high) })
-  else if (year.low !== null) range = t('world.rangeLow', { low: fmt(year.low) })
+  const r = payRangeText(city, year)
+  const range = r ? t(r.key, { low: fmt(r.low), high: r.high === null ? '' : fmt(r.high) }) : null
   return (
     <div>
       <p className="text-[13px] text-soft">

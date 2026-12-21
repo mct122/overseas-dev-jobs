@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { annualPay, annualPayCommon, citiesByPay, cityNote, payHeight, PER_YEAR, WORLD_PAY, worldCentre, worldJobsFor, worldPosition } from '@/lib/world'
+import { annualPay, annualPayCommon, citiesByPay, cityNote, payHeight, payRangeText, PER_YEAR, WORLD_PAY, worldCentre, worldJobsFor, worldPosition } from '@/lib/world'
 import MAP from '@/lib/world-map.json'
 
 describe('world city: pay data', () => {
@@ -42,6 +42,26 @@ describe('world city: pay data', () => {
     const sorted = citiesByPay()
     expect(sorted[0].id).toBe('san-francisco')
     for (let i = 1; i < sorted.length; i++) expect(annualPayCommon(sorted[i - 1]).median).toBeGreaterThanOrEqual(annualPayCommon(sorted[i]).median)
+  })
+})
+
+describe('world city: range sentence', () => {
+  const city = (id: string) => WORLD_PAY.cities.find((c) => c.id === id)!
+
+  it('names a lower end by its own percentile: Berlin and Munich publish the 25th, not the 10th', () => {
+    for (const id of ['berlin', 'munich']) {
+      const c = city(id)
+      expect(c.range).toBe('p25-p75')
+      expect(payRangeText(c, annualPay(c))).toEqual({ key: 'world.rangeLow.p25-p75', low: annualPay(c).low, high: null })
+    }
+    expect(payRangeText(city('berlin'), annualPay(city('berlin')))!.low).toBe(66_480)
+  })
+
+  it('names the full range when both ends are published, and nothing when no range is', () => {
+    expect(payRangeText(city('vancouver'), annualPay(city('vancouver')))!.key).toBe('world.range.p10-p90')
+    expect(payRangeText(city('singapore'), annualPay(city('singapore')))!.key).toBe('world.range.p25-p75')
+    for (const id of ['london', 'sydney', 'tokyo']) expect(payRangeText(city(id), annualPay(city(id)))).toBeNull()
+    expect(payRangeText({ range: 'p10-p90' }, { low: 50_000, high: null })!.key).toBe('world.rangeLow.p10-p90')
   })
 })
 
