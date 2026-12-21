@@ -168,6 +168,10 @@ Each posting is scored with the current scorer and profile. The report lists:
 
 - **Blocker coverage** (current scorer only): how often each blocker fired,
   overall and on apply postings, and how many postings have a posted salary.
+  It also counts the postings left without a salary only because the parser
+  will not guess their pay (only USD, or a part-time hourly rate with no
+  hours): the pay rule is neutral on those, so a growing count means the pay
+  rule is switched off for more of the data.
   A blocker that never fires is a rule these labels have not tested; one that
   fires on an apply posting is a rule to reword, not a weight to tune.
   **Redundant** counts fires on postings whose weighted fit alone (before any
@@ -215,6 +219,16 @@ counts as having no salary, so the pay rule stays neutral instead of guessing
 a rate. [`tests/unit/pay-text.test.ts`](../tests/unit/pay-text.test.ts) holds
 these formats as probes. The 20 labels above are unchanged: they were saved
 before this parser existed.
+
+Part-time hourly pay and the "no salary" count (2026-12-21, the same reader's
+follow-up): an hourly rate is now turned into a year at the hours a week the
+posting states ("20 hours per week", the top of "15-25 hours a week"), else
+40. A part-time posting with an hourly rate and no hours is skipped, because
+2,080 hours would overstate its year. "120-140k" (the k only on the second
+number) was already read as 120,000-140,000 and is now a probe of its own.
+The report and the CLI line say how many postings have no salary only because
+their pay is USD or part-time hourly with no hours; on the 20 labels both
+counts are 0.
 
 ## Probe pairs
 

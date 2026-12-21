@@ -3,7 +3,7 @@
 // Run: npm run labels:agreement -- <sample.json> [--out report.md] [--at 5,6] [--scorer labeling]
 //   --scorer labeling  use each posting's stored labelingScore instead of the current scorer
 import { readFileSync, writeFileSync } from 'node:fs'
-import { agreementMarkdown, labelAgreement, parseLabelSample } from '@/lib/label-agreement'
+import { agreementMarkdown, labelAgreement, noSalaryNote, parseLabelSample } from '@/lib/label-agreement'
 
 const args = process.argv.slice(2)
 const flag = (name: string) => {
@@ -35,6 +35,7 @@ if (report.blockerCoverage) {
   console.log(
     `blockers fired (on apply, redundant, near): ` +
       report.blockerCoverage.map((c) => `${c.blocker} ${c.fired} (${c.firedOnApply}, ${c.redundant}, ${c.redundantNear})`).join(', ') +
-      ` · ${report.withSalary}/${report.n} with a posted salary`,
+      ` · ${report.withSalary}/${report.n} with a posted salary` +
+      (noSalaryNote(report) ? ` (${noSalaryNote(report)})` : ''),
   )
 }

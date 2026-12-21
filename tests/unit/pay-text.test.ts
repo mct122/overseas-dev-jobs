@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { HOURS_PER_YEAR, salaryFromText } from '@/lib/pay-text'
+import { HOURS_PER_YEAR, hoursPerWeek, noSalaryReason, salaryFromText } from '@/lib/pay-text'
 
 // Probe formats: the ways a posting writes pay, each read as CAD per year.
 
@@ -51,5 +51,36 @@ describe('salaryFromText', () => {
   it('prefers an amount marked as pay over an earlier bare one', () => {
     expect(salaryFromText('Office snacks worth $30,000 a team. Salary: $90,000 - $100,000.')).toEqual({ salaryMin: 90_000, salaryMax: 100_000 })
     expect(salaryFromText('We offer $90,000 - $100,000 plus benefits.')).toEqual({ salaryMin: 90_000, salaryMax: 100_000 })
+  })
+
+  it('reads "120-140k" with the k only on the second number as thousands for both', () => {
+    expect(salaryFromText('Pay range: $120-140k')).toEqual({ salaryMin: 120_000, salaryMax: 140_000 })
+  })
+
+  it('turns an hourly rate into a year at the hours the posting states', () => {
+    expect(salaryFromText('Part-time, 20 hours per week. Pay: $40/hour')).toEqual({ salaryMin: 40 * 20 * 52, salaryMax: 40 * 20 * 52 })
+    expect(salaryFromText('Contract role, 30 hrs/week, $50 - $60 per hour')).toEqual({ salaryMin: 50 * 30 * 52, salaryMax: 60 * 30 * 52 })
+    expect(salaryFromText('Part time (15-25 hours a week). $35 hourly')).toEqual({ salaryMin: 35 * 25 * 52, salaryMax: 35 * 25 * 52 })
+  })
+
+  it('skips an hourly rate on a part-time posting that states no hours', () => {
+    expect(salaryFromText('Part-time developer. Pay: $40/hour')).toBeNull()
+    expect(noSalaryReason('Part-time developer. Pay: $40/hour')).toBe('part-time-no-hours')
+    // A yearly salary on a part-time posting is already a year: kept.
+    expect(salaryFromText('Part-time role. Salary: $45,000 a year')).toEqual({ salaryMin: 45_000, salaryMax: 45_000 })
+  })
+
+  it('says why money in the text gave no salary', () => {
+    expect(noSalaryReason('Salary: USD 90,000 - 110,000')).toBe('usd-only')
+    expect(noSalaryReason('Salary: $90,000')).toBeNull()
+    expect(noSalaryReason('Salary: competitive')).toBeNull()
+    expect(noSalaryReason('US range: $150,000 - $180,000 USD. Canada range: $130,000 - $160,000 CAD.')).toBeNull()
+  })
+
+  it('reads hours a week, defaulting to full time', () => {
+    expect(hoursPerWeek('Full-time role')).toBe(40)
+    expect(hoursPerWeek('About 24 hours per week')).toBe(24)
+    expect(hoursPerWeek('Part-time')).toBeNull()
+    expect(hoursPerWeek('Part-time, 100 hours a week')).toBeNull()
   })
 })
