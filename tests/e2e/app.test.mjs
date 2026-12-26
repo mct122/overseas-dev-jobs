@@ -1650,8 +1650,17 @@ test('World city: linked from the 3D city and back, camera buttons, and Japanese
   const page = await newPage({ viewport: { width: 1440, height: 900 } })
   await page.goto(`${BASE}/city`)
   await cityReady(page)
+  // The control hint names the gestures of the device: wheel with a mouse, pinch on a touch screen.
+  assert.equal(await page.locator('[data-testid=city-hint]').innerText(), 'Drag to turn · scroll to zoom')
   await page.click('[data-testid=city-to-world]')
   await page.waitForURL(`${BASE}/city/world`)
+  assert.equal(await page.locator('[data-testid=world-hint]').innerText(), 'Drag to turn · scroll to zoom')
+  const touch = await newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
+  await touch.goto(`${BASE}/city/world`)
+  assert.equal(await touch.locator('[data-testid=world-hint]').innerText(), 'Drag to turn · pinch to zoom')
+  await touch.goto(`${BASE}/city`)
+  assert.equal(await touch.locator('[data-testid=city-hint]').innerText(), 'Drag to turn · pinch to zoom')
+  await touch.close()
   if ((await worldReady(page)) === 'canvas') {
     const stage = page.locator('[data-testid=world-stage]')
     assert.equal(await stage.getAttribute('data-camera'), 'auto')
