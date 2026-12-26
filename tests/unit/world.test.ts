@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { annualPay, annualPayCommon, citiesByPay, cityNote, payHeight, payRangeText, PER_YEAR, WORLD_PAY, worldCentre, worldJobsFor, worldPosition } from '@/lib/world'
+import { annualPay, annualPayCommon, citiesByPay, cityNote, companyLabel, payHeight, payRangeText, PER_YEAR, WORLD_PAY, worldCentre, worldJobsFor, worldPosition } from '@/lib/world'
 import MAP from '@/lib/world-map.json'
 
 describe('world city: pay data', () => {
@@ -142,5 +142,15 @@ describe('world city: Japanese job titles', () => {
           expect(j.titleJa, j.id).toMatch(/[ぁ-んァ-ヶ一-龠]/)
         }
     expect(n).toBe(30)
+  })
+})
+
+describe('world city: fictional marker in the page language', () => {
+  it('reads （架空） on the Japanese page and keeps English data as stored', () => {
+    expect(companyLabel('Presidio Labs (fictional)', 'ja')).toBe('Presidio Labs（架空）')
+    expect(companyLabel('Presidio Labs (fictional)', 'en')).toBe('Presidio Labs (fictional)')
+    expect(companyLabel('Acme', 'ja')).toBe('Acme')
+    for (const c of WORLD_PAY.cities)
+      for (const j of worldJobsFor(c.id)) if (j.id.startsWith('world-')) expect(companyLabel(j.company, 'ja'), j.id).not.toMatch(/fictional/i)
   })
 })

@@ -1678,6 +1678,9 @@ test('World city: linked from the 3D city and back, camera buttons, and Japanese
   assert.match(await page.textContent('[data-testid=world-note]'), /平均年収（賞与込み）/)
   // Sample job titles are in Japanese too.
   assert.match(await page.textContent('[data-testid=world-jobs] [data-world-job] p'), /エンジニア|開発者|マネージャー/)
+  const jaJobs = await page.textContent('[data-testid=world-jobs]')
+  assert.match(jaJobs, /（架空）/)
+  assert.doesNotMatch(jaJobs, /\(fictional\)/)
   await page.click('[data-world-city=london]')
   assert.match(await page.textContent('[data-testid=world-source]'), /英国国家統計局/)
   assert.doesNotMatch(await page.textContent('[data-testid=world-picked]'), /full-time employees/)
