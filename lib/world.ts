@@ -49,6 +49,11 @@ export function cityNote(city: WorldCity, field: NoteField, lang: 'en' | 'ja'): 
   return city[field]
 }
 
+/** A sample job's company name for the page language: the stored "(fictional)" marker reads "（架空）" in Japanese. */
+export function companyLabel(company: string, lang: 'en' | 'ja'): string {
+  return lang === 'ja' ? company.replace(/\s*\(fictional\)$/i, '（架空）') : company
+}
+
 export type WorldPay = {
   currency: string
   fx: { date: string; source: string; sourceUrl: string; toCAD: Record<string, number> }
