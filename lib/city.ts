@@ -314,6 +314,26 @@ export type LabelEdge = 'left' | 'right' | 'top' | 'bottom' | null
 /** Where a label ends up: moved by (dx, dy) px, or hidden when there is no free spot inside the stage; `edge` marks a label whose hub is off the stage. */
 export type LabelSpot = { dx: number; dy: number; hidden: boolean; edge: LabelEdge }
 
+/**
+ * A thin leader from a tag that was moved off its pillar back to the pillar's top: it starts at the middle of
+ * the tag's bottom edge (or top edge, for a pillar above the tag) and is given relative to the tag's centre.
+ * Null when the pillar top is within `min` px of the tag vertically (the tag still reads as its own).
+ */
+export function leaderLine(
+  b: Omit<LabelBox, 'fixed' | 'empty'>,
+  anchor: { x: number; y: number },
+  min = 10,
+): { fromY: number; len: number; deg: number } | null {
+  const cx = (b.left + b.right) / 2
+  const cy = (b.top + b.bottom) / 2
+  const below = anchor.y > cy
+  const sy = below ? b.bottom : b.top
+  const vx = anchor.x - cx
+  const vy = anchor.y - sy
+  if ((below ? vy : -vy) < min) return null
+  return { fromY: Math.round(sy - cy), len: Math.round(Math.hypot(vx, vy)), deg: Math.round((Math.atan2(vy, vx) * 180) / Math.PI) }
+}
+
 /** The edge a box's centre lies beyond, if any (left/right first). */
 export function labelEdge(b: Omit<LabelBox, 'fixed' | 'empty'>, bounds: Omit<LabelBox, 'fixed' | 'empty'>): LabelEdge {
   const cx = (b.left + b.right) / 2

@@ -24,6 +24,7 @@ import {
   separateLabels,
   placeLabels,
   labelEdge,
+  leaderLine,
   coveredBadges,
   topMarks,
   type CityJob,
@@ -339,5 +340,22 @@ describe('3D world: hubs off the stage', () => {
   it('slides an off-stage label to the edge and marks it', () => {
     const [spot] = placeLabels([{ left: -80, right: -20, top: 50, bottom: 70 }], stage)
     expect(spot).toEqual({ dx: 80, dy: 0, hidden: false, edge: 'left' })
+  })
+})
+
+describe('3D world: leaders for moved tags', () => {
+  const tag = { left: 100, right: 160, top: 40, bottom: 60 }
+  it('runs from the bottom edge down to a pillar top below the tag', () => {
+    expect(leaderLine(tag, { x: 130, y: 100 })).toEqual({ fromY: 10, len: 40, deg: 90 })
+  })
+  it('runs from the top edge up to a pillar top above the tag, at an angle', () => {
+    const l = leaderLine(tag, { x: 160, y: 10 })!
+    expect(l.fromY).toBe(-10)
+    expect(l.len).toBe(42)
+    expect(l.deg).toBe(-45)
+  })
+  it('draws none when the pillar top is right by the tag', () => {
+    expect(leaderLine(tag, { x: 130, y: 65 })).toBeNull()
+    expect(leaderLine(tag, { x: 200, y: 50 })).toBeNull()
   })
 })
