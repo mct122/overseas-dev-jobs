@@ -54,6 +54,12 @@ export function companyLabel(company: string, lang: 'en' | 'ja'): string {
   return lang === 'ja' ? company.replace(/\s*\(fictional\)$/i, '（架空）') : company
 }
 
+/** A job title split before its bracketed tech stack ("Backend Engineer (Python / AWS)"), so the stack can wrap as one piece. */
+export function titleParts(title: string): [string, string] {
+  const m = title.match(/^(.*?)\s*([（(][^（()）]*[）)])$/)
+  return m && m[1] ? [m[1], m[2]] : [title, '']
+}
+
 export type WorldPay = {
   currency: string
   fx: { date: string; source: string; sourceUrl: string; toCAD: Record<string, number> }

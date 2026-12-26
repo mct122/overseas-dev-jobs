@@ -7,7 +7,7 @@ import { useLang } from '@/lib/i18n'
 import type { DictKey, Lang } from '@/lib/i18n-core'
 import { scoreJob } from '@/lib/match'
 import { useActiveProfile } from '@/lib/store'
-import { annualPay, annualPayCommon, citiesByPay, cityNote, companyLabel, payHeight, payRangeText, WORLD_PAY, worldJobsFor, type WorldCity } from '@/lib/world'
+import { annualPay, annualPayCommon, citiesByPay, cityNote, companyLabel, titleParts, payHeight, payRangeText, WORLD_PAY, worldJobsFor, type WorldCity } from '@/lib/world'
 import { CITY_MOTION_KEY } from './city-view'
 
 const MOTION_EVENT = 'odj:city-motion'
@@ -257,7 +257,7 @@ export function WorldView() {
                   <li key={job.id} className="flex items-start gap-3 rounded-[14px] bg-raised px-2 py-2" data-world-job={job.id}>
                     <ScoreRing score={match.score} size={42} label={t('world.scoreLabel', { n: match.score })} />
                     <div className="min-w-0 text-[13px]">
-                      <p className="font-bold leading-snug text-fg">{lang === 'ja' && job.titleJa ? job.titleJa : job.title}</p>
+                      <p className="font-bold leading-snug text-fg"><JobTitle title={lang === 'ja' && job.titleJa ? job.titleJa : job.title} /></p>
                       <p className="text-soft">{companyLabel(job.company, lang)}</p>
                       {job.summary ? <p className="mt-0.5 text-dim">{lang === 'ja' ? job.summary.ja : job.summary.en}</p> : null}
                     </div>
@@ -343,5 +343,16 @@ function PayPanel({ city, name, country }: { city: WorldCity; name: string; coun
         {city.note ? <div data-testid="world-note">{cityNote(city, 'note', lang)}</div> : null}
       </dl>
     </div>
+  )
+}
+
+/** A job title whose bracketed stack moves to the next line as one piece instead of breaking inside it. */
+function JobTitle({ title }: { title: string }) {
+  const [head, stack] = titleParts(title)
+  if (!stack) return <>{title}</>
+  return (
+    <>
+      {head} <span className="inline-block max-w-full">{stack}</span>
+    </>
   )
 }

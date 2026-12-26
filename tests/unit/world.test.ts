@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { annualPay, annualPayCommon, citiesByPay, cityNote, companyLabel, payHeight, payRangeText, PER_YEAR, WORLD_PAY, worldCentre, worldJobsFor, worldPosition } from '@/lib/world'
+import { annualPay, annualPayCommon, citiesByPay, cityNote, companyLabel, titleParts, payHeight, payRangeText, PER_YEAR, WORLD_PAY, worldCentre, worldJobsFor, worldPosition } from '@/lib/world'
 import MAP from '@/lib/world-map.json'
 
 describe('world city: pay data', () => {
@@ -152,5 +152,14 @@ describe('world city: fictional marker in the page language', () => {
     expect(companyLabel('Acme', 'ja')).toBe('Acme')
     for (const c of WORLD_PAY.cities)
       for (const j of worldJobsFor(c.id)) if (j.id.startsWith('world-')) expect(companyLabel(j.company, 'ja'), j.id).not.toMatch(/fictional/i)
+  })
+})
+
+describe('world city: job titles wrap before the stack', () => {
+  it('splits the bracketed stack off a title in either language', () => {
+    expect(titleParts('Backend Engineer (Python / AWS)')).toEqual(['Backend Engineer', '(Python / AWS)'])
+    expect(titleParts('バックエンドエンジニア（Python / AWS）')).toEqual(['バックエンドエンジニア', '（Python / AWS）'])
+    expect(titleParts('Engineering Manager')).toEqual(['Engineering Manager', ''])
+    expect(titleParts('(Python)')).toEqual(['(Python)', ''])
   })
 })

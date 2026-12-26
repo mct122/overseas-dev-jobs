@@ -1681,6 +1681,13 @@ test('World city: linked from the 3D city and back, camera buttons, and Japanese
   const jaJobs = await page.textContent('[data-testid=world-jobs]')
   assert.match(jaJobs, /（架空）/)
   assert.doesNotMatch(jaJobs, /\(fictional\)/)
+  // On a phone a long title wraps before its bracketed stack, never inside it.
+  const wide = page.viewportSize()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.waitForTimeout(300)
+  const stacks = await page.$$eval('[data-testid=world-jobs] [data-world-job] p span.inline-block', (els) => els.map((e) => e.getClientRects().length))
+  assert.ok(stacks.length >= 1 && stacks.every((n) => n === 1), `each stack on one line: ${stacks}`)
+  await page.setViewportSize(wide)
   await page.click('[data-world-city=london]')
   assert.match(await page.textContent('[data-testid=world-source]'), /英国国家統計局/)
   assert.doesNotMatch(await page.textContent('[data-testid=world-picked]'), /full-time employees/)
