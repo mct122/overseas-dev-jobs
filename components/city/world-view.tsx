@@ -162,7 +162,7 @@ export function WorldView() {
         <div className="min-w-0">
           <div
             ref={stage}
-            className="relative h-[52vh] min-h-[320px] overflow-hidden rounded-card bg-[#070d1a] shadow-card md:h-[560px]"
+            className="relative h-[52vh] min-h-[320px] overflow-hidden rounded-card bg-[#070d1a] shadow-card md:aspect-[5/4] md:h-auto md:max-h-[560px] md:min-h-[440px] md:w-full"
             data-testid="world-stage"
             data-still={still ? 'true' : 'false'}
             data-pillars={pillars.length}

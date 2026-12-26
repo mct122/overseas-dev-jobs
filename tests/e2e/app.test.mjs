@@ -1670,6 +1670,18 @@ test('World city: linked from the 3D city and back, camera buttons, and Japanese
     // Tags moved off their pillars keep a thin leader back to the pillar.
     await page.waitForTimeout(300)
     assert.ok((await page.locator('.world-tag[data-lead=true]').count()) >= 1, 'a leader for a moved tag')
+    // The stage is shaped to the map (no empty band below it), and no tag sits on the controls hint.
+    const fit = await page.evaluate(() => {
+      const s = document.querySelector('[data-testid=world-stage]').getBoundingClientRect()
+      const h = document.querySelector('[data-testid=world-hint]').getBoundingClientRect()
+      const onHint = [...document.querySelectorAll('.world-tag')]
+        .filter((t) => getComputedStyle(t).visibility !== 'hidden')
+        .map((t) => t.getBoundingClientRect())
+        .filter((r) => r.left < h.right && r.right > h.left && r.top < h.bottom && r.bottom > h.top).length
+      return { ratio: s.width / s.height, onHint }
+    })
+    assert.ok(fit.ratio >= 1.2, `stage is wider than tall (${fit.ratio.toFixed(2)})`)
+    assert.equal(fit.onHint, 0, 'no tag on the controls hint')
     await page.click('[data-testid=world-zoom-in]')
     assert.equal(await stage.getAttribute('data-camera'), 'moved')
     // Zoomed in, hubs that leave the stage keep a marker at its edge that points their way.

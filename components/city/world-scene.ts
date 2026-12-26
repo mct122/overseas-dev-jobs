@@ -88,7 +88,7 @@ export class WorldScene {
     const c = worldCentre()
     this.centre = new THREE.Vector3(c.x, 0, c.z)
     // Tags stand above the pillars, so look a little north of the middle to centre them.
-    this.centre.z -= 8
+    this.centre.z -= 12
     for (const p of pillars) {
       const at = worldPosition(p.lat, p.lon)
       this.span.x = Math.max(this.span.x, Math.abs(at.x - c.x))
@@ -323,7 +323,10 @@ export class WorldScene {
       const prevY = py || 0
       return { left: r.left - prevX, right: r.right - prevX, top: r.top - prevY, bottom: r.bottom - prevY, fixed: i === 0 && this.selected !== null }
     })
-    const spots = placeLabels(boxes, { left: stage.left + inset, right: stage.right - inset, top: stage.top + inset, bottom: stage.bottom - inset }, 2, 6)
+    // The controls hint in the top-left corner stays put, so tags step clear of it.
+    const hint = this.container.querySelector('[data-testid="world-hint"]')?.getBoundingClientRect()
+    const others = hint && hint.height > 0 ? [{ left: hint.left, right: hint.right, top: hint.top, bottom: hint.bottom, fixed: true }] : []
+    const spots = placeLabels([...boxes, ...others], { left: stage.left + inset, right: stage.right - inset, top: stage.top + inset, bottom: stage.bottom - inset }, 2, 6)
     const byEl = new Map(this.pillars.map((p) => [p.tag.element as HTMLElement, p]))
     const v = new THREE.Vector3()
     els.forEach((el, i) => {
