@@ -113,7 +113,8 @@ export function payHeight(medianCad: number, minCad: number, maxCad: number) {
 }
 
 /** A sample job and the city it is in. */
-export type WorldJob = Job & { city: string }
+/** A fictional sample job in a hub; `titleJa` is the title shown on the Japanese page (scoring reads `title`). */
+export type WorldJob = Job & { city: string; titleJa?: string }
 
 /** Fictional sample jobs in each hub; Vancouver uses the list's demo jobs in the Vancouver area. */
 export function worldJobsFor(cityId: string): WorldJob[] {

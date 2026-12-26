@@ -23,6 +23,7 @@ import {
   inPolygons,
   separateLabels,
   placeLabels,
+  labelEdge,
   coveredBadges,
   topMarks,
   type CityJob,
@@ -292,8 +293,8 @@ describe('3D world: labels kept inside the stage', () => {
 
   it('slides a label that pokes out sideways back inside', () => {
     const [left, right] = placeLabels([{ left: -20, right: 40, top: 50, bottom: 70 }, { left: 280, right: 330, top: 120, bottom: 140 }], stage)
-    expect(left).toEqual({ dx: 20, dy: 0, hidden: false })
-    expect(right).toEqual({ dx: -30, dy: 0, hidden: false })
+    expect(left).toEqual({ dx: 20, dy: 0, hidden: false, edge: null })
+    expect(right).toEqual({ dx: -30, dy: 0, hidden: false, edge: 'right' })
   })
 
   it('never shifts a label above or below the stage to make room', () => {
@@ -311,16 +312,32 @@ describe('3D world: labels kept inside the stage', () => {
       ],
       tight,
     )
-    expect(spots[1]).toEqual({ dx: 0, dy: 0, hidden: false })
+    expect(spots[1]).toEqual({ dx: 0, dy: 0, hidden: false, edge: null })
     expect(spots[0].hidden).toBe(true)
   })
 
   it('keeps a picked label inside even when it starts outside', () => {
     const [stuck] = placeLabels([{ left: 10, right: 80, top: 190, bottom: 210, fixed: true }], { left: 0, right: 300, top: 185, bottom: 200 })
-    expect(stuck).toEqual({ dx: 0, dy: -10, hidden: false })
+    expect(stuck).toEqual({ dx: 0, dy: -10, hidden: false, edge: null })
     const [spot] = placeLabels([{ left: 10, right: 80, top: 190, bottom: 210, fixed: true }], stage)
     expect(spot.hidden).toBe(false)
     expect(210 + spot.dy).toBeLessThanOrEqual(200)
     expect(190 + spot.dy).toBeGreaterThanOrEqual(0)
+  })
+})
+
+describe('3D world: hubs off the stage', () => {
+  const stage = { left: 0, right: 300, top: 0, bottom: 200 }
+  it('names the edge a label lies beyond, and none for a label on the stage', () => {
+    expect(labelEdge({ left: -80, right: -20, top: 50, bottom: 70 }, stage)).toBe('left')
+    expect(labelEdge({ left: 290, right: 350, top: 50, bottom: 70 }, stage)).toBe('right')
+    expect(labelEdge({ left: 10, right: 70, top: -30, bottom: -10 }, stage)).toBe('top')
+    expect(labelEdge({ left: 10, right: 70, top: 195, bottom: 215 }, stage)).toBe('bottom')
+    expect(labelEdge({ left: -10, right: 50, top: 50, bottom: 70 }, stage)).toBeNull()
+  })
+
+  it('slides an off-stage label to the edge and marks it', () => {
+    const [spot] = placeLabels([{ left: -80, right: -20, top: 50, bottom: 70 }], stage)
+    expect(spot).toEqual({ dx: 80, dy: 0, hidden: false, edge: 'left' })
   })
 })

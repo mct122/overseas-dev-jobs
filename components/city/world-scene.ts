@@ -325,10 +325,13 @@ export class WorldScene {
     })
     const spots = placeLabels(boxes, { left: stage.left + inset, right: stage.right - inset, top: stage.top + inset, bottom: stage.bottom - inset }, 2, 6)
     els.forEach((el, i) => {
-      const { dx, dy, hidden } = spots[i]
+      const { dx, dy, hidden, edge } = spots[i]
       el.style.translate = dx || dy ? `${dx}px ${dy}px` : ''
       if (hidden) el.dataset.hidden = 'true'
       else delete el.dataset.hidden
+      // A hub off the stage keeps a small marker at the edge, with an arrow pointing to where it is.
+      if (edge) el.dataset.edge = edge
+      else delete el.dataset.edge
     })
   }
 

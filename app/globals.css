@@ -202,6 +202,42 @@ html[data-list-wait] [data-testid="job-list"] {
 .world-tag[data-lit='true'] span {
   color: #ecfccb;
 }
+.world-tag[data-edge] {
+  opacity: 0.8;
+  font-size: 11px;
+  border-style: dashed;
+  position: relative;
+}
+.world-tag[data-edge] span {
+  display: none;
+}
+.world-tag[data-edge]::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  margin-top: -5px;
+  border: 5px solid transparent;
+}
+.world-tag[data-edge='left'] {
+  padding-left: 14px;
+}
+.world-tag[data-edge='left']::before {
+  left: 2px;
+  border-right-color: #a5f3fc;
+  border-left-width: 0;
+}
+.world-tag[data-edge='right'] {
+  padding-right: 14px;
+}
+.world-tag[data-edge='right']::before {
+  right: 2px;
+  border-left-color: #a5f3fc;
+  border-right-width: 0;
+}
+.world-tag[data-edge='top']::before,
+.world-tag[data-edge='bottom']::before {
+  display: none;
+}
 .world-tag[data-hidden='true'] {
   visibility: hidden;
 }

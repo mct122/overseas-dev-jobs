@@ -132,3 +132,15 @@ describe('world city: Japanese source notes', () => {
     expect(cityNote({ ...tokyo, note: undefined, noteJa: undefined }, 'note', 'ja')).toBeUndefined()
   })
 })
+
+describe('world city: Japanese job titles', () => {
+  it('has a Japanese title for every sample job', () => {
+    let n = 0
+    for (const c of WORLD_PAY.cities)
+      for (const j of worldJobsFor(c.id)) if (j.id.startsWith('world-')) {
+          n++
+          expect(j.titleJa, j.id).toMatch(/[ぁ-んァ-ヶ一-龠]/)
+        }
+    expect(n).toBe(30)
+  })
+})
