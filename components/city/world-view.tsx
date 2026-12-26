@@ -188,8 +188,9 @@ export function WorldView() {
                     </button>
                   ))}
                 </div>
-                <p className="pointer-events-none absolute left-3 top-3 z-10 rounded-full bg-[rgba(7,13,26,.72)] px-2.5 py-1 text-[11.5px] text-[#c9d6f5]">
-                  {t('world.controlsHint')}
+                <p className="pointer-events-none absolute left-3 top-3 z-10 rounded-full bg-[rgba(7,13,26,.72)] px-2.5 py-1 text-[11.5px] text-[#c9d6f5]" data-testid="world-hint">
+                  <span className="pointer-coarse:hidden">{t('world.controlsHint')}</span>
+                  <span className="hidden pointer-coarse:inline">{t('world.controlsHintTouch')}</span>
                 </p>
                 <p className="absolute bottom-2 right-3 z-10 text-[10.5px] text-[#9fb0d6]" data-testid="world-credit">
                   <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener noreferrer" className="underline decoration-white/30 underline-offset-2 hover:text-white">
