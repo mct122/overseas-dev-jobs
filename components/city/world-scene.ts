@@ -4,7 +4,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
-import { nearestWithin, placeLabels, scoreColor, type MapPolygon } from '@/lib/city'
+import { leaderLine, nearestWithin, placeLabels, scoreColor, type MapPolygon } from '@/lib/city'
 import { worldCentre, worldPosition } from '@/lib/world'
 import MAP from '@/lib/world-map.json'
 
@@ -324,9 +324,26 @@ export class WorldScene {
       return { left: r.left - prevX, right: r.right - prevX, top: r.top - prevY, bottom: r.bottom - prevY, fixed: i === 0 && this.selected !== null }
     })
     const spots = placeLabels(boxes, { left: stage.left + inset, right: stage.right - inset, top: stage.top + inset, bottom: stage.bottom - inset }, 2, 6)
+    const byEl = new Map(this.pillars.map((p) => [p.tag.element as HTMLElement, p]))
+    const v = new THREE.Vector3()
     els.forEach((el, i) => {
       const { dx, dy, hidden, edge } = spots[i]
       el.style.translate = dx || dy ? `${dx}px ${dy}px` : ''
+      // A tag moved off its pillar gets a thin leader back to the pillar's top, so it never floats on its own.
+      const p = byEl.get(el)
+      let lead = null
+      if (p && !hidden && !edge && (dx || dy)) {
+        v.copy(p.group.position).setY(p.height).project(this.camera)
+        const top = { x: stage.left + ((v.x + 1) / 2) * stage.width, y: stage.top + ((1 - v.y) / 2) * stage.height }
+        const b = boxes[i]
+        lead = leaderLine({ left: b.left + dx, right: b.right + dx, top: b.top + dy, bottom: b.bottom + dy }, top)
+      }
+      if (lead) {
+        el.dataset.lead = 'true'
+        el.style.setProperty('--lead-y', `${lead.fromY}px`)
+        el.style.setProperty('--lead-len', `${lead.len}px`)
+        el.style.setProperty('--lead-deg', `${lead.deg}deg`)
+      } else delete el.dataset.lead
       if (hidden) el.dataset.hidden = 'true'
       else delete el.dataset.hidden
       // A hub off the stage keeps a small marker at the edge, with an arrow pointing to where it is.

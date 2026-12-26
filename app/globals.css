@@ -238,6 +238,19 @@ html[data-list-wait] [data-testid="job-list"] {
 .world-tag[data-edge='bottom']::before {
   display: none;
 }
+/* A tag moved off its pillar: a thin leader from its edge to the pillar's top. */
+.world-tag[data-lead]::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: calc(50% + var(--lead-y));
+  width: var(--lead-len);
+  height: 1px;
+  background: rgba(165, 243, 252, 0.7);
+  transform-origin: 0 50%;
+  transform: rotate(var(--lead-deg));
+  pointer-events: none;
+}
 .world-tag[data-hidden='true'] {
   visibility: hidden;
 }

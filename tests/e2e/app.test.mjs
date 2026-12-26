@@ -1667,6 +1667,9 @@ test('World city: linked from the 3D city and back, camera buttons, and Japanese
     for (const [id, name] of [['world-zoom-in', 'Zoom in'], ['world-zoom-out', 'Zoom out'], ['world-reset-view', 'Reset the view']]) {
       assert.equal(await page.locator(`[data-testid=${id}]`).getAttribute('aria-label'), name)
     }
+    // Tags moved off their pillars keep a thin leader back to the pillar.
+    await page.waitForTimeout(300)
+    assert.ok((await page.locator('.world-tag[data-lead=true]').count()) >= 1, 'a leader for a moved tag')
     await page.click('[data-testid=world-zoom-in]')
     assert.equal(await stage.getAttribute('data-camera'), 'moved')
     // Zoomed in, hubs that leave the stage keep a marker at its edge that points their way.
