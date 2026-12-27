@@ -265,6 +265,24 @@ describe('blockers', () => {
       expect(roleFamily('Data Scientist', 'Work in production.')).toBe('other') // fewer than HYBRID_MIN_BUILD_DUTIES
     })
 
+    it('a hybrid word beside a building job in the title only names the team', () => {
+      // Known gap from the 12-16 review: this title used to be capped as non-development.
+      expect(roleFamily('Senior Backend Engineer - Databases - Analytics')).toBe('dev')
+      expect(roleFamily('Data Engineer, Analytics')).toBe('dev')
+      expect(roleFamily('Software Developer, Scientist Tools')).toBe('dev')
+      const analysis = 'You will run experiments, build dashboards and present insights and findings to stakeholders.'
+      expect(roleFamily('Full-Stack Engineer, Analytics', analysis)).toBe('dev')
+      // Without a building job, the body still decides. "Analytics Developer" names the
+      // analytics work itself (labelled skip in docs/eval/real-labels-2026-12-14.json, #19).
+      expect(roleFamily('Analytics Engineer')).toBe('other')
+      expect(roleFamily('Sr Analytics Developer, Finance, Brokerage & Market Risk')).toBe('other')
+      expect(roleFamily('Senior Data Scientist')).toBe('other')
+      // Non-hybrid other-role words still win over an engineer noun.
+      for (const title of ['QA Engineer, Analytics', 'Security Software Engineer - Analytics', 'Product Analytics Manager']) {
+        expect(roleFamily(title), title).toBe('other')
+      }
+    })
+
     it('only hybrid titles can be overturned by the body', () => {
       const build = 'Ship and maintain production services, deploy APIs and own the pipelines.'
       for (const title of ['Data Analyst', 'Senior Product Manager', 'QA Specialist', 'Security Data Scientist', 'Marketing Analytics Lead']) {
