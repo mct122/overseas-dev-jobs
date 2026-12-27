@@ -68,6 +68,10 @@ const OTHER_ROLE_TITLE =
 // and stakeholder decks, or production pipelines under another name.
 const HYBRID_ROLE_TITLE = /\b(data scientist|scientist|analytics)\b/gi
 const isHybrid = (title: string) => title.search(HYBRID_ROLE_TITLE) !== -1
+// A building job named in the title ("Senior Backend Engineer - Databases - Analytics"):
+// the hybrid word then only names the team or domain, so the title alone says development.
+const DEV_ROLE_TITLE =
+  /\b((software|backend|back-end|frontend|front-end|full[- ]?stack|platform|infrastructure|devops|site reliability|mobile|ios|android|web|data|machine learning|ml|cloud|systems?) (engineer|developer)s?)\b/i
 // Duty words in the posting body, counted to break the tie for a hybrid title.
 const BUILD_DUTY =
   /\b(production|deploy(s|ed|ing|ment)?|ship(s|ped|ping)?|maintain(s|ed|ing)?|on-?call|ci\/cd|microservices?|backend services?|apis?|data pipelines?|pipelines?|infrastructure)\b/gi
@@ -84,12 +88,15 @@ const count = (re: RegExp, text: string) => (text.match(re) ?? []).length
  * analytics) is only a vote, not a veto: when the posting body names at least
  * HYBRID_MIN_BUILD_DUTIES build duties (production, deploying, pipelines, APIs...)
  * and more of them than analysis duties (experiments, reports, dashboards...),
- * the role counts as development.
+ * the role counts as development. A title that also names a building job
+ * ("Backend Engineer - Analytics", "Data Engineer, Analytics") is development
+ * without a body vote.
  */
 export function roleFamily(title: string, description = ''): 'dev' | 'other' {
   if (!OTHER_ROLE_TITLE.test(title)) return 'dev'
   const hybridOnly = isHybrid(title) && !OTHER_ROLE_TITLE.test(title.replace(HYBRID_ROLE_TITLE, ' '))
   if (!hybridOnly) return 'other'
+  if (DEV_ROLE_TITLE.test(title)) return 'dev'
   const build = count(BUILD_DUTY, description)
   return build >= HYBRID_MIN_BUILD_DUTIES && build > count(ANALYSIS_DUTY, description) ? 'dev' : 'other'
 }
