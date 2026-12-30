@@ -68,6 +68,24 @@ describe('extractiveSummary', () => {
     expect(extractiveSummary('One. Two. Three.', 10)).toBe('One. Two.')
     expect(extractiveSummary('no punctuation at all', 5)).toBe('no punctuation at all'.slice(0, 5))
   })
+
+  it('keeps dotted words like Node.js inside their sentence', () => {
+    const text = 'Help small retailers sell online. You will build a storefront with React and Next.js, then ship Node.js services. Remote in Canada.'
+    expect(extractiveSummary(text)).toBe(text)
+    expect(extractiveSummary(text, 60)).toBe('Help small retailers sell online.')
+    expect(extractiveSummary('Uses Python 3.13 and FastAPI. Hybrid.', 40)).toBe('Uses Python 3.13 and FastAPI. Hybrid.')
+  })
+
+  it('never drops the start of a sentence', () => {
+    // Before the fix, "Node." could not end a sentence, so matching restarted at "js".
+    const text = 'Mission Robotics builds software for warehouse robots. You will ship Node.js services on AWS.'
+    expect(extractiveSummary(text)).not.toContain('. js')
+    expect(extractiveSummary(text)).toBe(text)
+  })
+
+  it('splits Japanese sentences without spaces after 。', () => {
+    expect(extractiveSummary('倉庫ロボットのソフトを作ります。Node.jsを使います。リモート可。', 30)).toBe('倉庫ロボットのソフトを作ります。Node.jsを使います。')
+  })
 })
 
 describe('Claude analysis', () => {

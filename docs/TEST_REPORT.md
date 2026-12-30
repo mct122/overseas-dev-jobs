@@ -8,7 +8,7 @@ CI repeats every run below on each push (see the CI badge in the README).
 | Level | Tests | Passed | Failed | Notes |
 |---|---:|---:|---:|---|
 | Static (ESLint, `tsc --noEmit`) | 2 checks | 2 | 0 | No warnings |
-| Unit | 329 | 329 | 0 | 25 files |
+| Unit | 332 | 332 | 0 | 25 files |
 | Integration (API routes, job sources + cache with faked network) | 13 | 13 | 0 | 3 files |
 | System / E2E (production build, Chromium) | 58 | 58 | 0 | axe: 0 violations of any impact |
 | **Total** | **376** | **376** | **0** | |
@@ -22,7 +22,7 @@ Run on Linux with Playwright Chromium (Node 22) for the first-view motion change
 | Metric | Result | Threshold |
 |---|---:|---:|
 | Lines | **99.72%** | 90% |
-| Branches | **94.89%** | 80% |
+| Branches | **94.9%** | 80% |
 | Functions | 99.71% | - |
 | Statements | 99.12% | - |
 
