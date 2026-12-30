@@ -65,9 +65,13 @@ export function analysisMode(env: Record<string, string | undefined>): 'claude' 
   return env.ANTHROPIC_API_KEY ? 'claude' : 'demo'
 }
 
+// A sentence ends at 。 or at . ! ? followed by a space or the end of the text.
+// A dot inside a word (Node.js, Next.js, 3.5) is part of the sentence, not its end.
+const SENTENCE = /(?:[^.!?。]|[.!?](?!\s|$))+(?:。+|[.!?]+(?=\s|$))\s*/g
+
 /** First sentences of a posting, up to about `max` characters. */
 export function extractiveSummary(text: string, max = 280): string {
-  const sentences = text.match(/[^.!?。]+[.!?。]+(\s|$)/g) ?? [text]
+  const sentences = text.match(SENTENCE) ?? [text]
   let out = ''
   for (const s of sentences) {
     if (out.length + s.length > max) break
