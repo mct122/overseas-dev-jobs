@@ -83,6 +83,24 @@ describe('extractiveSummary', () => {
     expect(extractiveSummary(text)).toBe(text)
   })
 
+  // Golden sentences: awkward cases a reader suggested keeping as a fixed set (DEV comment, 2026-12-30).
+  // Each row is [text, its first sentence]. A summary cut at that length must end exactly there.
+  const GOLDEN: [string, string][] = [
+    ['Use e.g. Node.js daily. Next sentence.', 'Use e.g. Node.js daily.'],
+    ['Tools (i.e. Git, Docker) are listed. Remote.', 'Tools (i.e. Git, Docker) are listed.'],
+    ['React vs. Vue is your call. Hybrid.', 'React vs. Vue is your call.'],
+    ['Work with the U.S. team. Remote.', 'Work with the U.S. team.'],
+    ['Based in the U.S. We hire in Canada too.', 'Based in the U.S.'],
+    ['Python 3.12 required. Go too.', 'Python 3.12 required.'],
+    ['Pay is $120k/yr. Apply now!', 'Pay is $120k/yr.'],
+    ['Ship v2.0. Then v3.', 'Ship v2.0.'],
+    ['You will talk to partners. 2+ years required.', 'You will talk to partners.'],
+  ]
+  it.each(GOLDEN)('ends the first sentence of %j in the right place', (text, first) => {
+    expect(extractiveSummary(text, first.length)).toBe(first)
+    expect(extractiveSummary(text)).toBe(text)
+  })
+
   it('splits Japanese sentences without spaces after 。', () => {
     expect(extractiveSummary('倉庫ロボットのソフトを作ります。Node.jsを使います。リモート可。', 30)).toBe('倉庫ロボットのソフトを作ります。Node.jsを使います。')
   })

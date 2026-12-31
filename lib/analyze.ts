@@ -66,8 +66,12 @@ export function analysisMode(env: Record<string, string | undefined>): 'claude' 
 }
 
 // A sentence ends at 。 or at . ! ? followed by a space or the end of the text.
-// A dot inside a word (Node.js, Next.js, 3.5) is part of the sentence, not its end.
-const SENTENCE = /(?:[^.!?。]|[.!?](?!\s|$))+(?:。+|[.!?]+(?=\s|$))\s*/g
+// These dots are part of the sentence, not its end:
+// - a dot inside a word (Node.js, Next.js, 3.5);
+// - the dot of e.g., i.e., vs., incl. or approx.;
+// - a dot followed by a lowercase word (the U.S. team).
+const SENTENCE =
+  /(?:[^.!?。]|[.!?](?!\s|$)|(?<=(?<![\w.])(?:e\.g|i\.e|vs|incl|approx))\.\s+|\.\s+(?=[a-z]))+(?:。+|[.!?]+(?=\s|$))\s*/g
 
 /** First sentences of a posting, up to about `max` characters. */
 export function extractiveSummary(text: string, max = 280): string {
